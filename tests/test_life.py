@@ -445,12 +445,12 @@ def test_reset_takes_a_birth(tmp_path):
 
 
 def test_the_heard_history_is_a_founder_gene_and_a_birth_option(tmp_path):
-    """The founder hears the moments before (history_decays 0, 0.8, 0.97); the page's history field
+    """The founder hears the moments before (history_decays 0, 0.8, 0.97, 0.99); the page's history field
     sends the nursery's word for another, ``none`` for the founder before it; a save keeps the gene
     and a load composes the same brain again."""
     life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
     founder = life.policy.brain
-    assert founder.history is not None and tuple(founder.history.decays) == (0.0, 0.8, 0.97)
+    assert founder.history is not None and tuple(founder.history.decays) == (0.0, 0.8, 0.97, 0.99)
     with pytest.raises(ValueError):
         life.control("reset", {"genes": "history_decays=0,1.5"})   # refused before the old life ends
     assert life.policy.brain is founder
@@ -1211,12 +1211,13 @@ def test_motion_that_nets_nothing_is_charged_the_sway_pay(tmp_path):
 
 
 def test_the_sway_window_is_saved_and_loaded(tmp_path):
-    life = Life("random", seed=0, pace=0, runs=tmp_path, sway_pay=0.5)
+    # a brain's life: a random life keeps no save
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", sway_pay=0.5)
     for _ in range(30):
         life.tick()
-    life.save()
-    again = Life("random", seed=0, pace=0, runs=tmp_path, sway_pay=0.5)
-    again.load()
+    assert life.save()["saved"]
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", sway_pay=0.5)
+    assert again.load()["loaded"]
     assert list(again._sway) == list(life._sway) and len(again._sway) == 20
 
 

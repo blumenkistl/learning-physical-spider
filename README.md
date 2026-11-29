@@ -985,6 +985,12 @@ so every reading above that says founder genes was made by a brain that heard on
 `history_decays=none` in the genes (the page's history field: `none`) gives that founder's brain. A
 life saved before the change keeps its own, none: the load notes it and names the gene.
 
+From 2026-11-29 a fourth block, 0.99 (about 100 moments: the cycle of the rocking a live body on
+`2e3c21532be30ecf` fell into), is the founder's too, the owner's choice after a life born with
+`history_decays=0,0.8,0.97,0.99`; unmeasured against three blocks. It brings the senses' inputs
+once more (another 544 with all four senses). A life saved under three blocks keeps its own:
+the load notes it and its genes name it.
+
 The owner's choice, on the look of one live life and not on a nursery comparison against none (an
 exception to AGENTS.md's rule for founder genes, as the hold and the entropy were). Unmeasured.
 

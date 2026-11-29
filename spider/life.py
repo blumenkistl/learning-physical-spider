@@ -1216,6 +1216,13 @@ class Life:
                 # (2026-11-22) keeps its own, none, and its genes say so from here on
                 self.notes.append("saved before the founder's heard history: the saved life keeps its own, none")
                 self.genes = {**(self.genes or {}), "history_decays": None}
+            elif brain.brain.history is not None:
+                # a life saved under another founder history (0, 0.8, 0.97 until 2026-11-29) keeps its own,
+                # and its genes name it from here on
+                own = [float(d) for d in brain.brain.history.decays]
+                if own != [float(d) for d in genes_of(self.genes)["history_decays"] or ()]:
+                    self.notes.append(f"saved with the heard history {','.join(f'{d:g}' for d in own)}: the saved life keeps its own")
+                    self.genes = {**(self.genes or {}), "history_decays": own}
             self.policy = brain
             self._brain = None
             if state is not None:

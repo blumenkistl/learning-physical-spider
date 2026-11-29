@@ -150,12 +150,13 @@ FOUNDER: dict[str, Any] = {
     # chosen here, unmeasured against the arena's values:
     "modules": [64, 32],            # the arena: [48, 24] on 32 inputs; learning-spider 152 coded inputs, here 424
     "recall": False,                # 0.97.1 composes a recall memory by default; off for cost
-    "history_decays": [0, 0.8, 0.97],   # the heard history: the senses again per block as a fading trace of the
-                                    # moments before, a decay d reaching back about 1/(1-d) moments (this moment,
-                                    # about 5, about 33: near a whole step of this body, README "The founder's heard
-                                    # history"). The owner's choice (2026-11-22) on one live life's look, not on a
-                                    # nursery comparison (an exception to AGENTS.md's rule, named in the README);
-                                    # none until then, and ``history_decays=none`` gives that founder's brain
+    "history_decays": [0, 0.8, 0.97, 0.99],   # the heard history: the senses again per block as a fading trace of
+                                    # the moments before, a decay d reaching back about 1/(1-d) moments (this moment,
+                                    # about 5, about 33: near a whole step of this body, about 100: a rocking's cycle,
+                                    # README "The founder's heard history"). The owner's choice on live lives' look,
+                                    # not on a nursery comparison (an exception to AGENTS.md's rule, named in the
+                                    # README): 0, 0.8, 0.97 from 2026-11-22, 0.99 added 2026-11-29; none until
+                                    # 2026-11-22, and ``history_decays=none`` gives that founder's brain
     # the reward learner's options (cadence docs/reward.md), each at the value that keeps the
     # composed actor to the bit; measured in the README's "The reward learner's options":
     "hold": 0.9,                    # the actor's eligibility decay apart from the critic's: 0.9 a horizon

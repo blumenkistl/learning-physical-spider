@@ -45,7 +45,7 @@ def test_newborn_first_moments():
     assert life.has_pending()
     assert life.moments == 5 and life.refusals == 0
     d = life.describe()
-    assert d["neurons"] == 744 + 3 * INPUTS and d["pending"] and d["placement"]["backend"] == "cpu"
+    assert d["neurons"] == 744 + 4 * INPUTS and d["pending"] and d["placement"]["backend"] == "cpu"
 
 
 class StubBrain:
