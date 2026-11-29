@@ -93,9 +93,11 @@ PAWL_PRELOAD = 0.2                      # a twentieth of what a foot of four bea
 PAWL_ARMATURE = 1e-8                    # kg m^2: the claw's own, not the legs' (theirs would make it sluggish)
 PAWL_DAMPING = 2e-6                     # N m s/rad: near critical for the spring and the armature
 PAWL_MU = 1.8                           # the claw's tip
-PAD_MU = 1.5                            # the pad's (the foot sphere's) under a pawl: FOOT_MU's grip, so a foot is
-                                        # lifted to be brought forward (the owner's choice, 2026-11-17; 0.3, sliding
-                                        # when the claw folded, until body 9314a7863d588419)
+PAD_MU = 0.3                            # the pad's (the foot sphere's) under a pawl: it slides, so the claw alone holds
+                                        # a foot against slipping back and a foot drawn forward glides (the owner's
+                                        # choice, 2026-11-29, after the forward-backward probe, README); 0.3 until body
+                                        # 9314a7863d588419, then 1.5 (FOOT_MU's grip, so a foot was lifted to be brought
+                                        # forward) until 2e3c21532be30ecf
 # Adhesion (probe): each foot's sole draws itself to the floor with ADHESION newtons while it
 # touches it, as a spider's scopula hairs hold without the foot's weight on them. MuJoCo's own
 # adhesion: an actuator on the sole's body whose control is fixed at 1 at birth and never commanded,
@@ -118,8 +120,11 @@ TORSO_MASS = 0.022                      # kg; with the legs 0.03, the learning s
 FEMUR_MASS = 0.0005
 TIBIA_MASS = 0.00045                    # the learning spider's 0.0005 below the knee, split by length
 TARSUS_MASS = 0.00005
-ABDOMEN_SHARE = 0.5                     # the abdomen's share of TORSO_MASS, the rest the prosoma's: a heavy
-                                        # rear holds the head up (it was 0.16 in effect, body 2df2f0a78159c8d5)
+ABDOMEN_SHARE = 0.35                    # the abdomen's share of TORSO_MASS, the rest the prosoma's: a heavy
+                                        # rear holds the head up (it was 0.16 in effect, body 2df2f0a78159c8d5);
+                                        # 0.5 until 2e3c21532be30ecf, whose abdomen dragged on the floor and made
+                                        # walking backward easier than forward (the owner's choice, 2026-11-29,
+                                        # after the forward-backward probe, README)
 
 # --- muscles and contacts, chosen ------------------------------------------------------------
 HIP_TORQUE = 0.02                       # N m: the learning spider's spring hip

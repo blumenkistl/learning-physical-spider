@@ -204,9 +204,9 @@ between legs. Whether the body stands is a fact of the physics, not a test.
 - **Proportions** are chosen by eye after a photograph of a red-knee tarantula, not measured.
 - **Torso:** a free body. A nearly round prosoma ellipsoid (0.13 × 0.12 × 0.06 m), a head sphere
   (radius 0.055 m) under the chelicerae, a short waist and an abdomen ellipsoid
-  (0.17 × 0.14 × 0.11 m, 32 cm behind, about 1.3 prosoma lengths), 22 g, half in the prosoma
-  and half in the abdomen (`ABDOMEN_SHARE` 0.5), so the centre of mass lies 16 cm behind the
-  body centre; MuJoCo takes the inertia from the two ellipsoids. The head and waist carry no mass
+  (0.17 × 0.14 × 0.11 m, 32 cm behind, about 1.3 prosoma lengths), 22 g, 65 % in the prosoma
+  and 35 % in the abdomen (`ABDOMEN_SHARE` 0.35, 0.5 until `2e3c21532be30ecf`, "Forward against
+  backward" below), so the torso's centre of mass lies 11 cm behind the body centre (16 cm at 0.5); MuJoCo takes the inertia from the two ellipsoids. The head and waist carry no mass
   but touch the floor. Until body `2df2f0a78159c8d5` the torso was one mass 5 cm behind the centre
   (learning-spider's `REAR_COM`), and live bodies stood on their heads, the rear legs pressing
   the abdomen into the air. A held headstand pattern stands the same at shares 0.16 to 0.7 (the
@@ -283,7 +283,8 @@ between legs. Whether the body stands is a fact of the physics, not a test.
     (+, the tibia up and out), stiffness 1.0 N·m/rad. Chosen (the owner's choice, 2026-11-27),
     not measured: a spider's femur-patella joint has no extensor muscle and extends by
     haemolymph pressure, weaker than its flexors. 0.04 both ways until `3115e097637e9120`, the
-    body of the live pair life; a save of that body is refused by this one (`2e3c21532be30ecf`);
+    body of the live pair life; a save of that body was refused by `2e3c21532be30ecf`, whose own
+    saves are refused by `30c61f15a8158b3a` (the abdomen and the pad, "Forward against backward");
   - joint damping set so that a free joint at full torque runs at twice learning-spider's rates
     (3.0 rad/s for both hip hinges, 5.0 for the knee, `RATE_SCALE` 2) since body
     `9314a7863d588419`; learning-spider's own (1.5 and 2.5) until `df58a9084a68f1c6` (below).
@@ -748,7 +749,41 @@ the lift held, the body standing (flat): at 0.3 every foot slid 20 to 26 cm one 
 third and fourth pairs moved about 1 cm, the first and second still 20 to 24 cm. The front feet
 carry a twentieth and a ninth of the weight standing, too little for any grip to hold against a
 hip; at 3.0 the second pair held too, the first did not. Unmeasured in a life; the table above
-says the grippier pad slowed the scripted shuffle and tetrapod.
+says the grippier pad slowed the scripted shuffle and tetrapod. The pad went back to 0.3 with
+body `30c61f15a8158b3a` ("Forward against backward").
+
+**Forward against backward (2026-11-28/29, the owner's choice; body `30c61f15a8158b3a`).** A
+live body on `2e3c21532be30ecf` rocked: about 4.9 mm a moment back and forth against 0.33 mm
+netted. A scripted alternating tetrapod outside any life (L1 R2 L3 R4 and R1 L2 R3 L4 take
+turns; the swinging four lift for the first half of the half-cycle, swing their hips to one end
+and set down, the standing four push to the other end with the knee pressing; 40 moments held
+first, then 600; half-cycles 3, 4, 6 and 10, the swinging knee extending or held: eight gaits a
+direction) ran the same way with the hips' direction reversed, flat, one run each. The old body went backward three
+times as fast as forward. Variants of it, each changing only what is named:
+
+| body | change | forward, mean / best | backward, mean / best | belly on the floor |
+| --- | --- | --- | --- | --- |
+| `2e3c21532be30ecf` | none | 7.3 / 18.9 cm/s | 22.8 / 34.6 | 12 % |
+| `6304162cb717f53d` | no adhesion | 9.5 / 24.7 | 21.5 / 32.5 | |
+| `8b260517dd99cba7` | no pawl | 7.0 / 16.0 | 20.9 / 30.7 | |
+| `cceecc7b72bd179e` | belly grip 0.3 | 7.4 / 18.9 | 18.7 / 23.6 | |
+| `3fdde3b90054673f` | pad 0.8 | 9.4 / 22.7 | 22.4 / 33.2 | |
+| `c359d49ce1e6733f` | pad 0.3 | 13.0 / 31.5 | 13.8 / 26.3 | |
+| `00e2ab9d5e834996` | abdomen 0.35 | 24.4 / 36.5 | 24.3 / 35.3 | 1 % |
+| `e30b305873427ade` | abdomen 0.25 | 25.6 / 35.0 | 25.5 / 33.9 | 1 % |
+| `30c61f15a8158b3a` | abdomen 0.35, pad 0.3 | 31.8 / 43.9 | 12.7 / 25.5 | 1 % |
+| `16d119f305728684` | abdomen 0.25, pad 0.3 | 30.6 / 42.6 | 15.5 / 25.5 | 1 % |
+
+The head touched the floor in none of these runs. The heavy abdomen dragged: pulled behind a body
+going forward, pushed ahead of one going back. Lighter, it is carried and the two directions go
+alike, three times as fast forward. Only then does the pawl make its difference: on a sliding pad
+the claw alone holds a foot against slipping back. Both were taken (`ABDOMEN_SHARE` 0.35,
+`PAD_MU` 0.3). The knee's extension made no difference that held over half-cycles: with the
+swinging knee held, 0.01, 0.02 and 0.04 N·m went alike (18 to 21 cm/s at half-cycle 3, flat and
+hills). Unmeasured in a life: standing up from the belly, righting from the back, `hills`, and
+whether a learning brain keeps its head up on the lighter abdomen (0.5 was chosen against a
+headstand at 0.16) or lifts its feet to bring them forward on the sliding pad (1.5 was chosen
+for that).
 
 **Adhesion (2026-11-17, `ADHESION` in `spider/model.py`, 0.03 N, the owner's choice after this probe; body `89b0e5ff345fc868`).** A spider's scopula hairs
 hold a foot that carries no weight; MuJoCo's friction holds only by the weight on it, so a foot
