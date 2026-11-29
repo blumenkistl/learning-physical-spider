@@ -284,7 +284,8 @@ between legs. Whether the body stands is a fact of the physics, not a test.
     not measured: a spider's femur-patella joint has no extensor muscle and extends by
     haemolymph pressure, weaker than its flexors. 0.04 both ways until `3115e097637e9120`, the
     body of the live pair life; a save of that body was refused by `2e3c21532be30ecf`, whose own
-    saves are refused by `30c61f15a8158b3a` (the abdomen and the pad, "Forward against backward");
+    saves are refused by `30c61f15a8158b3a` (the abdomen and the pad, "Forward against backward"),
+    and its by `099ec25328c6e865` (the pad and the adhesion, the same section);
   - joint damping set so that a free joint at full torque runs at twice learning-spider's rates
     (3.0 rad/s for both hip hinges, 5.0 for the knee, `RATE_SCALE` 2) since body
     `9314a7863d588419`; learning-spider's own (1.5 and 2.5) until `df58a9084a68f1c6` (below).
@@ -750,7 +751,7 @@ third and fourth pairs moved about 1 cm, the first and second still 20 to 24 cm.
 carry a twentieth and a ninth of the weight standing, too little for any grip to hold against a
 hip; at 3.0 the second pair held too, the first did not. Unmeasured in a life; the table above
 says the grippier pad slowed the scripted shuffle and tetrapod. The pad went back to 0.3 with
-body `30c61f15a8158b3a` ("Forward against backward").
+body `30c61f15a8158b3a` and to 0.5 with `099ec25328c6e865` ("Forward against backward").
 
 **Forward against backward (2026-11-28/29, the owner's choice; body `30c61f15a8158b3a`).** A
 live body on `2e3c21532be30ecf` rocked: about 4.9 mm a moment back and forth against 0.33 mm
@@ -785,6 +786,31 @@ whether a learning brain keeps its head up on the lighter abdomen (0.5 was chose
 headstand at 0.16) or lifts its feet to bring them forward on the sliding pad (1.5 was chosen
 for that).
 
+On `30c61f15a8158b3a` a live body went forward well, but its planted feet slid in sight. The same
+gaits, forward and back on `flat` and `hills`, now also read how far each planted foot moved in a
+moment it was planted at both ends, split along the heading and across it (the mean of the eight
+forward gaits; the abdomen 0.35 throughout):
+
+| body | change | flat, forward / backward | hills, forward / backward | planted foot, back / forward / sideways (flat) |
+| --- | --- | --- | --- | --- |
+| `30c61f15a8158b3a` | pad 0.3, adhesion 0.03 N | 31.8 / 12.7 cm/s | 28.9 / 10.4 | 0.93 / 2.04 / 4.73 mm a moment |
+| `099ec25328c6e865` | pad 0.5, adhesion 0.1 N | 25.9 / 22.6 | 19.9 / 11.4 | 0.59 / 1.04 / 2.39 |
+| `330777ed16799724` | pad 0.8, adhesion 0.1 N | 26.1 / 25.2 | 17.2 / 18.7 | 0.53 / 0.80 / 1.68 |
+| `00e2ab9d5e834996` | pad 1.5, adhesion 0.03 N | 24.3 / 24.3 | 17.6 / 20.0 | 0.97 / 0.83 / 2.17 |
+| `dab3b5dc14c2fd68` | pad 3.0, adhesion 0.03 N | 25.9 / 27.8 | 16.4 / 17.5 | 0.73 / 0.83 / 1.72 |
+| `d2bfaaa69e9f27d0` | pad 0.3, adhesion 0.1 N, pawl spring 0.003, claw 3.0 | 25.9 / 19.3 | 17.6 / 10.9 | 1.59 / 2.30 / 2.78 |
+
+The body goes about 16 mm a moment, so on the sliding pad its planted feet slid about half as far
+as it went, mostly sideways: the claw holds only backward. Grip holds every way and takes the
+forward advantage with it; a stiffer or sharper claw (spring 0.001 to 0.01, reach 4 mm, grip 3.0)
+cut the slide by an eighth at most on the plain pad. Some slide stays on any pad (1.7 mm sideways
+at 3.0): a hip swing carries its foot on an arc about its hip, and four planted feet on four arcs
+fit one rigid torso only as far as lift and knee make up for it, which the script does not do.
+`PAD_MU` 0.5 and `ADHESION` 0.1 were taken (the owner's choice, 2026-11-29, body
+`099ec25328c6e865`): the planted feet slide about half as far, forward goes a fifth slower, and on
+`flat` backward goes nearly as fast; on `hills` forward keeps an advantage. One run a gait,
+scripted, no brain.
+
 **Adhesion (2026-11-17, `ADHESION` in `spider/model.py`, 0.03 N, the owner's choice after this probe; body `89b0e5ff345fc868`).** A spider's scopula hairs
 hold a foot that carries no weight; MuJoCo's friction holds only by the weight on it, so a foot
 carrying little is dragged however high its grip. With `ADHESION` above 0 each foot's sphere sits on
@@ -805,7 +831,10 @@ the leg's own give). Lifting is unchanged. The scripted tetrapod keeps its pace 
 it from 0.06 N on. A holding body on a slope of 0.36 slid no less with adhesion (a little more), so
 the slipping on `steep` is not the standing body's. The load sense reads the
 adhesion's pull as load: a sole on the floor reads its share of the weight plus 0.03 N (0.10 of the
-weight), so a body standing on all eight reads 1.81 in all. Unmeasured in a life.
+weight), so a body standing on all eight reads 1.81 in all. Unmeasured in a life. At 0.1 N (body
+`099ec25328c6e865`) a sole reads 0.34 of the weight from the pull alone, and a body standing on all
+eight reads 0.41 to 0.52 a foot (3.71 in all), at the top of the sense's range (0 to 0.5): a foot
+of four or fewer reads the top whatever it carries.
 
 **Noslip (2026-11-17, `NOSLIP` 20 and `MEMORY` 64M in `spider/model.py`, the owner's choice; body
 `1f1a83c1a66b9def`).** Coulomb would hold a pad of grip 1.5 on a slope of 0.36, but MuJoCo's soft

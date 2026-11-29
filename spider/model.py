@@ -93,17 +93,19 @@ PAWL_PRELOAD = 0.2                      # a twentieth of what a foot of four bea
 PAWL_ARMATURE = 1e-8                    # kg m^2: the claw's own, not the legs' (theirs would make it sluggish)
 PAWL_DAMPING = 2e-6                     # N m s/rad: near critical for the spring and the armature
 PAWL_MU = 1.8                           # the claw's tip
-PAD_MU = 0.3                            # the pad's (the foot sphere's) under a pawl: it slides, so the claw alone holds
-                                        # a foot against slipping back and a foot drawn forward glides (the owner's
-                                        # choice, 2026-11-29, after the forward-backward probe, README); 0.3 until body
-                                        # 9314a7863d588419, then 1.5 (FOOT_MU's grip, so a foot was lifted to be brought
-                                        # forward) until 2e3c21532be30ecf
+PAD_MU = 0.5                            # the pad's (the foot sphere's) under a pawl: it slides a little, so the claw
+                                        # holds a foot against slipping back better than the pad holds it the other ways
+                                        # (the owner's choice, 2026-11-29, after the slip probe, README "Forward against
+                                        # backward"); 0.3 until body 9314a7863d588419, then 1.5 (FOOT_MU's grip, so a
+                                        # foot was lifted to be brought forward) until 2e3c21532be30ecf, then 0.3 (planted
+                                        # feet slid sideways in sight) until 30c61f15a8158b3a
 # Adhesion (probe): each foot's sole draws itself to the floor with ADHESION newtons while it
 # touches it, as a spider's scopula hairs hold without the foot's weight on them. MuJoCo's own
 # adhesion: an actuator on the sole's body whose control is fixed at 1 at birth and never commanded,
 # so no muscle and no choice; its pull adds to the contact's normal force, and so to its grip, and
 # a foot is lifted by pulling it off. 0 builds none (the body is then the one without it).
-ADHESION = 0.03                         # N per foot: on, the owner's choice (2026-11-17) after the probe (README)
+ADHESION = 0.1                          # N per foot: on, the owner's choice after the probes (README): 0.03 from
+                                        # 2026-11-17 until body 30c61f15a8158b3a, 0.1 from 2026-11-29 against the slip
 # The legs' collision capsules, chosen (the owner's choice, 2026-11-18): as thick as the page draws
 # them (static/app.js FEMUR_R, TIBIA_R), so that legs the page shows apart are apart in the world and
 # legs it shows crossing touch; 0.006 throughout until body 1f1a83c1a66b9def, when the drawn legs crossed
