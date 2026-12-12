@@ -46,6 +46,8 @@ button.on { background: #203a4a; border-color: var(--accent); }
 #learning .bar { position: relative; height: 10px; margin-top: 3px; border: 1px solid #2d3647; border-radius: 5px; overflow: hidden; background: linear-gradient(90deg, #ff6b6b, #ffb454 50%, #7ee787); }
 #learning-cover { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; background: #1b2230; }
 #learning .small { margin-top: 3px; }
+#memorybar { display: block; flex: none; width: 100%; height: 12px; margin: 4px 0 0; background: #0a0d12; border-radius: 3px; image-rendering: pixelated; }
+#memorybar[hidden] { display: none; }
 #brain { display: block; flex: none; width: 100%; height: 104px; margin: 4px 0 8px; background: #0a0d12; border-radius: 6px; }
 #upright.fallen { color: #ff6b6b; }
 .grid .v.warn { color: #ff6b6b; }
@@ -53,7 +55,7 @@ button.on { background: #203a4a; border-color: var(--accent); }
 #brainpanel { position: fixed; top: 12px; right: 12px; width: 440px; height: min(560px, calc(100% - 24px)); display: flex; flex-direction: column; padding: 10px 12px 8px; background: var(--panel); border: 1px solid #262c38; border-radius: 10px; backdrop-filter: blur(6px); }
 #brainpanel .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
 #brainpanel .top .small { margin: 0 0 0 6px; }
-#brainpanel #brainline { margin: 0; }
+#brainpanel #brainline, #brainpanel #memoryline { margin: 0; }
 #brainpanel .tools { display: flex; gap: 6px; }
 #brainpanel .tools button { padding: 2px 8px; font-size: 12px; }
 #brainpanel .host { position: relative; flex: 1; min-height: 0; border-radius: 6px; overflow: hidden; background: #000; }

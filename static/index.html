@@ -155,6 +155,8 @@
       <span class="tools"><button id="view-fit" title="return to the resting view">fit</button><button id="view-spin" class="on" title="slow spin until the first drag">spin</button></span>
     </div>
     <p class="small" id="brainline">—</p>
+    <p class="small" id="memoryline" hidden title="the brain's recall memory (cadence docs/memory.md), a reading, never paid: the moments its slots hold of how many it can hold (a full bank gives one up for each it writes); with recall_strength their depth in tellings, the mean and the deepest (a moment told again, paid or fetched often is deeper and kept longer); with recall_sense the last read's match, 0 nothing alike to 1 the same; with recall_importance the moments written so far; with recall_consolidation the acts in the journal: paid acts the brain gave only with its memory's read, which consolidation teaches to the cortex">—</p>
+    <canvas id="memorybar" width="416" height="12" hidden title="the recall memory's slots, oldest on the left: dark is empty, and a held moment is drawn from blue (told once) to gold (told 8 times or more, kept for good: cadence's recall_kept). Without recall_strength every held slot is one telling"></canvas>
     <canvas id="brain" width="416" height="104"></canvas>
     <div class="host" id="view-host"></div>
     <p class="small">blue: activity · gold: synapses changed this moment · drag to orbit, wheel to zoom</p>

@@ -1032,10 +1032,14 @@ founder's.
 
 ## The recall memory's options (`spider/brain.py`, the page's "next birth")
 
-The founder composes no recall memory (`recall` false, for cost). A newborn can be given one with
-the gene `recall=true`, and since Cadence 0.107.0 the memory's options with it (cadence
-`docs/memory.md`), each a gene, each off in the founder and passed to Cadence only when set, so a
-brain without them is the brain composed before them, to the bit:
+The founder composes a recall memory with all five of the memory's options (Cadence 0.107.0,
+cadence `docs/memory.md`) since 2026-12-12: `recall=true recall_strength=true
+recall_importance=true recall_consolidation=0.1 recall_match=0.5 recall_sense=8`. It is the
+owner's choice on a live life's look (seed 2, flat, about 120,000 moments under them, its journal of
+paid acts growing to 27), not on a nursery comparison: an exception to AGENTS.md's rule, named here.
+Until then the founder had no recall memory, for cost; `recall=false` gives that founder, to the
+bit, since the options are passed to Cadence only with the memory, and each option set off gives
+the brain without it:
 
 | Gene | What it does | Needs |
 | --- | --- | --- |
@@ -1045,7 +1049,8 @@ brain without them is the brain composed before them, to the bit:
 | `recall_match=m` | a cache's read: only slots alike the moment at cosine `m` or more (0 to 1) | `recall_strength` |
 | `recall_sense=n` | `n` neurons hold the read's match as a sense the association can learn to read | `recall_strength` |
 
-They are construction settings: a living brain born without a recall memory cannot be given one;
+They are construction settings: a living brain born without a recall memory (every life before
+2026-12-12 that was not born with them) keeps its own brain on a load and cannot be given one;
 a newborn takes them (`--gene` on the nursery and the server, the page's genes field at a reset).
 Cadence's `brain.rest()` (consolidation while the life pauses) is not wired: a life never pauses
 here, and when to rest is a choice not yet made. Added on the owner's ask (2026-12-12); unmeasured

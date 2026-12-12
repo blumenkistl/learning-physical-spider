@@ -149,18 +149,21 @@ FOUNDER: dict[str, Any] = {
     # choice, also unmeasured
     # chosen here, unmeasured against the arena's values:
     "modules": [64, 32],            # the arena: [48, 24] on 32 inputs; learning-spider 152 coded inputs, here 424
-    "recall": False,                # 0.97.1 composes a recall memory by default; off for cost
-    # the recall memory's options (cadence docs/memory.md, 0.107.0), each off and each needing the
-    # memory (recall=true); off, the brain is the brain composed without them, to the bit. Added on
-    # the owner's ask (2026-12-12), unmeasured on this body:
-    "recall_strength": False,       # every slot keeps a depth; a full bank gives up its weakest, not its oldest
-    "recall_importance": False,     # the memory learns from what its reads were paid which moments matter
+    # the recall memory and its options (cadence docs/memory.md, 0.107.0): the founder's since
+    # 2026-12-12, the owner's choice on a live life's look (seed 2, flat, about 120,000 moments, its
+    # journal of paid acts growing), not on a nursery comparison (an exception to AGENTS.md's rule,
+    # named in the README); off until then, for cost. Measured only for the cost: 14.0 ms a newborn's
+    # moment as the founder was, 18.4 with these. recall=false gives the founder before, to the bit
+    # (the options are passed only with the memory); each option off gives the brain without it.
+    "recall": True,
+    "recall_strength": True,        # every slot keeps a depth; a full bank gives up its weakest, not its oldest
+    "recall_importance": True,      # the memory learns from what its reads were paid which moments matter
                                     # and writes them deeper (needs recall_strength)
-    "recall_consolidation": 0.0,    # the rate at which acts that keep paying because of the read are taught
+    "recall_consolidation": 0.1,    # the rate at which acts that keep paying because of the read are taught
                                     # to the cortex's own synapses (needs recall_importance); 0 is off
-    "recall_match": 0.0,            # a cache's read: only slots alike the moment at this cosine or more
+    "recall_match": 0.5,            # a cache's read: only slots alike the moment at this cosine or more
                                     # (0 to 1; needs recall_strength); 0 is off
-    "recall_sense": 0,              # neurons that hold the read's match as a sense (needs recall_strength); 0 is off
+    "recall_sense": 8,              # neurons that hold the read's match as a sense (needs recall_strength); 0 is off
     "history_decays": [0, 0.8, 0.97, 0.99],   # the heard history: the senses again per block as a fading trace of
                                     # the moments before, a decay d reaching back about 1/(1-d) moments (this moment,
                                     # about 5, about 33: near a whole step of this body, about 100: a rocking's cycle,
@@ -287,11 +290,12 @@ def compose(
         lateral=float(g["lateral"]),
         seed=int(seed),
         recall=bool(g["recall"]),
-        **({"recall_strength": True} if g["recall_strength"] else {}),
-        **({"recall_importance": True} if g["recall_importance"] else {}),
-        **({"recall_consolidation": float(g["recall_consolidation"])} if g["recall_consolidation"] else {}),
-        **({"recall_match": float(g["recall_match"])} if g["recall_match"] else {}),
-        **({"recall_sense": int(g["recall_sense"])} if g["recall_sense"] else {}),
+        # the memory's options only with the memory: recall=false is the founder before them
+        **({"recall_strength": True} if g["recall"] and g["recall_strength"] else {}),
+        **({"recall_importance": True} if g["recall"] and g["recall_importance"] else {}),
+        **({"recall_consolidation": float(g["recall_consolidation"])} if g["recall"] and g["recall_consolidation"] else {}),
+        **({"recall_match": float(g["recall_match"])} if g["recall"] and g["recall_match"] else {}),
+        **({"recall_sense": int(g["recall_sense"])} if g["recall"] and g["recall_sense"] else {}),
         episodic=bool(g["episodic"]),
         consolidation=float(g["consolidation"]),
         working_memory_amplitude=float(g["trace_amplitude"]),
@@ -343,6 +347,41 @@ def activity(brain: Brain) -> dict[str, list[float]] | None:
         "motor": _rounded(act[brain.motor_index]),
         "all": _rounded(act),                              # every neuron, in connectome order
     }
+
+
+def memory(brain: Brain) -> dict[str, Any] | None:
+    """What the recall memory holds now, for the page (cadence docs/memory.md): the slots held of
+    its capacity, and every slot's depth oldest first (``slots``, 0 empty); with ``recall_strength`` the held slots' mean and deepest depth in tellings; the
+    last read's match (0 to 1) with ``recall_sense``; with ``recall_importance`` the moments written so far; with
+    ``recall_consolidation`` the journal of paid acts the brain needed its memory for, and how often
+    they paid. None for a brain without a recall memory. A reading, never paid."""
+    recall = getattr(brain, "recall", None)
+    if recall is None:
+        return None
+    held = np.asarray(recall.held, dtype=bool).reshape(-1)
+    out: dict[str, Any] = {"held": int(held.sum()), "capacity": int(recall.capacity)}
+    depth = getattr(recall, "depth", None)
+    strong = getattr(recall, "strength", False) and depth is not None
+    if strong and held.any():
+        deep = np.asarray(depth, dtype=float).reshape(-1)[held]
+        out["depth"] = round(float(deep.mean()), 2)
+        out["deepest"] = round(float(deep.max()), 2)
+    # every slot oldest first, for the page's bar: its depth in tellings (1 without recall_strength),
+    # 0 for a slot that holds nothing
+    # (the bank holds the slots written so far, up to its capacity; a held slot faded below a tenth
+    # shows as a tenth, so every held slot shows)
+    slots = np.where(held, np.maximum(np.asarray(depth, dtype=float).reshape(-1), 0.1) if strong else 1.0, 0.0)
+    out["slots"] = np.round(slots, 1).tolist()
+    matched = getattr(recall, "matched", None)
+    if matched is not None and np.size(matched):
+        out["match"] = round(float(np.asarray(matched, dtype=float).reshape(-1)[0]), 3)
+    if getattr(recall, "importance", False):
+        out["written"] = int(np.asarray(recall.worth_stats, dtype=float).reshape(-1)[0])
+    if getattr(recall, "consolidation", 0.0):
+        counts = np.asarray(getattr(brain, "paid_counts", ()), dtype=float).reshape(-1)
+        out["journal"] = int(counts.size)
+        out["journal_paid"] = int(counts.sum())
+    return out
 
 
 def saturation(brain: Brain) -> float | None:
@@ -657,6 +696,7 @@ class SpiderBrain:
             "policy": self.policy,
             "activity": act,
             "saturation": saturation(brain),
+            "memory": memory(brain),
         }
 
     def describe(self) -> dict[str, Any]:

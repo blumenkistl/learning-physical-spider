@@ -748,6 +748,42 @@ function saturationBar(value) {
   $('saturation-fill').style.width = (none ? 0 : Math.max(0, Math.min(1, value)) * 100) + '%';
   $('saturation').textContent = none ? '—' : fmt(value, 2);
 }
+// The recall memory's slots as one bar, oldest on the left: empty dark, a held moment from blue
+// (one telling) to gold (MEMORY_KEPT tellings or more, where cadence keeps a depth whole).
+const MEMORY_KEPT = 8;
+const MEMORY_LOW = [0x3a, 0x6f, 0xb8], MEMORY_HIGH = [0xff, 0xc8, 0x3d];
+function memoryBar(canvas, slots, capacity) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height, n = Math.max(capacity || 0, slots.length);   // the room not yet written stays dark
+  ctx.fillStyle = '#0a0d12';
+  ctx.fillRect(0, 0, w, h);
+  if (!n) return;
+  for (let i = 0; i < slots.length; i++) {
+    const d = slots[i];
+    if (!(d > 0)) continue;
+    const t = Math.max(0, Math.min(1, (d - 1) / (MEMORY_KEPT - 1)));
+    const c = MEMORY_LOW.map((lo, k) => Math.round(lo + t * (MEMORY_HIGH[k] - lo)));
+    ctx.fillStyle = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+    const x0 = Math.floor(i * w / n), x1 = Math.floor((i + 1) * w / n);
+    ctx.fillRect(x0, 0, Math.max(1, x1 - x0 - (n <= w / 3 ? 1 : 0)), h);
+  }
+}
+// The recall memory under the brain line: what it holds, at most once a second; hidden without one.
+function memoryLine(r) {
+  const el = $('memoryline'), bar = $('memorybar');
+  if (!r) { el.hidden = bar.hidden = true; return; }
+  const now = performance.now();
+  if (!el.hidden && now - (steadyAt.get('memory') || -Infinity) < STEADY_EVERY_MS) return;
+  steadyAt.set('memory', now);
+  el.hidden = bar.hidden = false;
+  memoryBar(bar, r.slots || [], r.capacity);
+  const parts = [`memory: ${r.held} of ${r.capacity} moments held`];
+  if (r.depth !== undefined) parts.push(`depth ${fmt(r.depth, 1)}, deepest ${fmt(r.deepest, 1)}`);
+  if (r.match !== undefined) parts.push(`match ${fmt(r.match, 2)}`);
+  if (r.written !== undefined) parts.push(`${r.written.toLocaleString('en')} written`);
+  if (r.journal !== undefined) parts.push(`${r.journal} ${r.journal === 1 ? 'act' : 'acts'} in the journal (paid ${r.journal_paid}×)`);
+  el.textContent = parts.join(' · ');
+}
 const payRows = new Map();
 const payShown = new Set();   // the terms the panel has shown on this page
 
@@ -1115,6 +1151,7 @@ function update(m) {
   // a full want is shown in red, not in words: the row stays one line; rewritten at most once a second
   steady('arousal', `${fmt(m.level, 2)} / ${fmt(m.want, 2)}`, 'v' + (wantFull ? ' warn' : ''));
   saturationBar(m.saturation);
+  memoryLine(m.memory);
   $('sweeps').textContent = `${m.sweeps} (${m.learning_sweeps} learning)`;
   $('ms').textContent = fmt(m.ms, 1);
   $('pace').textContent = (m.pace > 0 ? `${m.pace}/s` : 'max') + (m.rate > 0 ? ` · ${fmt(m.rate, 0)}/s made` : '');

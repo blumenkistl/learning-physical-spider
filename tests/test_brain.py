@@ -45,7 +45,9 @@ def test_newborn_first_moments():
     assert life.has_pending()
     assert life.moments == 5 and life.refusals == 0
     d = life.describe()
-    assert d["neurons"] == 744 + 4 * INPUTS and d["pending"] and d["placement"]["backend"] == "cpu"
+    # 744 and the senses four times (the heard history's blocks), and the recall memory's two regions
+    # of one neuron per input (recall and next) with its sense's eight
+    assert d["neurons"] == 744 + 4 * INPUTS + 2 * INPUTS + 8 and d["pending"] and d["placement"]["backend"] == "cpu"
 
 
 class StubBrain:
@@ -331,8 +333,10 @@ def test_a_slot_per_pair_couples_the_diagonal_legs(tmp_path):
 
 def test_the_recall_options_reach_the_brain_and_continue_from_a_save(tmp_path):
     from spider.brain import SpiderBrain
-    plain = compose(0, {"recall": True}, inputs=40)
-    assert plain.recall is not None and not plain.recall.strength          # the options are off unless named
+    assert compose(0, {"recall": False}, inputs=40).recall is None          # recall=false: the founder before, no memory
+    plain = compose(0, {"recall": True, "recall_strength": False, "recall_importance": False, "recall_consolidation": 0,
+                        "recall_match": 0, "recall_sense": 0}, inputs=40)
+    assert plain.recall is not None and not plain.recall.strength          # each option off when named off
     genes = {"recall": True, "recall_strength": True, "recall_importance": True, "recall_consolidation": 0.1,
              "recall_match": 0.5, "recall_sense": 4}
     brain = SpiderBrain(compose(0, genes, inputs=40))
@@ -350,3 +354,29 @@ def test_the_recall_options_reach_the_brain_and_continue_from_a_save(tmp_path):
         a = brain.brain.live(observation, reward=[0.1])
         b = again.brain.live(observation, reward=[0.1])
         assert np.array_equal(a, b)
+
+
+def test_the_memory_reading_names_what_the_recall_memory_holds():
+    from spider.brain import SpiderBrain, memory
+    assert memory(compose(0, {"recall": False}, inputs=40)) is None   # a brain without a recall memory reads none
+    genes = {"recall": True, "recall_strength": True, "recall_importance": True, "recall_consolidation": 0.1,
+             "recall_sense": 4}
+    brain = SpiderBrain(compose(0, genes, inputs=40))
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        brain.brain.live(rng.random((1, 40)), **({"reward": [0.3]} if brain.has_pending() else {}))
+    read = memory(brain.brain)
+    assert 0 < read["held"] <= read["capacity"] and read["deepest"] >= read["depth"] > 0
+    assert len(read["slots"]) <= read["capacity"] and sum(d > 0 for d in read["slots"]) == read["held"]
+    assert 0.0 <= read["match"] <= 1.0 and read["written"] > 0
+    assert read["journal"] >= 0 and read["journal_paid"] >= read["journal"]
+    plain = memory(compose(0, {"recall_strength": False, "recall_importance": False, "recall_consolidation": 0,
+                               "recall_match": 0, "recall_sense": 0}, inputs=40))
+    assert set(plain) == {"held", "capacity", "slots"}                 # no depth, match, writes or journal without the options
+    assert set(plain["slots"]) <= {0.0, 1.0}
+
+
+def test_the_founder_holds_the_recall_memory_with_its_options():
+    founder = compose(0, inputs=40).recall
+    assert founder is not None and founder.strength and founder.importance
+    assert founder.consolidation == 0.1 and founder.match == 0.5 and founder.sense == 8

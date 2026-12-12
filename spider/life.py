@@ -1026,6 +1026,7 @@ class Life:
             "commands": reading.get("commands"),
             "activity": reading.get("activity"),
             "saturation": None if reading.get("saturation") is None else round(float(reading["saturation"]), 3),
+            "memory": reading.get("memory"),     # what the recall memory holds, or None without one
             "refusals": int(getattr(self.policy, "refusals", 0)),
             "last_error": getattr(self.policy, "last_error", None),
             "paused": self.paused,
