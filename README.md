@@ -37,7 +37,7 @@ command in this README names `.venv/bin/python`. Whoever prefers it activates it
 `source .venv/bin/activate` and writes `python` instead. `.venv/` is gitignored, and so is
 `runs/`, where the server saves the life and continues it from.
 
-`requirements.txt` brings everything: `cadence-net[fast]==0.104.2` (the brain; `[fast]` is numba
+`requirements.txt` brings everything: `cadence-net[fast]==0.108.0` (the brain; `[fast]` is numba
 and scipy, the compiled CPU path), `mujoco==4.0.1` (the physics, a wheel that needs no system
 library and no display), numpy, aiohttp (the server) and pytest with its plugins (the tests).
 CPU only: nothing installs torch or CUDA, and no graphics card is used. Developed on Python 3.12
@@ -1029,6 +1029,29 @@ diagonal pair of legs taking the same answer; a slot per joint before). Both unm
 at these values; readings above that name founder genes and no slots were made under entropy 0 and a
 slot per joint. `entropy=0` in the genes and `--layout joint` (or the page's slots) give the old
 founder's.
+
+## The recall memory's options (`spider/brain.py`, the page's "next birth")
+
+The founder composes no recall memory (`recall` false, for cost). A newborn can be given one with
+the gene `recall=true`, and since Cadence 0.107.0 the memory's options with it (cadence
+`docs/memory.md`), each a gene, each off in the founder and passed to Cadence only when set, so a
+brain without them is the brain composed before them, to the bit:
+
+| Gene | What it does | Needs |
+| --- | --- | --- |
+| `recall_strength=true` | every slot keeps a depth; a full bank gives up its weakest slot, not its oldest | `recall` |
+| `recall_importance=true` | the memory learns from what its reads were paid which moments matter, and writes them deeper | `recall_strength` |
+| `recall_consolidation=rate` | an act that keeps paying because of the read is taught to the cortex's own synapses at this rate | `recall_importance` |
+| `recall_match=m` | a cache's read: only slots alike the moment at cosine `m` or more (0 to 1) | `recall_strength` |
+| `recall_sense=n` | `n` neurons hold the read's match as a sense the association can learn to read | `recall_strength` |
+
+They are construction settings: a living brain born without a recall memory cannot be given one;
+a newborn takes them (`--gene` on the nursery and the server, the page's genes field at a reset).
+Cadence's `brain.rest()` (consolidation while the life pauses) is not wired: a life never pauses
+here, and when to rest is a choice not yet made. Added on the owner's ask (2026-12-12); unmeasured
+on this body but for the cost. A reading (newborns, seed 3, 2,000 moments each, body
+`099ec25328c6e865`, flat, Cadence 0.108.0): 14.0 ms a moment as the founder, 16.0 with `recall`,
+18.4 with all five options (`recall_consolidation` 0.1, `recall_match` 0.5, `recall_sense` 8).
 
 ## The founder's heard history (`spider/brain.py`, the page's "next birth")
 

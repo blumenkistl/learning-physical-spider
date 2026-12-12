@@ -150,6 +150,17 @@ FOUNDER: dict[str, Any] = {
     # chosen here, unmeasured against the arena's values:
     "modules": [64, 32],            # the arena: [48, 24] on 32 inputs; learning-spider 152 coded inputs, here 424
     "recall": False,                # 0.97.1 composes a recall memory by default; off for cost
+    # the recall memory's options (cadence docs/memory.md, 0.107.0), each off and each needing the
+    # memory (recall=true); off, the brain is the brain composed without them, to the bit. Added on
+    # the owner's ask (2026-12-12), unmeasured on this body:
+    "recall_strength": False,       # every slot keeps a depth; a full bank gives up its weakest, not its oldest
+    "recall_importance": False,     # the memory learns from what its reads were paid which moments matter
+                                    # and writes them deeper (needs recall_strength)
+    "recall_consolidation": 0.0,    # the rate at which acts that keep paying because of the read are taught
+                                    # to the cortex's own synapses (needs recall_importance); 0 is off
+    "recall_match": 0.0,            # a cache's read: only slots alike the moment at this cosine or more
+                                    # (0 to 1; needs recall_strength); 0 is off
+    "recall_sense": 0,              # neurons that hold the read's match as a sense (needs recall_strength); 0 is off
     "history_decays": [0, 0.8, 0.97, 0.99],   # the heard history: the senses again per block as a fading trace of
                                     # the moments before, a decay d reaching back about 1/(1-d) moments (this moment,
                                     # about 5, about 33: near a whole step of this body, about 100: a rocking's cycle,
@@ -276,6 +287,11 @@ def compose(
         lateral=float(g["lateral"]),
         seed=int(seed),
         recall=bool(g["recall"]),
+        **({"recall_strength": True} if g["recall_strength"] else {}),
+        **({"recall_importance": True} if g["recall_importance"] else {}),
+        **({"recall_consolidation": float(g["recall_consolidation"])} if g["recall_consolidation"] else {}),
+        **({"recall_match": float(g["recall_match"])} if g["recall_match"] else {}),
+        **({"recall_sense": int(g["recall_sense"])} if g["recall_sense"] else {}),
         episodic=bool(g["episodic"]),
         consolidation=float(g["consolidation"]),
         working_memory_amplitude=float(g["trace_amplitude"]),

@@ -327,3 +327,26 @@ def test_a_slot_per_pair_couples_the_diagonal_legs(tmp_path):
     assert make_policy("brain", 0, path, None, "cpu", layout="joint").layout == "pair"
     # the view lays the 108 motor neurons out as four rings
     assert life.connectome()["counts"]["classes"]["motor"] == 108
+
+
+def test_the_recall_options_reach_the_brain_and_continue_from_a_save(tmp_path):
+    from spider.brain import SpiderBrain
+    plain = compose(0, {"recall": True}, inputs=40)
+    assert plain.recall is not None and not plain.recall.strength          # the options are off unless named
+    genes = {"recall": True, "recall_strength": True, "recall_importance": True, "recall_consolidation": 0.1,
+             "recall_match": 0.5, "recall_sense": 4}
+    brain = SpiderBrain(compose(0, genes, inputs=40))
+    memory = brain.brain.recall
+    assert memory.strength and memory.importance and memory.consolidation == 0.1
+    assert memory.match == 0.5 and memory.sense == 4
+    rng = np.random.default_rng(0)
+    for _ in range(12):
+        brain.brain.live(rng.random((1, 40)), **({"reward": [0.2]} if brain.has_pending() else {}))
+    path = brain.save(tmp_path / "brain.npz")
+    again = SpiderBrain.load(path)
+    assert again.brain.recall.importance and again.brain.recall.match == 0.5
+    for _ in range(4):
+        observation = rng.random((1, 40))
+        a = brain.brain.live(observation, reward=[0.1])
+        b = again.brain.live(observation, reward=[0.1])
+        assert np.array_equal(a, b)
