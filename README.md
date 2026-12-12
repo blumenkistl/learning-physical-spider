@@ -1206,6 +1206,20 @@ the slots a read attended give up depth when the brain would have given the act 
 needed it. 0 and 0.1 are two memories; 0.1 and 0.9 are one until an act pays twice on one
 observation. That is read from Cadence's code (0.108.0) and one life's journal, not measured.
 
+A reading: copies of that life's save (seed 2, `pair`, flat, moment 276,042, the law and genes as
+saved), 100,000 moments each, one run each, in ten segments of 10,000:
+
+| `recall_consolidation` | forward along the heading | segment sd | reward a moment | belly | feet planted | slot depth at the end |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 245.6 m | 0.68 m | 0.050 | 8 % | 2.99 | 21.0 |
+| 0.1 | 267.1 m | 1.50 m | 0.056 | 8 % | 2.97 | 11.5 |
+| 0.9 | 267.1 m | 1.50 m | 0.056 | 8 % | 2.97 | 11.5 |
+
+0.1 and 0.9 ran bit for bit alike: no act paid twice on one observation, so no lesson came, and the
+journal stayed at 128 acts each paid once. At 0.1 the copy went 9 % further than at 0 and went
+further in nine segments of ten, with the memory's slots about half as deep. One trajectory a
+setting from one save: the difference is not yet told apart from the copies' divergence.
+
 Like the heat it is a gene changed in the life: noted, counted in `gene_changes`, shown on the
 brain line and saved with the life; the brain's file carries the value, and a reset starts the
 newborn's genes again.

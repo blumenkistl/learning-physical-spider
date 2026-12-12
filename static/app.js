@@ -685,6 +685,10 @@ const fmt = (v, d = 3) => (v === null || v === undefined) ? '—' : Number(v).to
 const PAY_SCALES = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25];
 const payHistory = new Map();                // block moment -> its mean reward a moment
 const PAY_HISTORY = 300;
+// the term bars, their sum, "paid" and the capped share read the last PAY_BLOCKS blocks (of
+// spider/life.py's BLOCK, 100 moments each): 300 moments, a few seconds behind the body; the
+// server sends 12, and the reward line above keeps the mean over all of them
+const PAY_BLOCKS = 3;
 // Roll and pitch as read by eye: each angle's mean over about the last second (as a unit vector,
 // so a body on its back at ±180° does not average to 0), the text set at most twice a second.
 const TILT_SECONDS = 1.0, TILT_EVERY_MS = 500;
@@ -818,13 +822,13 @@ function placeCaps(bar, cap, scale) {
   }
 }
 
-function drawPay(blocks, terms, cap, cappedShare) {
+function drawPay(blocks, recent, terms, cap, cappedShare) {
   for (const b of blocks) if (b.reward_per_moment !== null && b.reward_per_moment !== undefined) payHistory.set(b.moment, b.reward_per_moment);
   while (payHistory.size > PAY_HISTORY) payHistory.delete(payHistory.keys().next().value);
   const box = $('pay-terms');
   if (!terms.length) { box.replaceChildren(); $('pay-sum').textContent = '—'; $('pay-summary').textContent = '—'; drawPayHistory(cap); return; }
   const sum = terms.reduce((a, [, v]) => a + v, 0);
-  const paidBlocks = blocks.filter(b => b.terms && b.reward_per_moment !== null && b.reward_per_moment !== undefined);
+  const paidBlocks = recent.filter(b => b.terms && b.reward_per_moment !== null && b.reward_per_moment !== undefined);
   const paid = paidBlocks.length ? paidBlocks.reduce((a, b) => a + b.reward_per_moment, 0) / paidBlocks.length : null;
   const need = Math.max(...terms.map(([, v]) => Math.abs(v)), Math.abs(sum), 0.05);
   const scale = PAY_SCALES.find(s => s >= need) || need;
@@ -1183,7 +1187,8 @@ function update(m) {
   steady('reward-mean', paid.length
     ? `${signed(meanPaid)} over ${paid.length * 100} · last ${signed(lastPaid)}` + (lastPaid <= -0.499 ? ' · cap' : '')
     : '—', 'v' + (paid.length && (lastPaid <= -0.499 || meanPaid < 0) ? ' warn' : ''));
-  const termed = m.blocks.filter(b => b.terms);
+  const recent = m.blocks.slice(-PAY_BLOCKS);
+  const termed = recent.filter(b => b.terms);
   // the page's order, not the sum's (spider/life.py's TERMS): what is given first, then what is taken
   const TERM_NAMES = ['progress', 'stand', 'touchdown', 'backward', 'idle', 'low', 'rear', 'head', 'sway', 'stance', 'yaw', 'upright', 'torque'];
   const termMean = k => termed.reduce((a, b) => a + (b.terms[k] || 0), 0) / termed.length;
@@ -1200,12 +1205,12 @@ function update(m) {
   const r = described && described.reward;
   const worst = r && r.worst_charge !== undefined ? r.worst_charge : null;
   const cap = (r && r.cap) || 0.5;
-  const shared = m.blocks.filter(b => b.capped_share !== undefined);
+  const shared = recent.filter(b => b.capped_share !== undefined);
   const cappedShare = shared.length ? shared.reduce((a, b) => a + b.capped_share, 0) / shared.length : null;
   $('worst-charge').textContent = (worst === null ? '—' : `${fmt(worst, 3)} of ${fmt(cap, 2)}${worst >= cap ? ' · can reach the cap' : ''}`)
     + (cappedShare === null ? '' : ` · capped ${Math.round(100 * cappedShare)}% of ${shared.length * 100}`);
   $('worst-charge').className = 'v' + ((worst !== null && worst >= cap) || cappedShare > 0.05 ? ' warn' : '');
-  drawPay(m.blocks, termed.length ? shown.map(k => [k, termMean(k)]) : [], cap, cappedShare);
+  drawPay(m.blocks, recent, termed.length ? shown.map(k => [k, termMean(k)]) : [], cap, cappedShare);
   const stanced = m.blocks.filter(b => b.mean_stance !== undefined && b.mean_stance !== null);
   steady('mean-stance', stanced.length
     ? `${fmt(stanced.reduce((a, b) => a + b.mean_stance, 0) / stanced.length, 2)} over ${stanced.length * 100} · last 100: ${fmt(stanced[stanced.length - 1].mean_stance, 2)}`
