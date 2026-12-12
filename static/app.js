@@ -406,6 +406,22 @@ scene.add(spider);
 // its back shows its underside.
 const BLACK = 0x15110e, ORANGE = 0xe0662a, RING = 0xd08850, TAN = 0xd48a4c, STAR = 0x2a1a12;
 const ABDOMEN_BROWN = 0x24170f, STERNUM = 0x0b0807, BELLY = 0x0a0706, BOOK_LUNG = 0xb8a07a;
+// The body panel's colours (how the spider is drawn, never a law: the brain senses no colour): the
+// prosoma, the abdomen, the legs and the knees, each the photograph's until this browser picks another.
+// The markings (the star, the sternum, the belly, the book lungs, the eyes and fangs) keep theirs; the
+// hair, the rings and the black bristles follow the colour they grow on, by the same channel ratios.
+const SKIN_OWN = { prosoma: TAN, abdomen: ABDOMEN_BROWN, legs: BLACK, knees: ORANGE };
+const SKIN = { ...SKIN_OWN };
+function shade(base, from, to) {           // base moved as from moved to, channel by channel
+  let out = 0;
+  for (const shift of [16, 8, 0]) {
+    const b = (base >> shift) & 255, f = (from >> shift) & 255, t = (to >> shift) & 255;
+    out |= Math.min(255, Math.round(f ? b * t / f : t)) << shift;
+  }
+  return out;
+}
+const painted = [], legPainted = [];        // every painted geometry and its colour, to paint again
+let paintingLegs = false;                   // buildBody's legs are made again with every description
 const legSkin = new THREE.MeshStandardMaterial({ color: BLACK, roughness: 0.85, metalness: 0.05 });
 const bandSkin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 });   // painted legs
 const proSkin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 });     // painted prosoma
@@ -420,19 +436,39 @@ function paint(geometry, colour) {
   const p = geometry.attributes.position, cols = [];
   for (let i = 0; i < p.count; i++) { _c.setHex(colour(p.getX(i), p.getY(i), p.getZ(i))); cols.push(_c.r, _c.g, _c.b); }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  (paintingLegs ? legPainted : painted).push({ geometry, colour, pairs: false });
   return geometry;
 }
+// Paint a painted geometry again from its colour: a surface vertex by vertex, a bristle by its root.
+function repaint({ geometry, colour, pairs }) {
+  const p = geometry.attributes.position, c = geometry.attributes.color;
+  for (let i = 0; i < p.count; i += pairs ? 2 : 1) {
+    _c.setHex(typeof colour === 'function' ? colour(p.getX(i), p.getY(i), p.getZ(i)) : colour);
+    c.setXYZ(i, _c.r, _c.g, _c.b);
+    if (pairs) c.setXYZ(i + 1, _c.r, _c.g, _c.b);
+  }
+  c.needsUpdate = true;
+}
+function paintSkin() {
+  legSkin.color.setHex(SKIN.legs);
+  padSkin.color.setHex(SKIN.legs);
+  hairSkin.color.setHex(shade(0x0a0807, BLACK, SKIN.legs));
+  kneeSkin.color.setHex(SKIN.knees);
+  ankleSkin.color.setHex(shade(RING, ORANGE, SKIN.knees));
+  for (const entry of painted.concat(legPainted)) repaint(entry);
+}
 // The prosoma: tan, with a dark star of eight rays at the top centre and the black sternum below.
-const prosomaColour = (x, y, z) => (z < -0.3 ? STERNUM : z + 0.14 * Math.cos(8 * Math.atan2(y, x)) > 0.72 ? STAR : TAN);
+const prosomaColour = (x, y, z) => (z < -0.3 ? STERNUM : z + 0.14 * Math.cos(8 * Math.atan2(y, x)) > 0.72 ? STAR : SKIN.prosoma);
 // The abdomen in its own unit space (x toward the prosoma, z up): brown above, black below, and
 // the book lungs as two pale pairs on the belly's front.
 const bookLung = (x, y, z) => z < -0.45 && Math.abs(Math.abs(y) - 0.3) < 0.12 && (Math.abs(x - 0.62) < 0.08 || Math.abs(x - 0.38) < 0.08);
-const abdomenColour = (x, y, z) => (bookLung(x, y, z) ? BOOK_LUNG : z < -0.25 ? BELLY : ABDOMEN_BROWN);
+const abdomenColour = (x, y, z) => (bookLung(x, y, z) ? BOOK_LUNG : z < -0.25 ? BELLY : SKIN.abdomen);
 // Along a leg segment (y from -0.5 at its root to 0.5 at its end): the femur's end, the patella
 // and a ring before the ankle are orange; the rest is black.
-const femurColour = (x, y) => (y > 0.38 ? ORANGE : BLACK);
-const tibiaColour = (x, y) => (y < -0.3 ? ORANGE : y > 0.2 && y < 0.32 ? RING : BLACK);
-const tarsusColour = (x, y) => (y < -0.3 ? RING : BLACK);
+const ring = () => shade(RING, ORANGE, SKIN.knees);
+const femurColour = (x, y) => (y > 0.38 ? SKIN.knees : SKIN.legs);
+const tibiaColour = (x, y) => (y < -0.3 ? SKIN.knees : y > 0.2 && y < 0.32 ? ring() : SKIN.legs);
+const tarsusColour = (x, y) => (y < -0.3 ? ring() : SKIN.legs);
 let hairSeed = 7;
 const hairRand = () => (hairSeed = (hairSeed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 // Bristles in a mesh's own unit space: they inherit its scale, so a scaled cylinder or sphere stays hairy.
@@ -457,15 +493,16 @@ function hairs(count, onSphere, lengthMin, lengthMax, colour) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   if (!colour) return new THREE.LineSegments(g, hairSkin);
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  (paintingLegs ? legPainted : painted).push({ geometry: g, colour, pairs: true });
   return new THREE.LineSegments(g, paintedHair);
 }
 const prosoma = new THREE.Mesh(paint(new THREE.SphereGeometry(1, 48, 32), prosomaColour), proSkin);   // the model's torso ellipsoid
 prosoma.castShadow = true;
-prosoma.add(hairs(500, true, 0.08, 0.18, (x, y, z) => (z < -0.3 ? 0x1a1410 : prosomaColour(x, y, z) === STAR ? STAR : 0xf0b070)));
+prosoma.add(hairs(500, true, 0.08, 0.18, (x, y, z) => (z < -0.3 ? 0x1a1410 : prosomaColour(x, y, z) === STAR ? STAR : shade(0xf0b070, TAN, SKIN.prosoma))));
 spider.add(prosoma);
 const abdomen = new THREE.Mesh(paint(new THREE.SphereGeometry(1, 64, 48), abdomenColour), abdomenSkin);
 abdomen.castShadow = true;
-abdomen.add(hairs(1200, true, 0.08, 0.22, (x, y, z) => (z < -0.25 ? 0x1a1410 : 0x7a5034)));   // brown hair above, black below
+abdomen.add(hairs(1200, true, 0.08, 0.22, (x, y, z) => (z < -0.25 ? 0x1a1410 : shade(0x7a5034, ABDOMEN_BROWN, SKIN.abdomen))));   // brown hair above, black below
 spider.add(abdomen);
 const waist = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), legSkin);   // the pedicel
 spider.add(waist);
@@ -538,6 +575,8 @@ function buildBody(shape, count) {
   placeCylinder(waist, new THREE.Vector3(...shape.waist[0]), new THREE.Vector3(...shape.waist[1]), shape.waist_radius);
   for (const leg of legs) { spider.remove(leg.coxa, leg.hipJoint, leg.femur, leg.tibia, leg.knee, leg.tarsus, leg.ankle, leg.pad, leg.claw); scene.remove(leg.foot); }
   legs.length = 0;
+  legPainted.length = 0;                             // the old legs' paint goes with them
+  paintingLegs = true;
   tarsusShape = paint(new THREE.CylinderGeometry(shape.foot_radius / TARSUS_R, 1, 1, 12, 8), tarsusColour);   // its tip is the foot sphere
   for (let i = 0; i < count; i++) {
     const femur = new THREE.Mesh(femurShape, bandSkin), tibia = new THREE.Mesh(tibiaShape, bandSkin);
@@ -568,6 +607,7 @@ function buildBody(shape, count) {
     scene.add(foot);                                 // planted discs lie in the world, on the ground
     legs.push({ coxa, hipJoint, femur, tibia, knee, tarsus, ankle, pad, claw, foot, clawRadius: shape.claw_radius || 0.002 });
   }
+  paintingLegs = false;
 }
 
 const target = new THREE.Vector3();
@@ -1347,4 +1387,28 @@ for (const name of Object.keys(VIEW)) {
 }
 $('view-default').addEventListener('click', () => {
   for (const name of Object.keys(VIEW)) { paintView(name, VIEW[name].own); rememberView(name, VIEW[name].own); }
+});
+
+// --- the body panel: the spider's colours, how it is drawn, not the body (kept in this browser only)
+const hexText = n => '#' + n.toString(16).padStart(6, '0');
+function paintBody(name, value) {
+  SKIN[name] = parseInt(String(value).slice(1), 16);
+  $('skin-' + name).value = hexText(SKIN[name]);
+}
+for (const name of Object.keys(SKIN_OWN)) {
+  paintBody(name, hexText(SKIN_OWN[name]));
+  try { const kept = localStorage.getItem('body-' + name); if (kept) paintBody(name, kept); } catch (e) { /* no storage */ }
+  $('skin-' + name).addEventListener('input', (e) => {
+    paintBody(name, e.target.value);
+    paintSkin();
+    try { if (SKIN[name] === SKIN_OWN[name]) localStorage.removeItem('body-' + name); else localStorage.setItem('body-' + name, e.target.value); } catch (err) { /* no storage */ }
+  });
+}
+paintSkin();
+$('skin-default').addEventListener('click', () => {
+  for (const name of Object.keys(SKIN_OWN)) {
+    paintBody(name, hexText(SKIN_OWN[name]));
+    try { localStorage.removeItem('body-' + name); } catch (e) { /* no storage */ }
+  }
+  paintSkin();
 });
