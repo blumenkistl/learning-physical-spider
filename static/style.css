@@ -59,12 +59,14 @@ button.on { background: #203a4a; border-color: var(--accent); }
 #brainpanel .host { position: relative; flex: 1; min-height: 0; border-radius: 6px; overflow: hidden; background: #000; }
 #brainpanel > .small { margin-top: 6px; }
 @media (max-width: 600px) { #hud { width: calc(100% - 24px); } }
-#worldpanel { position: fixed; right: 12px; top: calc(min(560px, 100% - 24px) + 24px); width: 440px; padding: 10px 12px 8px; background: var(--panel); border: 1px solid #262c38; border-radius: 10px; backdrop-filter: blur(6px); }
+#rightlow { position: fixed; right: 12px; top: calc(min(560px, 100% - 24px) + 24px); width: 440px; display: flex; flex-direction: column; gap: 12px; }
+#worldpanel, #cadencepanel { padding: 10px 12px 8px; background: var(--panel); border: 1px solid #262c38; border-radius: 10px; backdrop-filter: blur(6px); }
 #worldpanel .top { font-size: 14px; margin-bottom: 2px; }
+#cadencepanel .top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
 #worldpanel .buttons { margin-top: 4px; }
 #worldpanel input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent); }
 #worldpanel input[type=color] { width: 44px; height: 24px; padding: 0 2px; background: #0a0d12; border: 1px solid #2d3647; border-radius: 4px; cursor: pointer; }
-@media (max-width: 960px) { #brainpanel, #worldpanel { display: none; } }
+@media (max-width: 960px) { #brainpanel, #rightlow { display: none; } }
 .toast { position: fixed; transform: translate(-50%, -4px); padding: 3px 9px; border-radius: 6px; background: #233; color: var(--accent); font-size: 12px; pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.3s; z-index: 10; }
 .toast.show { opacity: 1; transform: translate(-50%, -26px); }
 /* the brain view's overlay is the demo's, tinted green by its own stylesheet; the page tints it blue over that */

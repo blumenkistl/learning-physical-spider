@@ -1141,6 +1141,23 @@ Like the entropy and the need it is a gene changed in the life: noted, counted i
 `gene_changes`, shown on the brain line and saved with the life; the brain's file carries the value,
 and a reset starts the newborn's genes again. Unmeasured on this body.
 
+## The heat, live (`spider/life.py`, the page's "brain, live")
+
+The arousal gene `arousal.heat` (founder 2) can be retuned on the living brain too (the control
+`heat`, the page's "brain, live" field), through Cadence's `brain.retune(arousal_heat=...)`:
+parameters, traces, memories and the pending act are kept, and the new heat applies from the
+brain's next act on. While aroused, one uniformly chosen motor slot samples its answer at
+`1 + heat * want` times the temperature: at the founder's 2 and a want of 1, three times it. At 0
+every slot samples at the temperature itself. The control takes a number from 0 to 4.
+
+It was added on the owner's choice after a live body (seed 1, `pair`, flat, about 850,000 moments,
+temperature 2.0) lay on its belly in 47 % of its aroused moments and in none of its routine ones
+(a reading of one life, not a measurement of the control).
+
+Like the entropy, the need and the temperature it is a gene changed in the life: noted, counted in
+the same `gene_changes`, shown on the brain line and saved with the life; the brain's file carries
+the value, and a reset starts the newborn's genes again. Unmeasured on this body.
+
 ## Running
 
 The venv and the packages are set up once, as in "Installation" at the top. Then:

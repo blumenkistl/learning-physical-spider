@@ -547,7 +547,7 @@ class Life:
                                    sway_pay=sway_pay, sway_moments=sway_moments, arena=arena))
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
-        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need or temperature, moment and value
+        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature or heat, moment and value
         self.seed = int(seed)
         self.genes = genes
         self.backend = backend
@@ -785,6 +785,42 @@ class Life:
                               f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
             self.latest = self.snapshot(None)
         return {"temperature": temperature, "changed": True, "was": was}
+
+    # --- the brain's heat, live ------------------------------------------------------------------
+
+    def heat(self) -> float | None:
+        """The exploration temperature the living brain's arousal gains per unit of want (Cadence's
+        ``arousal_heat``: while aroused, one uniformly chosen motor slot samples at
+        ``1 + heat * want`` times the base temperature), as it is now: born with the gene
+        ``arousal.heat`` or retuned since; None without a brain or with a brain composed without
+        arousal."""
+        brain = self._live_brain()
+        arousal = None if brain is None else brain.brain.arousal
+        return None if arousal is None else float(arousal.config.heat)
+
+    def set_heat(self, value: Any) -> dict[str, Any]:
+        """Retune the living brain's ``arousal_heat`` from its next act on (Cadence's
+        ``brain.retune``: parameters, traces, memories and the pending act are kept). A gene changed
+        in its life, as the entropy is: noted, counted, shown and saved with the life, and the
+        brain's file carries the value itself."""
+        try:
+            heat = float(value)
+        except (TypeError, ValueError):
+            raise ValueError("heat is a number from 0 to 4") from None
+        if not math.isfinite(heat) or not 0.0 <= heat <= 4.0:
+            raise ValueError("heat is a number from 0 to 4")
+        with self.lock:
+            was = self.heat()
+            if was is None:
+                raise ValueError("no aroused brain in this life to retune")
+            if heat == was:
+                return {"heat": heat, "changed": False}
+            self._live_brain().brain.retune(arousal_heat=heat)
+            self.gene_changes.append({"moment": self.moments, "heat": heat})
+            self.notes.append(f"heat changed at moment {self.moments}: {was:g} to {heat:g} "
+                              f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
+            self.latest = self.snapshot(None)
+        return {"heat": heat, "changed": True, "was": was}
 
     # --- one moment -----------------------------------------------------------------------
 
@@ -1064,6 +1100,8 @@ class Life:
                 return {"ok": True, **self.set_need(value)}
             elif op == "temperature":
                 return {"ok": True, **self.set_temperature(value)}
+            elif op == "heat":
+                return {"ok": True, **self.set_heat(value)}
             elif op == "policy":
                 return {"ok": True, **self.switch(str(value))}
             elif op == "pace":
@@ -1367,6 +1405,7 @@ class Life:
             "dt": DT,
             "model": MODEL_DIGEST,               # the body: a save continues only in the body it was made in
             "mujoco": mujoco.__version__,
+            "cadence": CADENCE_VERSION,          # the library the running brain lives by
             "leg_names": list(LEG_NAMES),
             "layout": self.layout,
             "inputs": self.senses.inputs,
@@ -1399,6 +1438,7 @@ class Life:
             "entropy": self.entropy(),           # the living brain's entropy now: the gene, or its live retune
             "need": self.need(),                 # the living brain's arousal need now: the gene, or its live retune
             "temperature": self.temperature(),   # the living brain's base temperature now: the gene, or its live retune
+            "heat": self.heat(),                 # the living brain's arousal heat now: the gene, or its live retune
             "gene_changes": list(self.gene_changes),
             "brain": brain.describe() if brain is not None else None,
             "control": self.policy.describe() if self.policy is not brain else None,

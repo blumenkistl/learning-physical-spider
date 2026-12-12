@@ -863,10 +863,12 @@ let lawFilled = null;                                  // the law the fields wer
 let entropyFilled;                                      // the living brain's entropy the field was last filled from
 let needFilled;                                         // the living brain's arousal need the field was last filled from
 let temperatureFilled;                                  // the living brain's temperature the field was last filled from
+let heatFilled;                                         // the living brain's arousal heat the field was last filled from
 function describedBy(d) {
   described = d;
   if (lastState) $('law').textContent = law(lastState);
   $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '');
+  $('cadence-version').textContent = d.cadence || '—';
   const r = d.reward || {};
   // The fields are filled from the server's law only when that law is new to the page: a
   // description re-read for another reason (the socket reconnecting) leaves a half-made edit alone.
@@ -901,7 +903,7 @@ function describedBy(d) {
   $('birth-genes').value = geneWords(genes);
   const retunes = d.gene_changes ? d.gene_changes.length : 0;
   $('genesline').textContent = 'live brain: ' + (geneWords(d.genes) || 'founder genes') + ' · seed ' + d.seed
-    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
+    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
   // the live entropy field is filled only when the brain's value is new to the page, as the law's
   if (d.entropy !== entropyFilled) {
     $('live-entropy').value = d.entropy === null || d.entropy === undefined ? '' : d.entropy;
@@ -917,6 +919,11 @@ function describedBy(d) {
     $('live-temperature').value = d.temperature === null || d.temperature === undefined ? '' : d.temperature;
     $('live-temperature').disabled = $('apply-temperature').disabled = d.temperature === null || d.temperature === undefined;
     temperatureFilled = d.temperature;
+  }
+  if (d.heat !== heatFilled) {
+    $('live-heat').value = d.heat === null || d.heat === undefined ? '' : d.heat;
+    $('live-heat').disabled = $('apply-heat').disabled = d.heat === null || d.heat === undefined;
+    heatFilled = d.heat;
   }
 }
 // high_water and old_ground stay law settings (the nursery's --high-water and --old-ground) but are
@@ -1301,6 +1308,9 @@ $('apply-need').addEventListener('click', async () => {
 });
 $('apply-temperature').addEventListener('click', async () => {
   if (await control({ op: 'temperature', value: num($('live-temperature')) })) refreshDescription();
+});
+$('apply-heat').addEventListener('click', async () => {
+  if (await control({ op: 'heat', value: num($('live-heat')) })) refreshDescription();
 });
 
 function connect() {

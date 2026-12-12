@@ -1376,6 +1376,42 @@ def test_a_life_without_a_brain_refuses_the_temperature(tmp_path):
         life.set_temperature(0.15)
 
 
+def test_the_living_brains_heat_is_retuned_noted_and_saved(tmp_path):
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    for _ in range(12):
+        life.tick()
+    assert life.brain.has_pending() and life.heat() == pytest.approx(2.0)
+    out = life.control("heat", 0.0)                        # retuned with an act pending
+    assert out["changed"] and out["was"] == pytest.approx(2.0) and life.heat() == 0.0
+    assert life.brain.brain.arousal.config.heat == 0.0
+    assert life.gene_changes == [{"moment": 12, "heat": 0.0}]
+    assert "heat changed at moment 12" in life.notes[-1] and "schedule of genes" in life.notes[-1]
+    assert life.control("heat", 0.0)["changed"] is False and len(life.gene_changes) == 1
+    for _ in range(6):
+        assert not life.tick()["refused"]
+    d = life.describe()
+    assert d["heat"] == 0.0 and d["gene_changes"] == life.gene_changes
+    for bad in (-0.1, 4.5, float("nan"), "much"):
+        with pytest.raises(ValueError):
+            life.set_heat(bad)
+    life.save()
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert again.heat() == 0.0 and again.gene_changes == life.gene_changes
+    for _ in range(6):
+        a, b = life.tick(), again.tick()
+        assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
+    again.reset({"seed": 1})
+    assert again.gene_changes == [] and again.heat() == pytest.approx(2.0)
+
+
+def test_a_life_without_a_brain_refuses_the_heat(tmp_path):
+    life = Life("random", seed=0, pace=0, runs=tmp_path)
+    assert life.heat() is None
+    with pytest.raises(ValueError):
+        life.set_heat(0.0)
+
+
 def _block(moment, reward, policy="brain"):
     return {"moment": moment, "reward_per_moment": reward, "mean_stance": 1.0, "upright_share": 1.0, "policy": policy}
 
@@ -1423,3 +1459,9 @@ def test_progress_is_saved_with_the_life(tmp_path):
     again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
     again.load()
     assert again.progress.reading(again.moments) == life.progress.reading(life.moments)
+
+
+def test_the_description_names_the_cadence_version(tmp_path):
+    from importlib.metadata import version
+    life = Life("random", seed=0, pace=0, runs=tmp_path)
+    assert life.describe()["cadence"] == version("cadence-net")
