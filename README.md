@@ -1186,6 +1186,30 @@ Like the entropy, the need and the temperature it is a gene changed in the life:
 the same `gene_changes`, shown on the brain line and saved with the life; the brain's file carries
 the value, and a reset starts the newborn's genes again. Unmeasured on this body.
 
+## The recall consolidation, live (`spider/life.py`, the page's "brain, live")
+
+The recall memory's `recall_consolidation` (founder 0.1) can be retuned on the living brain (the
+control `consolidation`, the page's "brain, live" field), through Cadence's
+`brain.retune(recall_consolidation=...)`: parameters, traces, memories, the journal of paid acts and
+the pending act are kept. The control takes a number from 0 to 1 (0 is off) and is refused for a
+brain without a recall memory with `recall_importance`, which consolidation needs.
+
+It was added on the owner's choice after a reading of one live life (seed 2, `pair`, flat, about
+217,000 moments under the founder's recall options): its journal held 128 acts, each paid once.
+Cadence teaches an act to the cortex only when it pays again on the very same observation, bit for
+bit (`_paid_before` compares the whole moment), and a body's senses (joint angles, speeds, loads
+and their heard history) seldom bring one moment twice; the journal keeps only its newest 128
+acts. So on this body the rate itself may never act: it sizes a lesson that has not come.
+Consolidation on (any rate above 0) still does two things at every paid outcome, whatever the rate:
+the slots a read attended give up depth when the brain would have given the act without the read
+(`Recall.release`, so a full bank lets them go first), and a read's worth grows by how much the act
+needed it. 0 and 0.1 are two memories; 0.1 and 0.9 are one until an act pays twice on one
+observation. That is read from Cadence's code (0.108.0) and one life's journal, not measured.
+
+Like the heat it is a gene changed in the life: noted, counted in `gene_changes`, shown on the
+brain line and saved with the life; the brain's file carries the value, and a reset starts the
+newborn's genes again.
+
 ## Running
 
 The venv and the packages are set up once, as in "Installation" at the top. Then:

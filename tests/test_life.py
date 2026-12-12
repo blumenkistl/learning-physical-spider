@@ -1405,6 +1405,39 @@ def test_the_living_brains_heat_is_retuned_noted_and_saved(tmp_path):
     assert again.gene_changes == [] and again.heat() == pytest.approx(2.0)
 
 
+def test_the_living_brains_recall_consolidation_is_retuned_noted_and_saved(tmp_path):
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    for _ in range(12):
+        life.tick()
+    assert life.brain.has_pending() and life.consolidation() == pytest.approx(0.1)
+    out = life.control("consolidation", 0.0)               # retuned with an act pending
+    assert out["changed"] and out["was"] == pytest.approx(0.1) and life.consolidation() == 0.0
+    assert life.brain.brain.recall.consolidation == 0.0
+    assert life.gene_changes == [{"moment": 12, "consolidation": 0.0}]
+    assert "consolidation changed at moment 12" in life.notes[-1] and "schedule of genes" in life.notes[-1]
+    assert life.control("consolidation", 0.0)["changed"] is False and len(life.gene_changes) == 1
+    for _ in range(6):
+        assert not life.tick()["refused"]
+    assert life.describe()["consolidation"] == 0.0
+    for bad in (-0.1, 1.5, float("nan"), "much"):
+        with pytest.raises(ValueError):
+            life.set_consolidation(bad)
+    life.save()
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert again.consolidation() == 0.0 and again.gene_changes == life.gene_changes
+    for _ in range(6):
+        a, b = life.tick(), again.tick()
+        assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
+
+
+def test_a_life_without_a_recall_memory_refuses_the_consolidation(tmp_path):
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": False})
+    assert life.consolidation() is None
+    with pytest.raises(ValueError):
+        life.set_consolidation(0.05)
+
+
 def test_a_life_without_a_brain_refuses_the_heat(tmp_path):
     life = Life("random", seed=0, pace=0, runs=tmp_path)
     assert life.heat() is None

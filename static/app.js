@@ -936,10 +936,14 @@ fetch('/api/describe').then(r => r.json()).then(d => {
 // What the description settles on the page: the law line, the body line and the settings' fields.
 // Called again after a control that changes the description (a law change, a load).
 let lawFilled = null;                                  // the law the fields were last filled from
-let entropyFilled;                                      // the living brain's entropy the field was last filled from
-let needFilled;                                         // the living brain's arousal need the field was last filled from
-let temperatureFilled;                                  // the living brain's temperature the field was last filled from
-let heatFilled;                                         // the living brain's arousal heat the field was last filled from
+// unfilled until the first description: then a field the server leaves out is emptied and locked
+// too, never left as the browser restored it on a reload
+const UNFILLED = Symbol('unfilled');
+let entropyFilled = UNFILLED;                                    // the living brain's entropy the field was last filled from
+let needFilled = UNFILLED;                                         // the living brain's arousal need the field was last filled from
+let temperatureFilled = UNFILLED;                                  // the living brain's temperature the field was last filled from
+let heatFilled = UNFILLED;                                         // the living brain's arousal heat the field was last filled from
+let consolidationFilled = UNFILLED;                                // the living brain's recall consolidation the field was last filled from
 function describedBy(d) {
   described = d;
   if (lastState) $('law').textContent = law(lastState);
@@ -979,7 +983,7 @@ function describedBy(d) {
   $('birth-genes').value = geneWords(genes);
   const retunes = d.gene_changes ? d.gene_changes.length : 0;
   $('genesline').textContent = 'live brain: ' + (geneWords(d.genes) || 'founder genes') + ' · seed ' + d.seed
-    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
+    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat}, consolidation now ${d.consolidation} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
   // the live entropy field is filled only when the brain's value is new to the page, as the law's
   if (d.entropy !== entropyFilled) {
     $('live-entropy').value = d.entropy === null || d.entropy === undefined ? '' : d.entropy;
@@ -1000,6 +1004,11 @@ function describedBy(d) {
     $('live-heat').value = d.heat === null || d.heat === undefined ? '' : d.heat;
     $('live-heat').disabled = $('apply-heat').disabled = d.heat === null || d.heat === undefined;
     heatFilled = d.heat;
+  }
+  if (d.consolidation !== consolidationFilled) {
+    $('live-consolidation').value = d.consolidation === null || d.consolidation === undefined ? '' : d.consolidation;
+    $('live-consolidation').disabled = $('apply-consolidation').disabled = d.consolidation === null || d.consolidation === undefined;
+    consolidationFilled = d.consolidation;
   }
 }
 // high_water and old_ground stay law settings (the nursery's --high-water and --old-ground) but are
@@ -1388,6 +1397,9 @@ $('apply-temperature').addEventListener('click', async () => {
 });
 $('apply-heat').addEventListener('click', async () => {
   if (await control({ op: 'heat', value: num($('live-heat')) })) refreshDescription();
+});
+$('apply-consolidation').addEventListener('click', async () => {
+  if (await control({ op: 'consolidation', value: num($('live-consolidation')) })) refreshDescription();
 });
 
 function connect() {

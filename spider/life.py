@@ -547,7 +547,7 @@ class Life:
                                    sway_pay=sway_pay, sway_moments=sway_moments, arena=arena))
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
-        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature or heat, moment and value
+        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat or consolidation, moment and value
         self.seed = int(seed)
         self.genes = genes
         self.backend = backend
@@ -821,6 +821,41 @@ class Life:
                               f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
             self.latest = self.snapshot(None)
         return {"heat": heat, "changed": True, "was": was}
+
+    # --- the recall memory's consolidation, live --------------------------------------------------
+
+    def consolidation(self) -> float | None:
+        """The rate at which the living brain's recall memory teaches its cortex the paid acts it
+        needed the memory's read for (Cadence's ``recall_consolidation``), as it is now: born with
+        the gene or retuned since; None without a brain whose recall memory has ``recall_importance``,
+        which consolidation needs."""
+        brain = self._live_brain()
+        recall = None if brain is None else getattr(brain.brain, "recall", None)
+        return None if recall is None or not recall.importance else float(recall.consolidation)
+
+    def set_consolidation(self, value: Any) -> dict[str, Any]:
+        """Retune the living brain's ``recall_consolidation`` from its next outcome on (Cadence's
+        ``brain.retune``: parameters, traces, memories, the journal of paid acts and the pending act
+        are kept). A gene changed in its life, as the entropy is: noted, counted, shown and saved
+        with the life, and the brain's file carries the value itself."""
+        try:
+            rate = float(value)
+        except (TypeError, ValueError):
+            raise ValueError("consolidation is a number from 0 to 1") from None
+        if not math.isfinite(rate) or not 0.0 <= rate <= 1.0:
+            raise ValueError("consolidation is a number from 0 to 1")
+        with self.lock:
+            was = self.consolidation()
+            if was is None:
+                raise ValueError("no brain in this life with a recall memory's importance to retune")
+            if rate == was:
+                return {"consolidation": rate, "changed": False}
+            self._live_brain().brain.retune(recall_consolidation=rate)
+            self.gene_changes.append({"moment": self.moments, "consolidation": rate})
+            self.notes.append(f"consolidation changed at moment {self.moments}: {was:g} to {rate:g} "
+                              f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
+            self.latest = self.snapshot(None)
+        return {"consolidation": rate, "changed": True, "was": was}
 
     # --- one moment -----------------------------------------------------------------------
 
@@ -1103,6 +1138,8 @@ class Life:
                 return {"ok": True, **self.set_temperature(value)}
             elif op == "heat":
                 return {"ok": True, **self.set_heat(value)}
+            elif op == "consolidation":
+                return {"ok": True, **self.set_consolidation(value)}
             elif op == "policy":
                 return {"ok": True, **self.switch(str(value))}
             elif op == "pace":
@@ -1440,6 +1477,7 @@ class Life:
             "need": self.need(),                 # the living brain's arousal need now: the gene, or its live retune
             "temperature": self.temperature(),   # the living brain's base temperature now: the gene, or its live retune
             "heat": self.heat(),                 # the living brain's arousal heat now: the gene, or its live retune
+            "consolidation": self.consolidation(),   # the recall memory's consolidation now, or None without one
             "gene_changes": list(self.gene_changes),
             "brain": brain.describe() if brain is not None else None,
             "control": self.policy.describe() if self.policy is not brain else None,
