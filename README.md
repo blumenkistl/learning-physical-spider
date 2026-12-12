@@ -557,6 +557,31 @@ tilts, slips, climbs and falls on it by MuJoCo's contacts, where learning-spider
 tilt. There is no slope force but gravity and no height sense; the brain meets the terrain through
 its joints, its feet's contacts, its tilt and its speed.
 
+The height fields take MuJoCo's libccd for their contacts, not its own convex collision
+(`nativeccd`, MuJoCo's default), since 2026-12-12 on the owner's ask. Under `nativeccd` the floor
+pressed the claws sideways where no ledge was. A reading (body `099ec25328c6e865`, the bare body
+standing, then random commands, 2,000 moments; the floor's push as a share of the body's weight of
+0.3 N, a moment's mean):
+
+| ground | collision | claw, upward | claw, sideways | foot, sideways | ms a moment |
+| --- | --- | --- | --- | --- | --- |
+| `flat` (the plane) | either | 0.158 | 0.000 | 0.000 | 3.1 |
+| height field, `hills` at 0.1 % (±0.06 mm) | `nativeccd` | 0.182 | 0.357 | 0.025 | 4.4 |
+| height field, `hills` at 0.1 % | libccd | 0.147 | 0.007 | 0.014 | 4.8 |
+| `hills` | `nativeccd` | 0.132 | 0.081 | 0.032 | 4.3 |
+| `hills` | libccd | 0.133 | 0.011 | 0.039 | 4.4 |
+| `hills`, sampled every 1 cm | `nativeccd` | 0.389 | 1.627 | 0.076 | 12.3 |
+| `hills`, sampled every 1 cm | libccd | 0.147 | 0.027 | 0.050 | 12.2 |
+
+On the level field the sideways push was twice the claw's upward one; a finer field made it
+larger, not smaller. A friction has a limit a foot slides past, a ledge has none, so a planted
+claw held in every direction. Lifting was the same on every ground (a foot 40 to 67 mm up after one
+moment, 240 to 317 mm after five). A body that walked on `flat` (seed 1, `pair`, about 1.5 million
+moments; copies of it, 15,000 moments each) went 22.1 m on `flat` and 1.2 m on the level field
+under `nativeccd`, rocking in place on 6 to 7 feet. The plane takes neither collision, so `flat` is
+the founder's world bit for bit; the change is the ground's, not the body's, and `MODEL_DIGEST` is
+the same. A life saved on a height field before it continues on libccd.
+
 `rough` was removed on the owner's choice (2026-11-18) as unrealistic. A reading (body
 `6626e8e289933daf`, random commands, 300 moments at three seeds): on `rough` 4.1 feet were planted
 in the mean and the belly lay on the floor 52 % of the time, on `flat` 0.39 and 88 %; a height field

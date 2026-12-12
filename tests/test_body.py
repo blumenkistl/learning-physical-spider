@@ -408,3 +408,29 @@ def test_a_body_restored_onto_a_ground_laid_since_its_save_stands_on_it():
     saved["state"][3] -= 0.1                                                # the ground rose 10 cm under the save
     restored = Spider.restore(saved)
     assert restored._sunk() <= 1e-4
+
+
+def test_a_level_height_field_presses_the_claws_no_harder_sideways_than_the_plane(monkeypatch):
+    # MuJoCo's native convex collision pressed the claws sideways against a level height field
+    # (a ledge that is not there); the terrains take libccd, the plane keeps the founder's world
+    import spider.body as body
+    assert 'nativeccd="disable"' in model_xml("hills") and "nativeccd" not in model_xml("flat")
+    monkeypatch.setattr(body, "_WAVES", {**body._WAVES, "hills": body._WAVES["hills"] * np.array([1, 1, 0.001, 1])})
+    spider = Spider("hills")
+    model, data = spider.model, spider.data
+    assert model.opt.disableflags & int(mujoco.mjtDisableBit.mjDSBL_NATIVECCD)
+    rng = np.random.default_rng(0)
+    commands = rng.integers(0, 3, JOINTS)
+    force, sideways, upward = np.zeros(6), 0.0, 0.0
+    for i in range(300):
+        if i % 4 == 0:
+            commands[rng.integers(0, JOINTS, 4)] = rng.integers(0, 3, 4)
+        spider.step(commands)
+        for j in range(data.ncon):
+            contact = data.contact[j]
+            if spider._floor in (contact.geom1, contact.geom2):
+                mujoco.mj_contactForce(model, data, j, force)
+                normal = np.asarray(contact.frame[:3])
+                sideways += force[0] * float(np.hypot(normal[0], normal[1]))
+                upward += force[0] * abs(float(normal[2]))
+    assert upward > 0 and sideways < 0.05 * upward

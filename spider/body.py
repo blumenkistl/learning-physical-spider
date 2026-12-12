@@ -37,6 +37,7 @@ one (``tests/test_body.py``).
 from __future__ import annotations
 
 import math
+import re
 
 import mujoco
 import numpy as np
@@ -370,6 +371,12 @@ def model_xml(arena: str) -> str:
     plane = '<geom name="floor" type="plane" size="0 0 0.05"'
     assert MODEL_XML.count(plane) == 1
     xml = MODEL_XML.replace(plane, f'<geom name="floor" type="hfield" hfield="terrain" pos="0 0 {-relief:.6g}"')
+    # MuJoCo's own convex collision (nativeccd, its default) presses a capsule against a height
+    # field with sideways normals even where the field is level: the claws met a ledge that is not
+    # there (README, "The hills"). libccd, MuJoCo's other convex collision, does not; the plane
+    # (flat) never takes either, so the founder's world stays the model's bit for bit
+    option = re.search(r"<option [^>]*/>", xml).group(0)
+    xml = xml.replace(option, option[:-2] + '>\n    <flag nativeccd="disable"/>\n  </option>', 1)
     asset = (f'  <asset>\n    <hfield name="terrain" nrow="{samples}" ncol="{samples}" '
              f'size="{TERRAIN_HALF:g} {TERRAIN_HALF:g} {2 * relief:.6g} {TERRAIN_BASE:g}"/>\n  </asset>\n  <worldbody>')
     return xml.replace("  <worldbody>", asset, 1)
