@@ -1193,3 +1193,9 @@ The venv and the packages are set up once, as in "Installation" at the top. Then
 
 CPU only: no torch, no CUDA. One moment costs about 1 ms of physics on the development
 machine.
+
+The package sets one OpenBLAS thread (`OPENBLAS_NUM_THREADS=1`, `spider/__init__.py`) unless the
+environment names another count: a brain with a recall memory otherwise spread its matrix products
+over every core and kept them busy waiting. A reading (2026-12-12, 600 newborn moments with the
+recall options, 32 cores, the page's server running beside it): 45.3 s and 371.7 s of CPU on
+OpenBLAS's own count, 27.3 s and 13.3 s on one thread.
