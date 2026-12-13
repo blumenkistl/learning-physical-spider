@@ -547,7 +547,7 @@ class Life:
                                    sway_pay=sway_pay, sway_moments=sway_moments, arena=arena))
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
-        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat or consolidation, moment and value
+        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation or eta, moment and value
         self.seed = int(seed)
         self.genes = genes
         self.backend = backend
@@ -821,6 +821,49 @@ class Life:
                               f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
             self.latest = self.snapshot(None)
         return {"heat": heat, "changed": True, "was": was}
+
+    # --- the actor's learning rate, live ------------------------------------------------------------
+
+    def eta(self) -> float | None:
+        """The living brain's actor learning rate (Cadence's ``actor_eta``: the step of every
+        reward lesson on the actor's synapses), as it is now: born with the gene ``eta`` or retuned
+        since; None without a brain."""
+        brain = self._live_brain()
+        return None if brain is None else float(brain.brain.basal_ganglia.config.eta)
+
+    def eta_bias(self) -> float | None:
+        """The living brain's actor bias rate (Cadence's ``actor_eta_bias``) as it is now: born with
+        the gene ``eta_bias`` or retuned since, with the ``eta`` it follows; None without a brain."""
+        brain = self._live_brain()
+        return None if brain is None else float(brain.brain.basal_ganglia.config.eta_bias)
+
+    def set_eta(self, value: Any) -> dict[str, Any]:
+        """Retune the living brain's ``actor_eta`` from its next outcome on (Cadence's
+        ``brain.retune``: parameters, traces, memories and the pending act are kept), with its
+        ``actor_eta_bias`` moved by the same factor, so the bias keeps its share of the step (the
+        founder's tenth). A gene changed in its life, as the entropy is: noted, counted, shown and
+        saved with the life, and the brain's file carries the values itself."""
+        try:
+            eta = float(value)
+        except (TypeError, ValueError):
+            raise ValueError("eta is a number above 0, at most 1") from None
+        if not math.isfinite(eta) or not 0.0 < eta <= 1.0:
+            raise ValueError("eta is a number above 0, at most 1")
+        with self.lock:
+            brain = self._live_brain()
+            if brain is None:
+                raise ValueError("no brain in this life to retune")
+            was, was_bias = self.eta(), self.eta_bias()
+            if eta == was:
+                return {"eta": eta, "eta_bias": was_bias, "changed": False}
+            bias = was_bias * eta / was
+            brain.brain.retune(actor_eta=eta, actor_eta_bias=bias)
+            self.gene_changes.append({"moment": self.moments, "eta": eta, "eta_bias": bias})
+            self.notes.append(f"eta changed at moment {self.moments}: {was:g} to {eta:g}, its bias rate "
+                              f"{was_bias:g} to {bias:g} (gene change {len(self.gene_changes)}: this brain "
+                              f"is a schedule of genes, not one born so)")
+            self.latest = self.snapshot(None)
+        return {"eta": eta, "eta_bias": bias, "changed": True, "was": was}
 
     # --- the recall memory's consolidation, live --------------------------------------------------
 
@@ -1140,6 +1183,8 @@ class Life:
                 return {"ok": True, **self.set_heat(value)}
             elif op == "consolidation":
                 return {"ok": True, **self.set_consolidation(value)}
+            elif op == "eta":
+                return {"ok": True, **self.set_eta(value)}
             elif op == "policy":
                 return {"ok": True, **self.switch(str(value))}
             elif op == "pace":
@@ -1478,6 +1523,8 @@ class Life:
             "temperature": self.temperature(),   # the living brain's base temperature now: the gene, or its live retune
             "heat": self.heat(),                 # the living brain's arousal heat now: the gene, or its live retune
             "consolidation": self.consolidation(),   # the recall memory's consolidation now, or None without one
+            "eta": self.eta(),                   # the living brain's actor learning rate now: the gene, or its live retune
+            "eta_bias": self.eta_bias(),         # its bias rate now, moved with it
             "gene_changes": list(self.gene_changes),
             "brain": brain.describe() if brain is not None else None,
             "control": self.policy.describe() if self.policy is not brain else None,

@@ -948,6 +948,7 @@ let needFilled = UNFILLED;                                         // the living
 let temperatureFilled = UNFILLED;                                  // the living brain's temperature the field was last filled from
 let heatFilled = UNFILLED;                                         // the living brain's arousal heat the field was last filled from
 let consolidationFilled = UNFILLED;                                // the living brain's recall consolidation the field was last filled from
+let etaFilled = UNFILLED;                                          // the living brain's actor learning rate the field was last filled from
 function describedBy(d) {
   described = d;
   if (lastState) $('law').textContent = law(lastState);
@@ -987,7 +988,7 @@ function describedBy(d) {
   $('birth-genes').value = geneWords(genes);
   const retunes = d.gene_changes ? d.gene_changes.length : 0;
   $('genesline').textContent = 'live brain: ' + (geneWords(d.genes) || 'founder genes') + ' · seed ' + d.seed
-    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat}, consolidation now ${d.consolidation} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
+    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat}, consolidation now ${d.consolidation}, eta now ${d.eta} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
   // the live entropy field is filled only when the brain's value is new to the page, as the law's
   if (d.entropy !== entropyFilled) {
     $('live-entropy').value = d.entropy === null || d.entropy === undefined ? '' : d.entropy;
@@ -1013,6 +1014,11 @@ function describedBy(d) {
     $('live-consolidation').value = d.consolidation === null || d.consolidation === undefined ? '' : d.consolidation;
     $('live-consolidation').disabled = $('apply-consolidation').disabled = d.consolidation === null || d.consolidation === undefined;
     consolidationFilled = d.consolidation;
+  }
+  if (d.eta !== etaFilled) {
+    $('live-eta').value = d.eta === null || d.eta === undefined ? '' : d.eta;
+    $('live-eta').disabled = $('apply-eta').disabled = d.eta === null || d.eta === undefined;
+    etaFilled = d.eta;
   }
 }
 // high_water and old_ground stay law settings (the nursery's --high-water and --old-ground) but are
@@ -1405,6 +1411,9 @@ $('apply-heat').addEventListener('click', async () => {
 });
 $('apply-consolidation').addEventListener('click', async () => {
   if (await control({ op: 'consolidation', value: num($('live-consolidation')) })) refreshDescription();
+});
+$('apply-eta').addEventListener('click', async () => {
+  if (await control({ op: 'eta', value: num($('live-eta')) })) refreshDescription();
 });
 
 function connect() {

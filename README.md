@@ -1224,6 +1224,42 @@ Like the heat it is a gene changed in the life: noted, counted in `gene_changes`
 brain line and saved with the life; the brain's file carries the value, and a reset starts the
 newborn's genes again.
 
+## The learning rate, live (`spider/life.py`, the page's "brain, live")
+
+The actor's learning rate, the gene `eta` (founder 0.03), can be retuned on the living brain (the
+control `eta`, the page's "brain, live" field), through Cadence's
+`brain.retune(actor_eta=..., actor_eta_bias=...)`: parameters, traces, memories and the pending act
+are kept, and the new rate applies from the brain's next outcome on. The bias rate `eta_bias`
+(founder 0.003) moves by the same factor, so it keeps its share of the step. The control takes a
+number above 0, at most 1; `eta_critic` is not touched.
+
+It was added on the owner's choice after the association of every saved life was found latched:
+the activity of its 32 neurons barely varied with the pose (sd about 0.001 or less against 0.13 in
+a newborn without reward) and the policy was nearly the same in every pose. Cadence's
+`docs/reward.md` names that picture (a readout driven to the limits of its activation, the same
+answer whatever the observation) and advises a tenth of the composed rate or less for long reward
+lives. A reading, not a measurement of the control: newborns of this body (seeds 2 and 3, `pair`,
+flat, a live life's law and senses, `lateral` 0 and `entropy` 0), 1,000 moments each, the
+association's mean activation sd over the last 50:
+
+| `eta` (`eta_bias`) | seed 2 | seed 3 |
+| --- | --- | --- |
+| 0.03 (0.003) | 0.026 | 0.061 |
+| 0.003 (0.0003) | 0.099 | 0.167 |
+
+At the founder's `lateral` -0.5 and `entropy` 0.1 the same `eta` 0.003 latched by moment 1,000
+(0.004). The 1,000 moments overstate it: run on, the newborns at `eta` 0.003 read 0.024 and 0.051 at
+moment 10,000 and 0.010 and 0.010 at 20,000 (each over its last 10,000 moments), so the lower rate
+delays the latch and does not stop it; at `eta` 0.03 the same newborns read 0.001 and 0.003 at
+20,000. A lower rate also learns slower: at moment 20,000 the newborns at 0.003 lay on their bellies
+7 % and 16 % of the time, those at 0.03 4 % and 5 %. Whether a moving association walks better is
+not yet measured. A retune on a life already latched may not unlatch
+it.
+
+Like the heat it is a gene changed in the life: noted, counted in `gene_changes`, shown on the
+brain line and saved with the life; the brain's file carries the values, and a reset starts the
+newborn's genes again.
+
 ## Running
 
 The venv and the packages are set up once, as in "Installation" at the top. Then:

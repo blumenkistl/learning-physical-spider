@@ -1438,6 +1438,44 @@ def test_a_life_without_a_recall_memory_refuses_the_consolidation(tmp_path):
         life.set_consolidation(0.05)
 
 
+def test_the_living_brains_eta_is_retuned_with_its_bias_noted_and_saved(tmp_path):
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    for _ in range(12):
+        life.tick()
+    assert life.brain.has_pending() and life.eta() == pytest.approx(0.03) and life.eta_bias() == pytest.approx(0.003)
+    out = life.control("eta", 0.003)                       # retuned with an act pending
+    assert out["changed"] and out["was"] == pytest.approx(0.03) and life.eta() == 0.003
+    config = life.brain.brain.basal_ganglia.config
+    assert config.eta == 0.003 and config.eta_bias == pytest.approx(0.0003)
+    assert life.gene_changes == [{"moment": 12, "eta": 0.003, "eta_bias": pytest.approx(0.0003)}]
+    assert "eta changed at moment 12" in life.notes[-1] and "schedule of genes" in life.notes[-1]
+    assert life.control("eta", 0.003)["changed"] is False and len(life.gene_changes) == 1
+    for _ in range(6):
+        assert not life.tick()["refused"]
+    d = life.describe()
+    assert d["eta"] == 0.003 and d["eta_bias"] == pytest.approx(0.0003) and d["gene_changes"] == life.gene_changes
+    for bad in (0.0, -0.1, 1.5, float("nan"), "much"):
+        with pytest.raises(ValueError):
+            life.set_eta(bad)
+    life.save()
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert again.eta() == 0.003 and again.eta_bias() == pytest.approx(0.0003)
+    assert again.gene_changes == life.gene_changes
+    for _ in range(6):
+        a, b = life.tick(), again.tick()
+        assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
+    again.reset({"seed": 1})
+    assert again.gene_changes == [] and again.eta() == pytest.approx(0.03)
+
+
+def test_a_life_without_a_brain_refuses_the_eta(tmp_path):
+    life = Life("random", seed=0, pace=0, runs=tmp_path)
+    assert life.eta() is None
+    with pytest.raises(ValueError):
+        life.set_eta(0.003)
+
+
 def test_a_life_without_a_brain_refuses_the_heat(tmp_path):
     life = Life("random", seed=0, pace=0, runs=tmp_path)
     assert life.heat() is None
