@@ -1309,6 +1309,76 @@ Like the heat it is a gene changed in the life: noted, counted in `gene_changes`
 brain line and saved with the life; the brain's file carries the values, and a reset starts the
 newborn's genes again.
 
+## One life's schedule: the walker of 2026-12-13
+
+How one live life came to walk, as its save records it (`saves/best-2026-12-13/`, kept outside
+git; `runs/spider.json`'s `law_changes` and `gene_changes`). It is one life's schedule, set by the
+owner while watching it, not a measured recipe: no change below was compared against its absence,
+and a newborn under it is unmeasured.
+
+**Birth.** Body `099ec25328c6e865`, Cadence 0.108.0, seed 2, a slot per pair, all four senses
+(`compass`, `ground`, `up`, `load`), founder of 2026-12-13 (`lateral` 0, `entropy` 0, no recall
+memory; the genes name `entropy=0` as well). The law at birth is not in the save: it is the law the
+server held at the reset, unchanged until moment 15,033.
+
+**The brain's genes, changed in the life:**
+
+| Moment | Change |
+| --- | --- |
+| 10,177 | `eta` 0.03 to 0.003 (`eta_bias` 0.0003) |
+| 12,667 | `need` 0.2 to 0.3 |
+| 74,597 | `eta` back to 0.03 (`eta_bias` 0.003) |
+| 128,104 | `temperature` 0.3 to 0.2 |
+| 853,420 | `need` 0.35 |
+| 860,673 | `need` 0.4 |
+| 886,652 | `need` 0.5 |
+
+**The law.** From moment 15,033: the course law at -2.41 rad, 100 a metre, `window` 30, `carry` and
+`carry_back`, `stance_pay` 0.01 with `stance_upright` and a floor of 4, `stand_pay` 0.01,
+`idle_leg_pay` 0.02 after 30 moments, `low_pay`, `rear_pay`, `head_pay` and `touchdown_pay` 0.01,
+`yaw_pay` 0.2, `backward_pay` 0, flat. Then:
+
+| Moment | Change |
+| --- | --- |
+| 40,856 | `backward_pay` 0.1 |
+| 70,513 | `strict` on |
+| 70,986 | `yaw_pay` 0.5 |
+| 82,806 | `stance_pay` 0.005 |
+| 88,257 | `backward_pay` 0 |
+| 91,855 to 118,120 | hills, then steep (from 98,413), then flat; `backward_pay` 0.1 from 102,917 |
+| 120,052 | `yaw_pay` 0.8 |
+| 123,295 | `idle_leg_pay` 0.01 |
+| 124,391 | `stance_pay` 0 |
+| 139,765 to 150,490 | rocks, then flat |
+| 841,731 to 844,909 | hills, then flat |
+| 856,213 | `idle_leg_pay` 0 |
+| 890,109 | `backward_pay` 0 |
+| 892,144 | `yaw_pay` 1.0 |
+| 894,635 to 926,241 | rocks, steep (from 895,273), then flat |
+| 905,967 | `low_pay`, `rear_pay`, `head_pay` 0.02 |
+| 928,318 to 949,932 | `idle_leg_pay` 0.02, 0.03, 0.04 |
+| 951,486 | `stance_pay` 0.01 |
+| 960,919 | `touchdown_pay` 0.03 |
+| 962,690 | `idle_height` 30 (a held-up leg charged by its foot's height) |
+| 1,690,695 | hills, then steep (from 1,692,796) |
+
+**Readings** (one life, not a measurement of any change above):
+
+- At the save, moment 1,699,581: 3,906.7 m forward along its own heading, -44.4 m along the
+  course, no fall (upright every moment), 146 recentres.
+- Under the one law held from moment 962,690 to 1,690,695 (flat), the reward a moment over 30,000
+  moments was 0.041 in the mean of its first five readings (moments 962,690 to 1,112,651) and 0.125
+  in the mean of its last five (1,532,651 to 1,682,651); the stance stayed between 2.2 and 2.7 feet.
+- Over 11,264 moments near moment 850,000: 42.5 m forward and 5.0 m along the course per 10,000
+  moments, the turning summed without sign 151 rad per 10,000.
+- On a copy of its save at moment 839,814 (30,000 moments under the live law): the turning summed
+  without sign was 164 rad per 10,000 moments, but 32 rad once summed with its sign over each 100
+  moments (5 s) and 14 rad over each 1,000, 3 rad net: most of it is a wiggle that cancels within a
+  step. Answering greedily (no sampling) the copy stood still: its gait came from the sampling
+  around a best answer nearly the same in every pose.
+- The brain's moment cost 2.6 ms (no recall memory, no synapses within a slot); the server lived
+  about 135 moments a second.
+
 ## Running
 
 The venv and the packages are set up once, as in "Installation" at the top. Then:
