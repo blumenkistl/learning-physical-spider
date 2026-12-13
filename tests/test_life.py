@@ -1406,7 +1406,7 @@ def test_the_living_brains_heat_is_retuned_noted_and_saved(tmp_path):
 
 
 def test_the_living_brains_recall_consolidation_is_retuned_noted_and_saved(tmp_path):
-    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": True})
     for _ in range(12):
         life.tick()
     assert life.brain.has_pending() and life.consolidation() == pytest.approx(0.1)
@@ -1467,6 +1467,51 @@ def test_the_living_brains_eta_is_retuned_with_its_bias_noted_and_saved(tmp_path
         assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
     again.reset({"seed": 1})
     assert again.gene_changes == [] and again.eta() == pytest.approx(0.03)
+
+
+def test_a_life_saved_under_the_founder_before_names_its_genes(tmp_path):
+    """A save without the founder's date was born under the founder before (lateral -0.5,
+    entropy 0.1, the recall memory): the load names those genes and continues the same brain; a save of today's
+    founder names nothing."""
+    import json
+    old = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"lateral": -0.5, "entropy": 0.1, "recall": True})
+    for _ in range(8):
+        old.tick()
+    old.save()
+    sidecar = json.loads(old.sidecar.read_text())
+    assert sidecar["founder"] == "2026-12-13"
+    del sidecar["founder"]
+    sidecar["genes"] = {}                                    # as a save made before the founder changed
+    old.sidecar.write_text(json.dumps(sidecar))
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert again.genes == {"lateral": -0.5, "entropy": 0.1, "recall": True}
+    assert any("saved before the founder of 2026-12-13" in note for note in again.notes)
+    for _ in range(4):
+        a, b = old.tick(), again.tick()
+        assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
+    new = Life("brain", seed=0, pace=0, runs=tmp_path / "new", backend="cpu")
+    new.tick()
+    new.save()
+    born = Life("brain", seed=0, pace=0, runs=tmp_path / "new", backend="cpu")
+    born.load()
+    assert born.genes is None and born.entropy() == 0.0
+
+
+def test_a_life_saved_under_the_founder_before_with_its_entropy_retuned(tmp_path):
+    """Retuned in its life, the born entropy is not in the brain: the founder before's 0.1."""
+    import json
+    old = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"lateral": -0.5, "entropy": 0.1})
+    old.tick()
+    old.control("entropy", 0.0)
+    old.save()
+    sidecar = json.loads(old.sidecar.read_text())
+    del sidecar["founder"]
+    sidecar["genes"] = {}
+    old.sidecar.write_text(json.dumps(sidecar))
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert again.genes == {"lateral": -0.5, "entropy": 0.1} and again.entropy() == 0.0
 
 
 def test_a_life_without_a_brain_refuses_the_eta(tmp_path):

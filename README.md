@@ -1023,17 +1023,66 @@ was made under `hold=none`. Unmeasured on this body; on learning-spider's, hold 
 none on three seeds of 30,000 moments (+1.12 / +0.23 / −0.56 m against +1.69 / +0.94 / +0.67, its
 README). `hold=none` in the genes gives the old founder's brain.
 
-The same day, the owner's choice too: the founder's `entropy` is 0.1, the docs' dose (0, off, before;
+The same day, the owner's choice too: the founder's `entropy` was 0.1 until 2026-12-13 ("The founder's lateral and entropy" below), the docs' dose (0, off, before;
 0.5 for part of that day, found too high) and its slots are a slot per pair (`DEFAULT_LAYOUT`, four slots of twenty-seven, each a
 diagonal pair of legs taking the same answer; a slot per joint before). Both unmeasured on this body
 at these values; readings above that name founder genes and no slots were made under entropy 0 and a
 slot per joint. `entropy=0` in the genes and `--layout joint` (or the page's slots) give the old
 founder's.
 
+## The founder's lateral and entropy (`spider/brain.py`)
+
+From 2026-12-13 the founder is born with `lateral` 0 (no inhibition between the options of a motor
+slot, Cadence's own default; -0.5, the arena's, before) and `entropy` 0 (off; 0.1, the docs' dose,
+from 2026-11-17), the owner's choice on the measurement below. `lateral=-0.5 entropy=0.1` in the
+genes (with `recall=true`) gives the founder before. A save names the founder it was born under (`founder` in its
+sidecar); a save without that name was born under the founder before, and its load names
+`lateral=-0.5` (where its brain has the synapses within a slot) and its born `entropy` (the brain's
+own, or 0.1 where the life retuned it) and `recall=true` (where its brain has the memory) in its
+genes, with a note.
+
+They were chosen after the association of every saved life was found latched (its 32 neurons near
+0 or 1 whatever the pose, the policy nearly the same in every pose; the README's "The learning
+rate, live"). Cadence's `docs/tune.md` finds `lateral` -0.5 oscillating from four actions on (a slot
+here has twenty-seven) and `docs/reward.md` ties `entropy` 0.1 to an even policy with the motor
+outputs latched.
+
+The measurement: newborns of body `099ec25328c6e865` (Cadence 0.108.0, `pair`, all four senses,
+flat, one live life's law: the course, 100 a metre, backward 0.2, stance 0.01, yaw 0.3, head, low
+and rear 0.1, the founder's other genes with its recall memory), seeds 2 and 3, 300,000 moments
+each, one run a seed. The means over the last 100,000 moments, per 10,000 (seed 2 / seed 3):
+
+| genes | association sd | belly down | feet planted | reward a moment | forward | turned |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lateral` -0.5, `entropy` 0.1 (the founder before) | 0.000 / 0.000 | 43 % / 12 % | 2.3 / 2.4 | -0.046 / -0.005 | 8.4 / 12.6 m | 140 / 143 rad |
+| `lateral` 0, `entropy` 0.1 | 0.001 / 0.000 | 11 % / 11 % | 2.4 / 2.4 | -0.008 / -0.015 | 16.0 / 15.8 m | 148 / 151 rad |
+| `lateral` 0, `entropy` 0 (this founder) | 0.000 / 0.001 | 2 % / 2 % | 3.0 / 3.0 | +0.047 / +0.042 | 9.9 / 6.3 m | 176 / 151 rad |
+| the same without the recall memory (`recall=false`) | 0.002 / 0.003 | 2 % / 1 % | 3.2 / 3.1 | +0.033 / +0.037 | 16.8 / 7.3 m | 146 / 149 rad |
+| the same at `eta` 0.003, `eta_bias` 0.0003 | 0.017 / 0.016 | 2 % / 1 % | 3.2 / 3.2 | +0.051 / +0.056 | 11.1 / 14.9 m | 167 / 164 rad |
+
+The association sd is the mean over its neurons of their activation's sd over 300 moments (a
+newborn without reward: about 0.13). At 50,000 moments the founder before lay on its belly 54 % and
+12 % of the time, `lateral` 0 alone 13 % and 16 %, and this founder 2 % and 2 %.
+
+The same day the founder dropped the recall memory (`recall=false`): newborns without it stood as
+well as with it, a copy of a live life's save at about 97,000 moments (`lateral` 0, `entropy` 0,
+`eta` 0.003, with the memory) changed no slot's favourite option by the memory's read in 8,000 slot
+choices (the read moved a slot's choice by 0.00006 at the median, 0.0006 at most), its synapses from
+the memory into the association were as born, and a moment without it ran at about 55 against
+37 a second in the newborns above. A save of a life with the memory continues with it.
+
+What it shows: with `entropy` 0 the newborns stood (on three feet, the belly down 1 to 2 % of the
+time, the reward above 0) on both seeds, and without it they did not; `lateral` 0 helped on its own
+too. It does not show a better walk: forward differs more between the seeds than between the genes,
+and every arm turned 126 to 181 rad per 10,000 moments, a circle. The association latched under
+this founder as under the one before. Two seeds, one law, flat ground only.
+
 ## The recall memory's options (`spider/brain.py`, the page's "next birth")
 
-The founder composes a recall memory with all five of the memory's options (Cadence 0.107.0,
-cadence `docs/memory.md`) since 2026-12-12: `recall=true recall_strength=true
+From 2026-12-13 the founder has no recall memory again (`recall=false`), the owner's choice on
+the measurement in "The founder's lateral and entropy" below; `recall=true` composes the memory with
+the options this section names. From 2026-12-12 to 2026-12-13 the founder composed a recall memory
+with all five of the memory's options (Cadence 0.107.0, cadence `docs/memory.md`): `recall=true recall_strength=true
 recall_importance=true recall_consolidation=0.1 recall_match=0.5 recall_sense=8`. It is the
 owner's choice on a live life's look (seed 2, flat, about 120,000 moments under them, its journal of
 paid acts growing to 27), not on a nursery comparison: an exception to AGENTS.md's rule, named here.
@@ -1247,7 +1296,7 @@ association's mean activation sd over the last 50:
 | 0.03 (0.003) | 0.026 | 0.061 |
 | 0.003 (0.0003) | 0.099 | 0.167 |
 
-At the founder's `lateral` -0.5 and `entropy` 0.1 the same `eta` 0.003 latched by moment 1,000
+At the founder before's `lateral` -0.5 and `entropy` 0.1 the same `eta` 0.003 latched by moment 1,000
 (0.004). The 1,000 moments overstate it: run on, the newborns at `eta` 0.003 read 0.024 and 0.051 at
 moment 10,000 and 0.010 and 0.010 at 20,000 (each over its last 10,000 moments), so the lower rate
 delays the latch and does not stop it; at `eta` 0.03 the same newborns read 0.001 and 0.003 at

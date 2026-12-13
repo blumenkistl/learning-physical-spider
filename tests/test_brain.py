@@ -45,9 +45,8 @@ def test_newborn_first_moments():
     assert life.has_pending()
     assert life.moments == 5 and life.refusals == 0
     d = life.describe()
-    # 744 and the senses four times (the heard history's blocks), and the recall memory's two regions
-    # of one neuron per input (recall and next) with its sense's eight
-    assert d["neurons"] == 744 + 4 * INPUTS + 2 * INPUTS + 8 and d["pending"] and d["placement"]["backend"] == "cpu"
+    # 744 and the senses four times (the heard history's blocks); no recall memory (off since 2026-12-13)
+    assert d["neurons"] == 744 + 4 * INPUTS and d["pending"] and d["placement"]["backend"] == "cpu"
 
 
 class StubBrain:
@@ -188,14 +187,30 @@ def test_spider_payload_and_the_learning_levels():
     assert repair[:sensory].max() == 0.0 and repair[sensory:].max() > 0.0
 
 
+def test_the_founder_has_no_motor_inhibition_and_no_entropy():
+    """Since 2026-12-13 the founder is born with lateral 0 (no synapses between a slot's motor
+    neurons) and entropy 0; lateral=-0.5 entropy=0.1 gives the founder before."""
+    import numpy as np
+    from spider.brain import FOUNDER, OLD_FOUNDER, compose
+    assert FOUNDER["lateral"] == 0.0 and FOUNDER["entropy"] == 0.0 and FOUNDER["recall"] is False
+    def within_motor(brain):
+        c = brain.connectome
+        motor = np.asarray(c.populations["motor"])
+        return int(np.sum(np.isin(np.asarray(c.pre), motor) & np.isin(np.asarray(c.post), motor)))
+    founder = compose(0, None, inputs=20, backend="cpu")
+    old = compose(0, dict(OLD_FOUNDER), inputs=20, backend="cpu")
+    assert within_motor(founder) == 0 and within_motor(old) > 0
+    assert founder.basal_ganglia.config.entropy == 0.0 and old.basal_ganglia.config.entropy == 0.1
+
+
 def test_the_reward_learners_options_are_genes():
     """``hold``, ``entropy`` and ``maturity`` (cadence docs/reward.md) are genes; at their
     founders the composed actor is the same to the bit, and off they are absent from the save."""
     import numpy as np
     from spider.brain import compose, genes_from_text
     founder = compose(0, None, inputs=20, backend="cpu")
-    same = compose(0, genes_from_text("hold=0.9 entropy=0.1 maturity=false"), inputs=20, backend="cpu")
-    assert founder.basal_ganglia.config.hold == 0.9 and founder.basal_ganglia.config.entropy == 0.1
+    same = compose(0, genes_from_text("hold=0.9 entropy=0 maturity=false"), inputs=20, backend="cpu")
+    assert founder.basal_ganglia.config.hold == 0.9 and founder.basal_ganglia.config.entropy == 0.0
     plain = compose(0, genes_from_text("hold=none"), inputs=20, backend="cpu")
     assert plain.basal_ganglia.config.hold is None
     assert np.array_equal(np.asarray(founder.basal_ganglia.synapses), np.asarray(same.basal_ganglia.synapses))
@@ -370,13 +385,14 @@ def test_the_memory_reading_names_what_the_recall_memory_holds():
     assert len(read["slots"]) <= read["capacity"] and sum(d > 0 for d in read["slots"]) == read["held"]
     assert 0.0 <= read["match"] <= 1.0 and read["written"] > 0
     assert read["journal"] >= 0 and read["journal_paid"] >= read["journal"]
-    plain = memory(compose(0, {"recall_strength": False, "recall_importance": False, "recall_consolidation": 0,
+    plain = memory(compose(0, {"recall": True, "recall_strength": False, "recall_importance": False, "recall_consolidation": 0,
                                "recall_match": 0, "recall_sense": 0}, inputs=40))
     assert set(plain) == {"held", "capacity", "slots"}                 # no depth, match, writes or journal without the options
     assert set(plain["slots"]) <= {0.0, 1.0}
 
 
-def test_the_founder_holds_the_recall_memory_with_its_options():
-    founder = compose(0, inputs=40).recall
+def test_the_founder_has_no_recall_memory_and_recall_true_holds_its_options():
+    assert compose(0, inputs=40).recall is None
+    founder = compose(0, {"recall": True}, inputs=40).recall
     assert founder is not None and founder.strength and founder.importance
     assert founder.consolidation == 0.1 and founder.match == 0.5 and founder.sense == 8

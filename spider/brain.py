@@ -117,6 +117,12 @@ def joint_commands(answer: Any, layout: str) -> list[int]:
         return out
     raise ValueError(f"layout must be one of {LAYOUTS}, not {layout!r}")
 
+# the founder is dated: a save names the founder its brain was born under, and a save without that
+# name was born under the one before (lateral -0.5, entropy 0.1, the recall memory), which a load
+# names in its genes
+FOUNDER_SINCE = "2026-12-13"
+OLD_FOUNDER = {"lateral": -0.5, "entropy": 0.1, "recall": True}   # what the founder before FOUNDER_SINCE had and this one has not
+
 FOUNDER: dict[str, Any] = {
     # Spider Arena's founder (its nursery grids of 2026-10-08/09), copied:
     "trace_amplitude": 0.3,
@@ -127,7 +133,9 @@ FOUNDER: dict[str, Any] = {
     "episodic": True,
     "consolidation": 0.05,
     "sensory_scale": 4.0,           # the sensory projection's scale; its transfer to 152 coded inputs (learning-spider) and 424 here is unmeasured
-    "lateral": -0.5,                # motor inhibition within a slot, the arena's
+    "lateral": 0.0,                 # motor inhibition within a slot: none, Cadence's own default. -0.5 (the
+                                    # arena's) until 2026-12-13; measured in the README's "The founder's
+                                    # lateral and entropy", and lateral=-0.5 gives that founder's brain
     "temperature": 0.3,
     "eta": 0.03,
     "eta_bias": 0.003,
@@ -155,7 +163,10 @@ FOUNDER: dict[str, Any] = {
     # named in the README); off until then, for cost. Measured only for the cost: 14.0 ms a newborn's
     # moment as the founder was, 18.4 with these. recall=false gives the founder before, to the bit
     # (the options are passed only with the memory); each option off gives the brain without it.
-    "recall": True,
+    "recall": False,                # off since 2026-12-13, the owner's choice on the measurement in the README's
+                                    # "The founder's lateral and entropy" (newborns without it stood as well,
+                                    # its read moved no choice, a moment cost about a third more); the options
+                                    # below are what recall=true composes
     "recall_strength": True,        # every slot keeps a depth; a full bank gives up its weakest, not its oldest
     "recall_importance": True,      # the memory learns from what its reads were paid which moments matter
                                     # and writes them deeper (needs recall_strength)
@@ -178,9 +189,9 @@ FOUNDER: dict[str, Any] = {
                                     # on this body (on learning-spider's below none, README there); None
                                     # (hold=none) is gamma * lam (0.57 a moment), the founder's until then;
                                     # 1 holds every act until an episode ends, which never comes here
-    "entropy": 0.1,                 # the policy's entropy in the actor's step: 0.1, the docs' dose, the
-                                    # owner's choice (2026-11-17; 0 until then, 0.5 for part of that day),
-                                    # unmeasured on this body
+    "entropy": 0.0,                 # the policy's entropy in the actor's step: off. 0.1, the docs' dose, from
+                                    # 2026-11-17 to 2026-12-13 (0 before, 0.5 for part of 2026-11-17);
+                                    # measured in the README's "The founder's lateral and entropy"
                                     # (the founder's for part of 2026-11-15, unmeasured either way: above)
     "maturity": False,              # the slow use of plasticity that lowers the actor's step as it is spent
     "maturity_scale": 10.0,         # the use at which the step factor is 0.5 (with maturity only)

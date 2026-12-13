@@ -40,7 +40,7 @@ from .body import ARENAS, TERRAINS, Spider
 from . import body as _body
 from .model import (ABDOMEN, ABDOMEN_POS, BODY, CLAW_RADIUS, DT, FOOT_RADIUS, HEAD_RADIUS, HEAD_X, HEIGHT, HIP_X, HIP_Y, JOINTS, FEMUR_RADIUS, TIBIA_RADIUS, TARSUS_RADIUS, LEGS, LEG_NAMES,
                     MODEL_DIGEST, PER_SIDE, SIDE, WAIST, WAIST_RADIUS)
-from .brain import (DEFAULT_LAYOUT, LAYOUTS, FrozenPolicy, RandomPolicy, SpiderBrain, backend_of, fitted, gene_words,
+from .brain import (DEFAULT_LAYOUT, FOUNDER_SINCE, LAYOUTS, OLD_FOUNDER, FrozenPolicy, RandomPolicy, SpiderBrain, backend_of, fitted, gene_words,
                     genes_from_text, genes_of, make_policy)
 from .senses import DEFAULT as DEFAULT_SENSES, Senses
 
@@ -1270,6 +1270,7 @@ class Life:
                 "senses": self.senses.options(),
                 "layout": self.layout,
                 "genes": self.genes or {},
+                "founder": FOUNDER_SINCE,          # the founder the genes above are overrides of
                 # under a control, the brain's last outcome already sits in its owed
                 "reward": self.reward if self.policy is brain else None,
                 "owed": brain.owed,
@@ -1300,6 +1301,34 @@ class Life:
             self._last_save = time.monotonic()
             self.last_save_at = state["saved_at"]
         return {"saved": True, "path": str(self.brain_file), "moments": self.moments}
+
+    def _old_founder(self, brain: SpiderBrain) -> None:
+        """A life saved before the founder of ``FOUNDER_SINCE`` was born under the one before it: its
+        genes name what that founder gave it and this one does not, read from the brain where the
+        brain holds it. ``recall`` is composed in (the memory is there or not); ``lateral`` is composed in (the motor's synapses within a slot: there with
+        -0.5, absent at 0); the born ``entropy`` is the brain's own unless the life retuned it, and
+        then the founder's before (0.1 from 2026-11-17)."""
+        own = dict(self.genes or {})
+        named = []
+        if "lateral" not in own:
+            c = brain.brain.connectome
+            motor = np.asarray(c.populations["motor"])
+            if np.any(np.isin(np.asarray(c.pre), motor) & np.isin(np.asarray(c.post), motor)):
+                own["lateral"] = OLD_FOUNDER["lateral"]
+                named.append(f"lateral={OLD_FOUNDER['lateral']:g}")
+        if "entropy" not in own:
+            retuned = any("entropy" in change for change in self.gene_changes)
+            born = OLD_FOUNDER["entropy"] if retuned else float(brain.brain.basal_ganglia.config.entropy)
+            if born != 0.0:
+                own["entropy"] = born
+                named.append(f"entropy={born:g}")
+        if "recall" not in own and getattr(brain.brain, "recall", None) is not None:
+            own["recall"] = True                 # composed in: the memory is there, with the founder's options
+            named.append("recall=True")
+        if named:
+            self.genes = own
+            self.notes.append(f"saved before the founder of {FOUNDER_SINCE}: the saved life keeps its own, "
+                              f"{' '.join(named)}")
 
     def load(self) -> dict[str, Any]:
         """The same brain again, with its pending outcome, and the world it left."""
@@ -1364,6 +1393,8 @@ class Life:
                     self._take_law(saved)
                 self.law_changes = list(state["law_changes"])
                 self.gene_changes = list(state.get("gene_changes", []))   # saved before the live entropy: none
+                if state.get("founder") != FOUNDER_SINCE:
+                    self._old_founder(brain)
                 self.turned = float(state["turned"])
                 self.upright_moments = int(state["upright_moments"])
                 self.falls = int(state["falls"])
