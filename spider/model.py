@@ -146,9 +146,10 @@ KNEE_EXTEND_TORQUE = 0.02               # N m, chosen (the owner's choice, 2026-
                                         # joint, which has no extensor muscle and extends by haemolymph pressure.
                                         # KNEE_TORQUE both ways until 3115e097637e9120
 KNEE_STIFFNESS = 1.0
-RATE_SCALE = 3.0                        # chosen (the owner's choice, 2026-12-14, with the stronger hip): the joints run
-                                        # three times as fast as in body df58a9084a68f1c6 (1.5, 1.5, 2.5); twice
-                                        # from 2026-11-16 (a probe of x1, x2, x3, README) until 099ec25328c6e865
+RATE_SCALE = 4.0                        # chosen (the owner's choice, 2026-12-14, with the stronger hip): the joints run
+                                        # four times as fast as in body df58a9084a68f1c6 (1.5, 1.5, 2.5); three
+                                        # times in 68688f4e7a2edea8, twice from 2026-11-16 (a probe of x1, x2, x3,
+                                        # README) until 099ec25328c6e865
 HIP_RATE = 1.5 * RATE_SCALE             # rad/s a free joint runs at full torque: damping = torque / rate
 LIFT_RATE = 1.5 * RATE_SCALE
 KNEE_RATE = 2.5 * RATE_SCALE

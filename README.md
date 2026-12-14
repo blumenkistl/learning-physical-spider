@@ -287,9 +287,10 @@ between legs. Whether the body stands is a fact of the physics, not a test.
     body of the live pair life; a save of that body was refused by `2e3c21532be30ecf`, whose own
     saves are refused by `30c61f15a8158b3a` (the abdomen and the pad, "Forward against backward"),
     and its by `099ec25328c6e865` (the pad and the adhesion, the same section);
-  - joint damping set so that a free joint at full torque runs at three times learning-spider's
-    rates (4.5 rad/s for both hip hinges, 7.5 for the knee, `RATE_SCALE` 3) since body
-    `68688f4e7a2edea8`; twice (`RATE_SCALE` 2) from `9314a7863d588419` until `099ec25328c6e865`;
+  - joint damping set so that a free joint at full torque runs at four times learning-spider's
+    rates (6.0 rad/s for both hip hinges, 10.0 for the knee, `RATE_SCALE` 4) since body
+    `999824f0c662c374`; three times in `68688f4e7a2edea8` (never lived in); twice (`RATE_SCALE` 2)
+    from `9314a7863d588419` until `099ec25328c6e865`;
     learning-spider's own (1.5 and 2.5) until `df58a9084a68f1c6` (below).
 - **Physics:** 1 ms steps, 50 per moment (the brain stays at 20 Hz), the `implicitfast`
   integrator, elliptic friction cones and stiff contacts (`solref` 0.004).
@@ -307,7 +308,7 @@ body stayed upright throughout in every variant. A grip that slides forward and 
 as a spider's hairs do, is not in MuJoCo's friction, which is the same either way along the
 floor; built as a hand-made force it would be a law of this project's, not the physics.
 
-**Stronger and faster hips** (2026-12-14, the owner's choice; body `68688f4e7a2edea8`, after
+**Stronger and faster hips** (2026-12-14, the owner's choice; body `999824f0c662c374`, after
 `099ec25328c6e865`). On `steep` a copy of a live walker's save (seed 2, a slot per leg, about
 2,030,000 moments) went 11 m per 10,000 moments against 45 on flat, and on another copy it moved 3.5 m
 per 10,000 moments while the ground rose more than 10 degrees along its heading (49 % of its
@@ -336,11 +337,13 @@ the rates were scaled too, in cm/s on flat / steep (the last 2,000 moments of st
 | 3 | 95.2 / 40.1 (42.4) | 100.6 / 68.5 (44.5) | 53.1 / 2.6 (0.0) |
 | 4 | 128.7 / 29.3 (30.4) | 96.2 / 62.2 (72.9) | 59.4 / 12.9 (7.7) |
 
-The body stayed upright throughout (the torso's up axis 0.94 to 1.0 at the end). Both were taken
-on the owner's choice: `HIP_TORQUE` 0.06 and `RATE_SCALE` 3, the quickest steep gait of the probe
-(68.5 cm/s at half-cycle 4; on steep slopes over 10 degrees 81 cm/s) and on flat 95 to 101 at
-half-cycles 3 and 4. A save of `099ec25328c6e865` is refused; it continues with release v0.7.0.
-Unmeasured in a life.
+The body stayed upright throughout (the torso's up axis 0.94 to 1.0 at the end). `HIP_TORQUE`
+0.06 with `RATE_SCALE` 3 (body `68688f4e7a2edea8`, the quickest steep gait of the probe: 68.5 cm/s
+at half-cycle 4) was committed first; `RATE_SCALE` 4 (body `999824f0c662c374`, the quickest on
+flat: 128.7 cm/s at half-cycle 3, on steep 62.2 at half-cycle 4, its torso's up axis 0.94 at the
+end) replaced it the same day, both on the owner's choice. At four times the rates a command moves
+a joint further in one moment, so the brain's steering is coarser. A save of `099ec25328c6e865`
+is refused; it continues with release v0.7.0. Unmeasured in a life.
 
 Claws, as shape alone, were probed next (2026-11-16, on `2bd499aae3fd2b8b`): `CLAW_LENGTH` in
 `spider/model.py` builds a thin capsule behind each foot, from the foot's centre back towards the
