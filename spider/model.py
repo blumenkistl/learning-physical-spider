@@ -1,9 +1,8 @@
-"""The spider's body as an MJCF model: the learning spider's dimensions (``learning-spider/
-spider/body.py``) built as rigid bodies, joints, servos and contacts for MuJoCo.
+"""The spider's body as an MJCF model: rigid bodies, joints, servos and contacts for MuJoCo.
 
 Frame: z up, x forward, y left; radians, metres, kilograms, seconds. The torso is a free body
 (it can tilt, roll and fall); each leg is a hip of two hinges, a swing (yaw about the vertical,
-+ forward, as in the learning spider) and a lift (the femur's elevation, + up), and a knee (lift
++ forward) and a lift (the femur's elevation, + up), and a knee (lift
 of the tibia, + up and out, below 0 the leg presses). Each of the twenty-four joints carries a position servo with a bounded torque: the brain sets its setpoint
 to an end of the joint's range or holds it, and the servo pulls toward it with no more than its
 torque. The servo chooses nothing and knows no gait; it is the joint's muscle.
@@ -121,9 +120,9 @@ TIBIA_RADIUS = 0.018
 TARSUS_RADIUS = 0.006
 
 # --- mass, chosen (not measured) ---------------------------------------------------------------
-TORSO_MASS = 0.022                      # kg; with the legs 0.03, the learning spider's MASS
+TORSO_MASS = 0.022                      # kg; with the legs 0.03
 FEMUR_MASS = 0.0005
-TIBIA_MASS = 0.00045                    # the learning spider's 0.0005 below the knee, split by length
+TIBIA_MASS = 0.00045                    # 0.0005 below the knee, split by length
 TARSUS_MASS = 0.00005
 ABDOMEN_SHARE = 0.35                    # the abdomen's share of TORSO_MASS, the rest the prosoma's: a heavy
                                         # rear holds the head up (it was 0.16 in effect, body 2df2f0a78159c8d5);
@@ -135,7 +134,7 @@ ABDOMEN_SHARE = 0.35                    # the abdomen's share of TORSO_MASS, the
 HIP_TORQUE = 0.06                       # N m, chosen (the owner's choice, 2026-12-14) after a scripted tetrapod
                                         # on steep stalled on slopes over 10 degrees at 0.02 (5 cm/s against 31
                                         # on level stretches) and climbed them at 0.04 and 0.06 (README "Stronger
-                                        # and faster hips"); 0.02, the learning spider's spring hip, until
+                                        # and faster hips"); 0.02 until
                                         # 099ec25328c6e865
 HIP_STIFFNESS = 0.5                     # N m/rad
 LIFT_TORQUE = 0.06                      # N m: a stance foot of four carries 0.074 N on a lever of about 0.4 m; raising
@@ -166,7 +165,7 @@ FLOOR_MU = 0.8                          # the floor's own; MuJoCo takes the larg
 LEG_MU = 0.3                            # the legs' own; against the floor (0.8) MuJoCo takes the larger of the two
 BELLY_MU = 1.5                          # chosen: torso, head, waist and abdomen drag on the floor, so crawling costs
 TIMESTEP = 0.001                        # s: the physics step; a moment is DT / TIMESTEP of them
-DT = 0.05                               # s: one moment of the brain (20 Hz), as in the learning spider
+DT = 0.05                               # s: one moment of the brain (20 Hz)
 SOLREF = (0.004, 1.0)                   # contact time constant and damping ratio (stiff, critically damped)
 MEMORY = "64M"                          # MuJoCo's arena for contacts and constraints: its 15 MB default overflowed
                                         # under noslip when a body lay sunk in the rocks (439 contacts)

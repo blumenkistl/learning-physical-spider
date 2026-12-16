@@ -9,9 +9,7 @@ of four, radians turned, the torso's tilt from level).
 Each outcome reaches the brain exactly once; a refusal keeps it owed, a policy switch keeps it
 owed, a save carries it, a load delivers it.
 
-Carried over from learning-spider (2026-11-15). The body's birth options (muscles, friction,
-support, dynamics) and the old world's laws of the body (drift, muscle rate, arena, slope pull)
-are gone: here the body is one MuJoCo model, named by its digest, and its physics is MuJoCo's.
+The body is one MuJoCo model, named by its digest, and its physics is MuJoCo's.
 The world is the MuJoCo state, saved whole; a save of another body is refused. Being upright is
 not paid by default: the share of moments upright is a reading of every block. ``upright_pay`` is
 the one exception, a shaping hint, off by default (AGENTS.md).
@@ -163,7 +161,7 @@ STRICT = False          # the strict course: under a course, the progress term i
                         # the same outcome measured twice, the lesser paid. --strict / STRICT set it; it needs
                         # a course (README, "The strict course")
 ARENA = "flat"          # the ground: flat (the founder, MuJoCo's plane z = 0), hills (a fixed rolling terrain of four
-                        # long waves, about ±6 cm, learning-spider's) or steep (the same 2.5 times as high, about ±15 cm); the
+                        # long waves, about ±6 cm) or steep (the same 2.5 times as high, about ±15 cm); the
                         # world's, not a hint: set, shown, saved and counted with the law; --arena / ARENA set it
                         # (README, "The arenas"). Unmeasured on this body
 BLOCK = 100             # moments per statistics block

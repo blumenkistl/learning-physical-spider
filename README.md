@@ -1,10 +1,8 @@
 # Learning physical spider
 
 A [Cadence](https://github.com/muellerberndt/cadence) brain in an eight-legged body simulated by
-[MuJoCo](https://mujoco.org): the successor world of
-[learning-spider](https://github.com/blumenkistl/learning-spider), with real physics in place of
-hand-made laws. The body has mass and can tilt, slip, stumble and fall. One brain lives one
-continuing life in it and learns to walk from the world's reward alone.
+[MuJoCo](https://mujoco.org). The body has mass and can tilt, slip, stumble and fall. One brain
+lives one continuing life in it and learns to walk from the world's reward alone.
 
 **Where it stands (2026-12-16).** A newborn learns to walk from its own progress, with no shaping:
 on flat ground two of two went 452 and 483 m per 10,000 moments (about 93 cm/s) by moment 100,000,
@@ -14,8 +12,7 @@ about six times the founder before ("Cadence 0.110.0" below). Following a course
 This README holds what is true now. The readings that led here (earlier bodies, founders, laws and
 live lives' schedules) are in
 [the README of v0.8.0](https://github.com/blumenkistl/learning-physical-spider/blob/v0.8.0/README.md).
-What came over from learning-spider, and how, is in [PORTING.md](PORTING.md); the rules the project
-keeps are in [AGENTS.md](AGENTS.md).
+The rules the project keeps are in [AGENTS.md](AGENTS.md).
 
 ![The page with the robot look: the life's readings and the reward term by term on the left, the robot spider walking on meadow and gravel in the middle, the brain's neurons, the world's and the body's settings on the right](screenshots/robot-spider.png)
 

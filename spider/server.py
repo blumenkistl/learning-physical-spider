@@ -46,7 +46,7 @@ def make_app(life: Life, static: Path = STATIC) -> web.Application:
     async def index(request: web.Request) -> web.StreamResponse:
         page = static / "index.html"
         if not page.exists():
-            # the page is ported last (PORTING.md, step 4); the API serves the life meanwhile
+            # without its page the API still serves the life
             raise web.HTTPNotFound(text="no page yet: the life is at /api/state, /api/describe and /ws")
         return web.FileResponse(page)
 

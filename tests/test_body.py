@@ -86,7 +86,7 @@ def test_the_abdomen_lies_on_the_floor_never_in_it():
     assert touched > 0                                  # it does reach the floor under random commands
     # and the floor holds it: soft contact, a moment's impact under 5 mm (2 mm until body 30c61f15a8158b3a,
     # whose seed 0 reaches 2.30 mm for one moment; body 2e3c21532be30ecf reached 2.31 mm at seed 5; 3 mm until
-    # 999824f0c662c374, whose joints at four times learning-spider's rates reach 4.48 mm at seed 0 and
+    # 999824f0c662c374, whose joints at RATE_SCALE 4 reach 4.48 mm at seed 0 and
     # 1.8 to 2.9 at seeds 1 to 7)
     assert deepest > -0.005
 
@@ -175,7 +175,7 @@ def test_the_belly_on_the_floor_is_read():
     assert spider.step([1] * JOINTS)["belly"] in (True, False)
 
 
-def test_the_flat_arena_is_the_plane_and_the_terrains_are_learning_spiders_waves():
+def test_the_flat_arena_is_the_plane_and_the_terrains_are_the_fixed_waves():
     assert ARENAS == ("flat", "hills", "steep", "rocks")
     assert model_xml("flat") == MODEL_XML                      # the founder's world, bit for bit
     xs, ys = np.meshgrid(np.linspace(-5, 5, 41), np.linspace(-5, 5, 41))

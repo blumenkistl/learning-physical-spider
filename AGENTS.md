@@ -1,10 +1,8 @@
 # Building on the learning physical spider
 
-This is an application of [Cadence](https://github.com/muellerberndt/cadence) and the
-successor world of `learning-spider`. Cadence's rules apply unchanged: read
-`~/git/github/cadence/AGENTS.md` before changing how the brain is composed, taught or
-measured. Read `learning-spider/AGENTS.md` too: its rules for the brain, custody, controls and
-readings carry over as written, except where this file says otherwise.
+This is an application of [Cadence](https://github.com/muellerberndt/cadence). Cadence's rules
+apply unchanged: read `~/git/github/cadence/AGENTS.md` before changing how the brain is composed,
+taught or measured.
 
 ## What this project is
 
@@ -29,14 +27,13 @@ window on that one life.
   reading names the digest it was made under. The chosen numbers in `model.py` are chosen,
   not measured, and are labelled so.
 - **No controller between brain and muscles.** Each motor slot is one joint's
-  `decrease / hold / increase` (or a leg's or a pair's, under the brain's layout, as in
-  learning-spider). A command sets that joint's servo setpoint to an end of its range; `hold`
+  `decrease / hold / increase` (or a leg's or a pair's, under the brain's layout). A command sets that joint's servo setpoint to an end of its range; `hold`
   keeps it. The servo (`position` actuator, bounded torque, joint damping) is the joint's
   muscle: it chooses nothing and knows no gait. There is no gait generator, oscillator,
   inverse kinematics, balance controller or smoothing. Joint ranges, collisions between legs,
   gravity and friction are the world's.
 - **The world supplies problems, never answers.** The reward is the torso's forward progress
-  along its own heading, capped, as in learning-spider. Being upright is not paid by default: a
+  along its own heading, capped. Being upright is not paid by default: a
   fallen body earns nothing because it makes no progress, and that is the whole lesson. The one
   exception is `upright_pay`, a shaping hint that takes reward for the torso's tilt from level,
   added on the owner's choice after a live body lay on its back for 239,000 moments; it is off
@@ -51,10 +48,10 @@ window on that one life.
   and `head_pay` (taken while the head touches the floor) after a body leant on its nose, and
   `touchdown_pay` (given per leg set down after `idle_moments` aloft) after legs held no preference
   under the held-up-leg charge, and `sway_pay` (taken for motion gone back and forth for nothing
-  over `sway_moments`) after a live body rocked; all are off by default and unmeasured until the README says otherwise. Shaping terms keep learning-spider's rules
-  (off by default, measured dose, labelled as shaping).
+  over `sway_moments`) after a live body rocked; all are off by default and unmeasured until the README says otherwise. Shaping terms keep three rules:
+  off by default, measured dose, labelled as shaping.
 - **The arena is the world's, not the body's.** `flat` (the plane, the founder), `hills` or
-  `steep` (learning-spider's waves, steep at 2.5 times hills, as a MuJoCo height field, `spider/body.py`),
+  `steep` (fixed rolling waves, steep at 2.5 times hills, as a MuJoCo height field, `spider/body.py`),
   or `rocks` (rolling hills up to 14 cm with
   angular rocks lying on it, blocks and spikes 2 to 8 cm high, boulders up to 18 cm and giants up to 60 cm, and level plateaus up to 40 cm high and 8 m or more across with ramps all round, bare or of rock with rocks on them, the same height field). The arena does not
   change `MODEL_DIGEST`; it is set, shown, saved and counted with the law like any law setting,
@@ -64,9 +61,22 @@ window on that one life.
   roll and pitch through the population code, and one floor-contact flag per foot (the options
   `compass`, `ground`, `up` and `load`, each foot's contact force, read the same way). A new sense
   is a birth option named in every reading.
-- **Every outcome is delivered exactly once**, **controls are named honestly**, **memory is
-  the brain's**, **readings are readings**, **residuals are not energy**: as in
-  learning-spider.
+- **Every outcome is delivered exactly once.** `Life.reward` is the last executed command's
+  outcome not yet delivered. A refusal keeps it in the policy's `owed`; a policy switch moves it
+  to the brain's `owed`; a save writes it to the sidecar; a load delivers it. Keep the tests that
+  prove this.
+- **Controls are named honestly.** `random` is the baseline; `frozen` is a brain that answers
+  greedily and never learns, a newborn or a copy of the live brain. Neither saves. The page shows
+  which policy commands the body.
+- **Memory is the brain's.** The application declares no memory of its own, keys nothing on raw
+  observations and does not reach into the brain's memory to help it.
+- **Readings are readings.** They are what was measured on one machine with the seeds named, not a
+  claim about the library. Forward metres are collected along the body's own heading and pay a
+  circle, so a reading of a walk names the displacement from birth beside them. A life whose law or
+  genes changed is a schedule, and its readings say so. Change a founder gene only with a
+  comparison against the previous value at matched moments and seeds, written into the README.
+- **Residuals are not energy.** `ms/moment` and sweep counts are costs of this implementation on
+  this machine; they establish nothing about efficiency in general.
 
 ## Where things are
 
@@ -79,8 +89,7 @@ window on that one life.
 | The life: reward, blocks, custody, save/load, the loop thread | `spider/life.py` |
 | Headless measurement (`--moments`, the law and birth flags, upright share and falls) | `spider/nursery.py` |
 | The web server (the nursery's flags) | `spider/server.py`, `server.py` |
-| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/style.css`; `static/vendor/` unchanged from learning-spider |
-| What comes over from learning-spider, and how | `PORTING.md` |
+| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
 | Tests | `tests/` |
 
 ## Checks before a change lands

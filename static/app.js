@@ -2,7 +2,7 @@
 // drawn comes from the server's latest moment: the torso's place and quaternion (it tilts, and
 // it can fall) and the world points of every leg's hip, knee, ankle and foot, as MuJoCo computed them.
 // The page does no kinematics and no physics; the body's shapes are the model's (/api/describe),
-// the eyes and chelicerae are the learning spider's dress. A second dress, the robot, is in robot.js.
+// the eyes and chelicerae are the page's. A second dress, the robot, is in robot.js.
 
 import * as THREE from 'three';
 import { OrbitControls } from '/static/vendor/three/jsm/controls/OrbitControls.js';
@@ -380,7 +380,7 @@ function setView(value) { viewFollows = value !== 'fixed'; }
 function setGroundColour(hex) { groundHex = hex; if (surfaceName === 'plain') ground.material.color.set(hex); }
 
 // --- the spider ----------------------------------------------------------------------------
-// The learning spider's dress on the model's body: the torso ellipsoid is the prosoma that
+// The tarantula's dress on the model's body: the torso ellipsoid is the prosoma that
 // carries the legs, the abdomen and waist are the model's too; eyes and chelicerae are the page's
 // (the model's head sphere is under the chelicerae). The group is posed by the torso's place and quaternion;
 // a leg runs from inside the prosoma (the coxa) to MuJoCo's hip, knee, ankle and foot, brought into the

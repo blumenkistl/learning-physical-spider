@@ -27,11 +27,10 @@ refused answer is handled as the library prescribes and reported, never hidden. 
 is the baseline with the same body; ``FrozenPolicy`` is a brain that answers greedily and never
 learns, the control for "kept learning".
 
-Carried over from learning-spider (2026-11-15) with its founder genes. The brain lives on the
-CPU only: ``backend_of`` knows ``cpu`` and nothing else (this project's AGENTS.md). The senses
+The brain lives on the CPU only: ``backend_of`` knows ``cpu`` and nothing else (this project's AGENTS.md). The senses
 here give 424 inputs (52 coded readings of 8 and 8 floor flags), 480 with the default compass,
-ground and up senses, not learning-spider's 152; the founder's ``modules`` and ``sensory_scale``
-were chosen for 152 and are unmeasured on 424 or 480.
+ground and up senses; the founder's ``modules`` were chosen for 152 inputs and are unmeasured
+on 424 or 480.
 
 A README section named in the comments here and not in today's README is in an older one: the git history's,
 v0.8.0 the last long one.
@@ -171,7 +170,7 @@ FOUNDER: dict[str, Any] = {
     # named as such in the README); entropy was 0.1 the same day and back to 0 on the owner's
     # choice, also unmeasured
     # chosen here, unmeasured against the arena's values:
-    "modules": [64, 32],            # the arena: [48, 24] on 32 inputs; learning-spider 152 coded inputs, here 424
+    "modules": [64, 32],            # the arena: [48, 24] on 32 inputs; chosen for 152 coded inputs, here 424
     # the recall memory and its options (cadence docs/memory.md, 0.107.0): the founder's since
     # 2026-12-12, the owner's choice on a live life's look (seed 2, flat, about 120,000 moments, its
     # journal of paid acts growing), not on a nursery comparison (an exception to AGENTS.md's rule,

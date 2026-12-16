@@ -1,15 +1,14 @@
-"""What the brain receives each moment, as in the learning spider: its own readings through a
+"""What the brain receives each moment: its own readings through a
 population code (tuned inputs, quiet away from their value) and one raw flag per foot that says
 whether it touches the floor. No constant drive, no target, no answer.
 
 The readings are the twenty-four joint angles, the twenty-four servo setpoints (every joint here is a
-servo), the forward speed and the yaw rate, and, new in a body that can tilt, the torso's roll
-and pitch: the brain can feel that it leans or lies on its side, which the learning spider's
-body never did. ``compass`` and ``ground`` are the learning spider's options of the same names,
-named in every reading made under them. ``up`` is new: the world's up in the torso's frame, three
+servo), the forward speed and the yaw rate, and the torso's roll and pitch: the brain can feel that
+it leans or lies on its side. ``compass`` (the heading) and ``ground`` (the velocity over the
+ground in the world's frame) are options, named in every reading made under them. ``up`` is another: the world's up in the torso's frame, three
 readings that tell the side from the back, which roll and pitch cannot (roll is coded over
 +-pi/2 and clamped, so a body on its back reads as one on its side, flickering between the two
-sides as the roll crosses +-pi). ``load`` is new too: each foot's load, the normal force of its
+sides as the roll crosses +-pi). ``load`` is one too: each foot's load, the normal force of its
 contacts with the floor as a share of the body's weight, through the same code, what a spider's
 slit sensilla read as strain in its legs (eight readings more; the raw contact flags stay).
 """

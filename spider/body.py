@@ -1,7 +1,7 @@
 """The spider's body in MuJoCo: one continuing physical world, stepped one moment at a time.
 
 The brain answers twenty-four ``decrease / hold / increase`` commands each moment, one per joint
-(hip0, lift0, knee0, hip1, lift1, knee1, ...; legs L1..L4 then R1..R4, as in the learning spider). A command
+(hip0, lift0, knee0, hip1, lift1, knee1, ...; legs L1..L4 then R1..R4). A command
 sets that joint's servo setpoint to the low or high end of the joint's range, ``hold`` keeps the
 setpoint; the physics then runs ``SUBSTEPS`` steps of ``TIMESTEP``. Between the brain's answer
 and the joints there is no controller: no gait, phase, oscillator or inverse kinematics. The
@@ -15,8 +15,8 @@ touches changes).
 
 The arena is the world's ground, not the body: ``flat`` is MuJoCo's plane at z = 0, the founder's
 world bit for bit; ``hills`` is a fixed rolling terrain, the sum of four long waves (``HILLS``,
-learning-spider's, about ±6 cm), and ``steep`` the same waves ``STEEP_FACTOR`` times as high
-(about ±15 cm; learning-spider's steep is 1.5 times, a body that could not tilt); ``rocks`` is
+about ±6 cm), and ``steep`` the same waves ``STEEP_FACTOR`` times as high
+(about ±15 cm); ``rocks`` is
 level with angular rocks lying on it, blocks and spikes 2 to 8 cm high, boulders up to 18 cm and
 giants up to 60 cm, and level
 plateaus up to 40 cm high with ramps all round, bare or of rock with rocks on them (``ROCK_*``).
@@ -50,11 +50,11 @@ ARENA_RADIUS = 10.0
 RESTORE_SUNK = 0.01                       # m: a restored body deeper in the ground than this lies on a ground laid
                                           # since the save (a body at rest sinks under a millimetre), and is raised
 # The hills: (wavelength m, direction rad, amplitude m, phase rad) of each long wave over the
-# world's x, y; their sum is the ground's height. learning-spider's (spider/body.py, 2026-11-14),
-# fixed, the same world for every life: up to about 6 cm either way, slopes mostly under 0.11.
+# world's x, y; their sum is the ground's height. Fixed,
+# the same world for every life: up to about 6 cm either way, slopes mostly under 0.11.
 HILLS = ((2.4, 0.35, 0.022, 0.3), (1.7, 2.0, 0.015, 1.1), (3.1, 3.6, 0.016, 2.0), (1.3, 1.13, 0.009, 0.7))
 # The steep hills: the same waves at STEEP_FACTOR times the amplitude, about 15 cm either way, higher
-# than the torso rides. Chosen on the owner's ask (2026-11-16) over learning-spider's 1.5, from a
+# than the torso rides. Chosen on the owner's ask (2026-11-16) over 1.5, from a
 # reading on body eab70bddbcdbbdda (six places, 300 moments each): at 1.5 a body holding its joints
 # stood at 6 of 6 places, at 2.0 to 3.0 at 3 of 6 (on a crest the belly lies on the ground), and
 # random commands kept it upright throughout at every height; slopes at 2.5 are 0.16 in the median
