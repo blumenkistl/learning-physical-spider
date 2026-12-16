@@ -17,6 +17,10 @@ live lives' schedules) are in
 What came over from learning-spider, and how, is in [PORTING.md](PORTING.md); the rules the project
 keeps are in [AGENTS.md](AGENTS.md).
 
+![The page with the robot look: the life's readings and the reward term by term on the left, the robot spider walking on meadow and gravel in the middle, the brain's neurons, the world's and the body's settings on the right](screenshots/robot-spider.png)
+
+*The page with the robot look (body `999824f0c662c374`, a slot per leg, `recall=true`, flat, at moment 86,233).*
+
 ![The page: the life's readings and the reward term by term on the left, the body on the hills in the middle, the brain's neurons and the world's settings on the right](screenshots/spider1.png)
 
 *The page on an earlier life (body `2e3c21532be30ecf`, a slot per pair, the hills).*
