@@ -978,7 +978,7 @@ function describedBy(d) {
   const genes = { ...(d.genes || {}) };
   $('birth-hold').value = genes.hold == null ? '' : genes.hold;
   $('birth-entropy').value = genes.entropy == null ? FOUNDER_ENTROPY : genes.entropy;
-  // hold=none (not the founder's 0.9) has no number for the field, so it stays in the text
+  // hold=none (the founder's since 2026-12-16) has no number for the field, so it stays in the text
   // the heard history's blocks: a list, or one number; the empty field is the founder's, and a
   // life born without one (history_decays=none) shows the word
   const history = genes.history_decays;
@@ -1205,9 +1205,11 @@ function update(m) {
   // leaves no act that pays, only acts that cost less
   const given = termed.length ? TERM_NAMES.reduce((a, k) => a + Math.max(0, termMean(k)), 0) : 0;
   const taken = termed.length ? TERM_NAMES.reduce((a, k) => a + Math.min(0, termMean(k)), 0) : 0;
-  steady('reward-balance', termed.length
-    ? `given +${fmt(given, 3)} · taken ${fmt(taken, 3)}` + (given + taken < 0 ? ' · the charges outweigh every gift' : '')
-    : '—', 'v' + (termed.length && given + taken < 0 ? ' warn' : ''));
+  // two lines of fixed width, each one number: the charges outweighing every gift is said by the
+  // red alone (a suffix that came and went, and one line of two numbers, wrapped and jumped)
+  const outweighed = termed.length && given + taken < 0;
+  steady('reward-given', termed.length ? '+' + fmt(given, 3) : '—', 'v' + (outweighed ? ' warn' : ''));
+  steady('reward-taken', termed.length ? (taken < 0 ? '' : ' ') + fmt(taken, 3) : '—', 'v' + (outweighed ? ' warn' : ''));
   const r = described && described.reward;
   const worst = r && r.worst_charge !== undefined ? r.worst_charge : null;
   const cap = (r && r.cap) || 0.5;

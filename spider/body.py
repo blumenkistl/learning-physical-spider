@@ -373,7 +373,7 @@ def model_xml(arena: str) -> str:
     xml = MODEL_XML.replace(plane, f'<geom name="floor" type="hfield" hfield="terrain" pos="0 0 {-relief:.6g}"')
     # MuJoCo's own convex collision (nativeccd, its default) presses a capsule against a height
     # field with sideways normals even where the field is level: the claws met a ledge that is not
-    # there (README, "The hills"). libccd, MuJoCo's other convex collision, does not; the plane
+    # there (README, "The arenas"). libccd, MuJoCo's other convex collision, does not; the plane
     # (flat) never takes either, so the founder's world stays the model's bit for bit
     option = re.search(r"<option [^>]*/>", xml).group(0)
     xml = xml.replace(option, option[:-2] + '>\n    <flag nativeccd="disable"/>\n  </option>', 1)

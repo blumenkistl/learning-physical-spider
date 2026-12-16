@@ -11,6 +11,9 @@ torque. The servo chooses nothing and knows no gait; it is the joint's muscle.
 The model is built from the constants below so that the numbers have one home; ``MODEL_XML``
 is what a life is born into, and its digest (``MODEL_DIGEST``) is saved with the life, so a
 save is only ever continued in the body it was made in.
+
+A README section named in the comments here and not in today's README is in an older one: the git history's,
+v0.8.0 the last long one.
 """
 
 from __future__ import annotations

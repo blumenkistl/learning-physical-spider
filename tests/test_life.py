@@ -444,11 +444,11 @@ def test_reset_takes_a_birth(tmp_path):
     assert plain["seed"] == 3 and life.senses.compass is True
 
 
-def test_the_heard_history_is_a_founder_gene_and_a_birth_option(tmp_path):
-    """The founder hears the moments before (history_decays 0, 0.8, 0.97, 0.99); the page's history field
-    sends the nursery's word for another, ``none`` for the founder before it; a save keeps the gene
-    and a load composes the same brain again."""
-    life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
+def test_the_heard_history_is_a_gene_and_a_birth_option(tmp_path):
+    """A brain can hear the moments before (history_decays, the founder's until 2026-12-16); the page's history
+    field sends the nursery's word for it, ``none`` for a brain without; a save keeps the gene and a load
+    composes the same brain again."""
+    life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", genes={"history_decays": [0, 0.8, 0.97, 0.99]})
     founder = life.policy.brain
     assert founder.history is not None and tuple(founder.history.decays) == (0.0, 0.8, 0.97, 0.99)
     with pytest.raises(ValueError):
@@ -470,14 +470,14 @@ def test_the_heard_history_is_a_founder_gene_and_a_birth_option(tmp_path):
     again.tick()
     other = again.control("reset", {"genes": "history_decays=0,0.7"})
     assert other["genes"] == {"history_decays": [0, 0.7]} and tuple(again.policy.brain.history.decays) == (0.0, 0.7)
-    again.control("reset", {"genes": ""})                      # the founder again
-    assert again.policy.brain.connectome.n == founder.connectome.n
+    again.control("reset", {"genes": ""})                      # the founder: none
+    assert again.policy.brain.history is None and again.policy.brain.connectome.n == plain.connectome.n
 
 
-def test_a_life_saved_before_the_founders_history_keeps_its_own(tmp_path):
-    """A founder life saved before 2026-11-22 has no heard history and no gene that says so: the
-    load keeps its brain, notes it and names the gene, so the same birth again is the same brain."""
-    life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", genes={"history_decays": None})
+def test_a_life_saved_under_a_founder_with_a_history_keeps_its_own(tmp_path):
+    """A life born under a founder with a heard history (2026-11-22 to 2026-12-16) has no gene that says so:
+    the load keeps its brain, notes it and names the gene, so the same birth again is the same brain."""
+    life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", genes={"history_decays": [0, 0.8, 0.97]})
     for _ in range(3):
         life.tick()
     life.save()
@@ -486,13 +486,13 @@ def test_a_life_saved_before_the_founders_history_keeps_its_own(tmp_path):
     life.sidecar.write_text(json.dumps(sidecar))
     old = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
     old.load()
-    assert old.policy.brain.history is None and old.genes == {"history_decays": None}
-    assert any("founder's heard history" in note for note in old.notes)
+    assert old.policy.brain.history is not None and old.genes == {"history_decays": [0.0, 0.8, 0.97]}
+    assert any("saved with the heard history 0,0.8,0.97" in note for note in old.notes)
     old.tick()
     old.save()
     again = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
     again.load()
-    assert again.genes == {"history_decays": None} and not any("founder's heard history" in n for n in again.notes)
+    assert again.genes == {"history_decays": [0.0, 0.8, 0.97]} and not any("heard history" in n for n in again.notes)
 
 
 def test_a_saved_life_keeps_its_seed_and_senses(tmp_path):
@@ -1442,9 +1442,9 @@ def test_the_living_brains_eta_is_retuned_with_its_bias_noted_and_saved(tmp_path
     life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
     for _ in range(12):
         life.tick()
-    assert life.brain.has_pending() and life.eta() == pytest.approx(0.03) and life.eta_bias() == pytest.approx(0.003)
+    assert life.brain.has_pending() and life.eta() == pytest.approx(0.1) and life.eta_bias() == pytest.approx(0.01)
     out = life.control("eta", 0.003)                       # retuned with an act pending
-    assert out["changed"] and out["was"] == pytest.approx(0.03) and life.eta() == 0.003
+    assert out["changed"] and out["was"] == pytest.approx(0.1) and life.eta() == 0.003
     config = life.brain.brain.basal_ganglia.config
     assert config.eta == 0.003 and config.eta_bias == pytest.approx(0.0003)
     assert life.gene_changes == [{"moment": 12, "eta": 0.003, "eta_bias": pytest.approx(0.0003)}]
@@ -1466,26 +1466,28 @@ def test_the_living_brains_eta_is_retuned_with_its_bias_noted_and_saved(tmp_path
         a, b = life.tick(), again.tick()
         assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
     again.reset({"seed": 1})
-    assert again.gene_changes == [] and again.eta() == pytest.approx(0.03)
+    assert again.gene_changes == [] and again.eta() == pytest.approx(0.1)
 
 
 def test_a_life_saved_under_the_founder_before_names_its_genes(tmp_path):
-    """A save without the founder's date was born under the founder before (lateral -0.5,
-    entropy 0.1, the recall memory): the load names those genes and continues the same brain; a save of today's
-    founder names nothing."""
+    """A save without the founder's date was born under the founder before 2026-12-13 (lateral -0.5,
+    entropy 0.1, the recall memory), and one of that date under its rates: the load names those genes and
+    continues the same brain; a save of today's founder names nothing."""
     import json
-    old = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"lateral": -0.5, "entropy": 0.1, "recall": True})
+    from spider.brain import FOUNDER_2026_12_13
+    old = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu",
+               genes={**FOUNDER_2026_12_13, "lateral": -0.5, "entropy": 0.1, "recall": True})
     for _ in range(8):
         old.tick()
     old.save()
     sidecar = json.loads(old.sidecar.read_text())
-    assert sidecar["founder"] == "2026-12-13"
+    assert sidecar["founder"] == "2026-12-16"
     del sidecar["founder"]
     sidecar["genes"] = {}                                    # as a save made before the founder changed
     old.sidecar.write_text(json.dumps(sidecar))
     again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
     again.load()
-    assert again.genes == {"lateral": -0.5, "entropy": 0.1, "recall": True}
+    assert again.genes == {**FOUNDER_2026_12_13, "lateral": -0.5, "entropy": 0.1, "recall": True}
     assert any("saved before the founder of 2026-12-13" in note for note in again.notes)
     for _ in range(4):
         a, b = old.tick(), again.tick()
@@ -1496,6 +1498,14 @@ def test_a_life_saved_under_the_founder_before_names_its_genes(tmp_path):
     born = Life("brain", seed=0, pace=0, runs=tmp_path / "new", backend="cpu")
     born.load()
     assert born.genes is None and born.entropy() == 0.0
+    sidecar = json.loads(born.sidecar.read_text())
+    sidecar["founder"] = "2026-12-13"                        # as that founder's lives were saved
+    sidecar["genes"] = {"gamma": 0.9}
+    born.sidecar.write_text(json.dumps(sidecar))
+    dated = Life("brain", seed=0, pace=0, runs=tmp_path / "new", backend="cpu")
+    dated.load()
+    assert dated.genes == {**FOUNDER_2026_12_13, "gamma": 0.9}
+    assert any("saved before the founder of 2026-12-16" in note for note in dated.notes)
 
 
 def test_a_life_saved_under_the_founder_before_with_its_entropy_retuned(tmp_path):
@@ -1511,7 +1521,7 @@ def test_a_life_saved_under_the_founder_before_with_its_entropy_retuned(tmp_path
     old.sidecar.write_text(json.dumps(sidecar))
     again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
     again.load()
-    assert again.genes == {"lateral": -0.5, "entropy": 0.1} and again.entropy() == 0.0
+    assert again.genes["lateral"] == -0.5 and again.genes["entropy"] == 0.1 and again.entropy() == 0.0
 
 
 def test_a_life_without_a_brain_refuses_the_eta(tmp_path):

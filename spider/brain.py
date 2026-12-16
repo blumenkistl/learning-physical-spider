@@ -5,7 +5,7 @@ association region exchanges signals with the motor cortex, and the working trac
 association region its own recent state. The motor cortex is twenty-four slots of three neurons,
 one slot per joint: the settled state of the whole graph is read as one choice per joint
 (decrease, hold, increase), so every joint is commanded by the same equilibrium. That is the
-``joint`` layout, the founder's; under the ``leg`` layout (``layout="leg"``) the cortex is
+``joint`` layout, the founder's until 2026-11-17 (``pair`` since); under the ``leg`` layout (``layout="leg"``) the cortex is
 eight slots of twenty-seven, one per leg, each answer one of the twenty-seven triples a leg's
 hip swing, hip lift and knee can take; under the ``pair`` layout (``layout="pair"``) it is four slots of twenty-seven, one per diagonal
 pair of legs (``PAIRS``: left 1 with right 2, left 2 with right 1, left 3 with right 4, left 4
@@ -32,6 +32,9 @@ CPU only: ``backend_of`` knows ``cpu`` and nothing else (this project's AGENTS.m
 here give 424 inputs (52 coded readings of 8 and 8 floor flags), 480 with the default compass,
 ground and up senses, not learning-spider's 152; the founder's ``modules`` and ``sensory_scale``
 were chosen for 152 and are unmeasured on 424 or 480.
+
+A README section named in the comments here and not in today's README is in an older one: the git history's,
+v0.8.0 the last long one.
 """
 
 from __future__ import annotations
@@ -120,8 +123,14 @@ def joint_commands(answer: Any, layout: str) -> list[int]:
 # the founder is dated: a save names the founder its brain was born under, and a save without that
 # name was born under the one before (lateral -0.5, entropy 0.1, the recall memory), which a load
 # names in its genes
-FOUNDER_SINCE = "2026-12-13"
-OLD_FOUNDER = {"lateral": -0.5, "entropy": 0.1, "recall": True}   # what the founder before FOUNDER_SINCE had and this one has not
+FOUNDER_SINCE = "2026-12-16"
+OLD_FOUNDER = {"lateral": -0.5, "entropy": 0.1, "recall": True}   # what the founder before 2026-12-13 had and the later ones have not
+# what the founder of 2026-12-13 had where this one differs; its heard history (0, 0.8, 0.97, 0.99) is read from the
+# saved brain itself on a load. All of it as genes gives that founder's newborn (README, "Cadence 0.110.0")
+FOUNDER_2026_12_13: dict[str, Any] = {
+    "sensory_scale": 4.0, "apical": 0.0, "temperature": 0.3, "eta": 0.03, "eta_bias": 0.003, "eta_critic": 5.0,
+    "hold": 0.9, "arousal": {"threshold": 0.2},
+}
 
 FOUNDER: dict[str, Any] = {
     # Spider Arena's founder (its nursery grids of 2026-10-08/09), copied:
@@ -132,18 +141,24 @@ FOUNDER: dict[str, Any] = {
     "efference_decay": 0.0,
     "episodic": True,
     "consolidation": 0.05,
-    "sensory_scale": 4.0,           # the sensory projection's scale; its transfer to 152 coded inputs (learning-spider) and 424 here is unmeasured
+    # sensory_scale, apical, temperature, eta, eta_bias, eta_critic, hold, history_decays and arousal.threshold are
+    # since 2026-12-16 what Cadence's author recommends for this body on 0.110.0 (its docs/life.md, "Three lives from
+    # end to end", raises a spider of 544 senses and four slots of 27); measured in the README's "Cadence 0.110.0"
+    "sensory_scale": 1.0,           # the sensory projection's scale, Cadence's own; 4 (the arena's) until 2026-12-16
+    "apical": 0.1,                  # quiet feedback: the top-down share of a region's input (cadence docs/anatomy.md),
+                                    # so a trained brain has one settled answer to a situation; none until 2026-12-16
     "lateral": 0.0,                 # motor inhibition within a slot: none, Cadence's own default. -0.5 (the
                                     # arena's) until 2026-12-13; measured in the README's "The founder's
                                     # lateral and entropy", and lateral=-0.5 gives that founder's brain
-    "temperature": 0.3,
-    "eta": 0.03,
-    "eta_bias": 0.003,
+    "temperature": 0.1,             # 0.3 until 2026-12-16
+    "eta": 0.1,                     # the composed rates of 0.110.0, whose step is bounded by its own energy;
+    "eta_bias": 0.01,               # 0.03 and 0.003 until 2026-12-16
     "lam": 0.6,
     "gamma": 0.99,                  # 0.95 (the arena's) until 2026-11-15, unmeasured change (below)
-    "eta_critic": 5.0,
+    "eta_critic": 0.3,              # the composed critic's; it overshoots from 1 on (cadence docs/life.md); 5 until 2026-12-16
     "arousal": {
-        "threshold": 0.2, "decay": 0.9, "tolerance": 2.0, "floor": 0.1,
+        "threshold": 0.0,           # awake at every moment: every outcome teaches; 0.2 until 2026-12-16
+        "decay": 0.9, "tolerance": 2.0, "floor": 0.1,
         "fast": 0.05, "slow": 0.005, "heat": 2.0, "youth": 300,
         "value_surprise": 1.0,
         "need": 0.2,                # 0.05 (the arena's) until 2026-11-13: a stand's income met it and calmed the
@@ -175,19 +190,19 @@ FOUNDER: dict[str, Any] = {
     "recall_match": 0.5,            # a cache's read: only slots alike the moment at this cosine or more
                                     # (0 to 1; needs recall_strength); 0 is off
     "recall_sense": 8,              # neurons that hold the read's match as a sense (needs recall_strength); 0 is off
-    "history_decays": [0, 0.8, 0.97, 0.99],   # the heard history: the senses again per block as a fading trace of
+    "history_decays": None,         # none since 2026-12-16. A list of decays composes the heard history: the senses
+                                    # again per block as a fading trace of
                                     # the moments before, a decay d reaching back about 1/(1-d) moments (this moment,
                                     # about 5, about 33: near a whole step of this body, about 100: a rocking's cycle,
-                                    # README "The founder's heard history"). The owner's choice on live lives' look,
+                                    # README "The founder's heard history"). It was the owner's choice on live lives' look,
                                     # not on a nursery comparison (an exception to AGENTS.md's rule, named in the
                                     # README): 0, 0.8, 0.97 from 2026-11-22, 0.99 added 2026-11-29; none until
-                                    # 2026-11-22, and ``history_decays=none`` gives that founder's brain
+                                    # 2026-11-22; ``history_decays=0,0.8,0.97,0.99`` gives it back
     # the reward learner's options (cadence docs/reward.md), each at the value that keeps the
     # composed actor to the bit; measured in the README's "The reward learner's options":
-    "hold": 0.9,                    # the actor's eligibility decay apart from the critic's: 0.9 a horizon
-                                    # of ten moments (a step), the owner's choice (2026-11-17), unmeasured
-                                    # on this body (on learning-spider's below none, README there); None
-                                    # (hold=none) is gamma * lam (0.57 a moment), the founder's until then;
+    "hold": None,                   # the actor's eligibility decay apart from the critic's: None is gamma * lam
+                                    # (0.59 a moment), the founder's since 2026-12-16 and before 2026-11-17; 0.9
+                                    # between, a horizon of ten moments (a step), the owner's choice;
                                     # 1 holds every act until an episode ends, which never comes here
     "entropy": 0.0,                 # the policy's entropy in the actor's step: off. 0.1, the docs' dose, from
                                     # 2026-11-17 to 2026-12-13 (0 before, 0.5 for part of 2026-11-17);
@@ -316,6 +331,7 @@ def compose(
         history_decays=() if g["history_decays"] is None else tuple(float(d) for d in np.atleast_1d(g["history_decays"])),
         arousal=dict(g["arousal"]),
         scales={"sensory": float(g["sensory_scale"]), "trace": float(g["trace_scale"])},
+        **({"apical": float(g["apical"])} if g["apical"] else {}),
         temperature=float(g["temperature"]),
         actor_eta=float(g["eta"]),
         actor_eta_bias=float(g["eta_bias"]),

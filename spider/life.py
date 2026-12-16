@@ -18,6 +18,9 @@ the one exception, a shaping hint, off by default (AGENTS.md).
 
 ``Life`` runs its own daemon thread. One thread owns the policy and the body; readers take the
 ``latest`` snapshot, which is replaced wholesale.
+
+A README section named in the comments here and not in today's README is in an older one: the git history's,
+v0.8.0 the last long one.
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ from .body import ARENAS, TERRAINS, Spider
 from . import body as _body
 from .model import (ABDOMEN, ABDOMEN_POS, BODY, CLAW_RADIUS, DT, FOOT_RADIUS, HEAD_RADIUS, HEAD_X, HEIGHT, HIP_X, HIP_Y, JOINTS, FEMUR_RADIUS, TIBIA_RADIUS, TARSUS_RADIUS, LEGS, LEG_NAMES,
                     MODEL_DIGEST, PER_SIDE, SIDE, WAIST, WAIST_RADIUS)
-from .brain import (DEFAULT_LAYOUT, FOUNDER_SINCE, LAYOUTS, OLD_FOUNDER, FrozenPolicy, RandomPolicy, SpiderBrain, backend_of, fitted, gene_words,
+from .brain import (DEFAULT_LAYOUT, FOUNDER_2026_12_13, FOUNDER_SINCE, LAYOUTS, OLD_FOUNDER, FrozenPolicy, RandomPolicy, SpiderBrain, backend_of, fitted, gene_words,
                     genes_from_text, genes_of, make_policy)
 from .senses import DEFAULT as DEFAULT_SENSES, Senses
 
@@ -162,7 +165,7 @@ STRICT = False          # the strict course: under a course, the progress term i
 ARENA = "flat"          # the ground: flat (the founder, MuJoCo's plane z = 0), hills (a fixed rolling terrain of four
                         # long waves, about ±6 cm, learning-spider's) or steep (the same 2.5 times as high, about ±15 cm); the
                         # world's, not a hint: set, shown, saved and counted with the law; --arena / ARENA set it
-                        # (README, "The hills"). Unmeasured on this body
+                        # (README, "The arenas"). Unmeasured on this body
 BLOCK = 100             # moments per statistics block
 BLOCKS_KEPT = 60
 PROGRESS_SPAN = 30_000  # moments a row of the long record averages (a reading, never paid); chosen (the owner's
@@ -1303,7 +1306,7 @@ class Life:
         return {"saved": True, "path": str(self.brain_file), "moments": self.moments}
 
     def _old_founder(self, brain: SpiderBrain) -> None:
-        """A life saved before the founder of ``FOUNDER_SINCE`` was born under the one before it: its
+        """A life saved before the founder of 2026-12-13 was born under the one before it: its
         genes name what that founder gave it and this one does not, read from the brain where the
         brain holds it. ``recall`` is composed in (the memory is there or not); ``lateral`` is composed in (the motor's synapses within a slot: there with
         -0.5, absent at 0); the born ``entropy`` is the brain's own unless the life retuned it, and
@@ -1327,8 +1330,17 @@ class Life:
             named.append("recall=True")
         if named:
             self.genes = own
-            self.notes.append(f"saved before the founder of {FOUNDER_SINCE}: the saved life keeps its own, "
+            self.notes.append(f"saved before the founder of 2026-12-13: the saved life keeps its own, "
                               f"{' '.join(named)}")
+
+    def _founder_of_2026_12_13(self) -> None:
+        """A life saved before the founder of 2026-12-16 was born with other values of the genes that founder
+        changed: its genes name them (the born values, whatever the life retuned since), so the same birth again
+        is the same brain. Its heard history is read from the brain itself, in ``load``."""
+        own = dict(self.genes or {})
+        arousal = {**FOUNDER_2026_12_13["arousal"], **own.get("arousal", {})}
+        self.genes = {**{k: v for k, v in FOUNDER_2026_12_13.items() if k != "arousal"}, **own, "arousal": arousal}
+        self.notes.append(f"saved before the founder of 2026-12-16: the saved life keeps its own, {gene_words(self.genes)}")
 
     def load(self) -> dict[str, Any]:
         """The same brain again, with its pending outcome, and the world it left."""
@@ -1393,8 +1405,10 @@ class Life:
                     self._take_law(saved)
                 self.law_changes = list(state["law_changes"])
                 self.gene_changes = list(state.get("gene_changes", []))   # saved before the live entropy: none
+                if state.get("founder") is None:
+                    self._old_founder(brain)                 # saved before the founder was dated
                 if state.get("founder") != FOUNDER_SINCE:
-                    self._old_founder(brain)
+                    self._founder_of_2026_12_13()
                 self.turned = float(state["turned"])
                 self.upright_moments = int(state["upright_moments"])
                 self.falls = int(state["falls"])

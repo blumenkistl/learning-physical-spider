@@ -22,7 +22,7 @@ def test_compose_layout():
 
 def test_genes_merge_arousal_by_key():
     g = genes_of({"arousal": {"need": 0.0}, "modules": [48, 24]})
-    assert g["arousal"]["need"] == 0.0 and g["arousal"]["threshold"] == 0.2
+    assert g["arousal"]["need"] == 0.0 and g["arousal"]["heat"] == 2.0
     assert g["modules"] == [48, 24]
 
 
@@ -45,8 +45,8 @@ def test_newborn_first_moments():
     assert life.has_pending()
     assert life.moments == 5 and life.refusals == 0
     d = life.describe()
-    # 744 and the senses four times (the heard history's blocks); no recall memory (off since 2026-12-13)
-    assert d["neurons"] == 744 + 4 * INPUTS and d["pending"] and d["placement"]["backend"] == "cpu"
+    # 744: no heard history (none since 2026-12-16) and no recall memory (off since 2026-12-13)
+    assert d["neurons"] == 744 and d["pending"] and d["placement"]["backend"] == "cpu"
 
 
 class StubBrain:
@@ -160,14 +160,14 @@ def test_make_policy_and_backend_names(tmp_path):
 def test_spider_payload_and_the_learning_levels():
     """The page's brain view: one cell per neuron whose lines are its incoming synapses, and a
     per-neuron level of how much those synapses changed on a learning moment."""
-    brain = SpiderBrain.newborn(0, backend="cpu")
+    brain = SpiderBrain.newborn(0, backend="cpu", genes={"history_decays": [0, 0.8]})
     payload = brain.connectome()
     assert payload["format"] == "cadence.zebrafish-skeletons/v1"
     n = int(brain.brain.connectome.n)
     assert len(payload["cells"]) == len(payload["order"]) == n
     assert sum(c["n"] - 1 for c in payload["cells"]) == FIBRE_NODES * int(brain.brain.connectome.synapses)
     assert payload["classes"][0] == "sensory" and "motor" in payload["classes"]
-    assert "history" in payload["classes"]            # the founder's heard history is laid out too
+    assert "history" in payload["classes"]            # a heard history is laid out too
     for cell in payload["cells"]:
         assert len(cell["xyz"]) == 3 * cell["n"] and len(cell["parent"]) == cell["n"]
         assert (cell["n"] - 1) % FIBRE_NODES == 0   # a fibre of FIBRE_NODES nodes per synapse
@@ -203,16 +203,32 @@ def test_the_founder_has_no_motor_inhibition_and_no_entropy():
     assert founder.basal_ganglia.config.entropy == 0.0 and old.basal_ganglia.config.entropy == 0.1
 
 
+def test_the_founder_is_the_one_cadences_author_recommends():
+    """Since 2026-12-16 (Cadence 0.110.0): awake at every moment, quiet feedback, the composed rates and no
+    heard history; the founder of 2026-12-13 is its changed genes and its history."""
+    from spider.brain import FOUNDER_2026_12_13, compose
+    founder = compose(0, None, inputs=20, backend="cpu")
+    genes = founder.describe()["genes"]
+    assert genes["apical"] == 0.1 and genes["arousal_threshold"] == 0.0 and genes["temperature"] == 0.1
+    assert (genes["actor_eta"], genes["actor_eta_bias"], genes["actor_eta_critic"]) == (0.1, 0.01, 0.3)
+    assert founder.history is None and founder.describe()["layout"]["composition"]["sensory_scale"] == 1.0
+    assert founder.basal_ganglia.config.centred                      # the step of 0.110.0, over its own energy
+    before = compose(0, {**FOUNDER_2026_12_13, "history_decays": [0, 0.8, 0.97, 0.99]}, inputs=20, backend="cpu")
+    genes = before.describe()["genes"]
+    assert not genes.get("apical") and genes["arousal_threshold"] == 0.2 and genes["temperature"] == 0.3
+    assert genes["actor_eta_critic"] == 5.0 and tuple(before.history.decays) == (0.0, 0.8, 0.97, 0.99)
+
+
 def test_the_reward_learners_options_are_genes():
     """``hold``, ``entropy`` and ``maturity`` (cadence docs/reward.md) are genes; at their
     founders the composed actor is the same to the bit, and off they are absent from the save."""
     import numpy as np
     from spider.brain import compose, genes_from_text
     founder = compose(0, None, inputs=20, backend="cpu")
-    same = compose(0, genes_from_text("hold=0.9 entropy=0 maturity=false"), inputs=20, backend="cpu")
-    assert founder.basal_ganglia.config.hold == 0.9 and founder.basal_ganglia.config.entropy == 0.0
-    plain = compose(0, genes_from_text("hold=none"), inputs=20, backend="cpu")
-    assert plain.basal_ganglia.config.hold is None
+    same = compose(0, genes_from_text("hold=none entropy=0 maturity=false"), inputs=20, backend="cpu")
+    assert founder.basal_ganglia.config.hold is None and founder.basal_ganglia.config.entropy == 0.0
+    held = compose(0, genes_from_text("hold=0.9"), inputs=20, backend="cpu")
+    assert held.basal_ganglia.config.hold == 0.9
     assert np.array_equal(np.asarray(founder.basal_ganglia.synapses), np.asarray(same.basal_ganglia.synapses))
     tuned = compose(0, genes_from_text("hold=0.97 entropy=0.2 maturity=true maturity_scale=20"), inputs=20, backend="cpu")
     config = tuned.basal_ganglia.config
