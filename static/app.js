@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '/static/vendor/three/jsm/controls/OrbitControls.js';
 import { BrainView } from '/static/vendor/brain_view.js';
 import { Robot, ROBOT_OWN } from '/static/robot.js';
+import { Shrubs } from '/static/shrubs.js';
 
 // --- scene ---------------------------------------------------------------------------------
 const canvas = document.getElementById('world');
@@ -50,11 +51,13 @@ const sky = new THREE.HemisphereLight(0xd9e6ff, 0x202830, 0.9);
 scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffffff, 1.4);
 const LIGHT = { sky: sky.intensity, sun: sun.intensity };   // the page's own; the world panel scales both
-sun.position.set(2, -3, 5);
+sun.position.set(2, -3, 5).multiplyScalar(4);          // fixed over the arena's middle, its shadows' box round the whole ground
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = sun.shadow.camera.bottom = -3;
-sun.shadow.camera.right = sun.shadow.camera.top = 3;
+sun.shadow.mapSize.setScalar(Math.min(4096, renderer.capabilities.maxTextureSize));   // half a centimetre a texel
+sun.shadow.camera.left = sun.shadow.camera.bottom = -11;
+sun.shadow.camera.right = sun.shadow.camera.top = 11;
+sun.shadow.camera.near = 5;
+sun.shadow.camera.far = 45;
 scene.add(sun);
 scene.add(sun.target);
 
@@ -260,6 +263,10 @@ function drawArena(name, terrains, at) {               // the ground, its grid a
   makeGrid(gridHex);
 }
 drawArena('flat');
+
+// --- the shrubs (shrubs.js): the world's, drawn where the pose says they stand (none from a server older than they are)
+const shrubs = new Shrubs();
+scene.add(shrubs.group);
 
 // --- the surface: a meadow, gravel, or both, painted on the ground. How the world is drawn, not
 // its law: the body's contact and the reward are the same on every surface, the brain senses no
@@ -631,6 +638,7 @@ let lastPose = null;
 function draw(pose) {
   lastPose = pose;
   drawArena(pose.arena || 'flat', described && described.terrains, pose.offset);
+  shrubs.draw(pose.shrubs || [], GROUND_RADIUS - 0.3);
   spider.position.set(pose.x, pose.y, pose.z);
   const [w, x, y, z] = pose.quat;                    // MuJoCo's order; three.js takes x, y, z, w
   spider.quaternion.set(x, y, z, w);
@@ -676,8 +684,6 @@ function draw(pose) {
     camera.position.add(target).sub(before);
   }
   controls.target.copy(target);
-  sun.position.set(target.x + 2, target.y - 3, target.z + 5);   // the shadow's box goes with the spider
-  sun.target.position.copy(target);
 }
 
 
@@ -973,7 +979,7 @@ let etaFilled = UNFILLED;                                          // the living
 function describedBy(d) {
   described = d;
   if (lastState) $('law').textContent = law(lastState);
-  $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '');
+  $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '') + (d.touch ? ', the touch sense' : '');
   $('cadence-version').textContent = d.cadence || '—';
   const r = d.reward || {};
   // The fields are filled from the server's law only when that law is new to the page: a
@@ -989,6 +995,7 @@ function describedBy(d) {
   stanceSum();
   worstSum();
   $('arena').value = r.arena || 'flat';
+  $('shrubs').value = r.shrubs || 'none';
   if (lastPose) drawArena(r.arena || 'flat', d.terrains, lastPose.offset);
   $('birth-seed').value = d.seed;
   $('birth-layout').value = d.layout || 'pair';
@@ -1087,6 +1094,7 @@ function law(m) {
   if (r.torque_pay) parts.push(`torque ${r.torque_pay}`);
   if (r.yaw_pay) parts.push(`yaw ${r.yaw_pay}`);
   if (r.arena && r.arena !== 'flat') parts.push(r.arena);
+  if (r.shrubs && r.shrubs !== 'none') parts.push(`${r.shrubs} shrubs`);
   const changes = described.law_changes ? described.law_changes.length : 0;
   if (changes) parts.push(`a schedule: changed ${changes}×`);
   return parts.join(' · ');
@@ -1208,6 +1216,8 @@ function update(m) {
   $('falls').textContent = (m.upright_share === null || m.upright_share === undefined ? '—' : Math.round(100 * m.upright_share) + '%') + ` · ${m.falls} fall${m.falls === 1 ? '' : 's'}`;
   // beside the feet planted now, their mean over the last 1000 moments: the last ten blocks' mean stance
   const last10 = m.blocks.filter(b => b.mean_stance !== undefined && b.mean_stance !== null).slice(-10);
+  const touching = (m.pose.touches || []).flatMap((t, i) => t ? [['L1', 'L2', 'L3', 'L4', 'R1', 'R2', 'R3', 'R4', 'front'][i]] : []);
+  $('touching').textContent = m.pose.touches ? touching.join(' ') || 'nothing' : '—';
   $('stance').textContent = m.pose.planted.filter(Boolean).length + ' / ' + m.pose.planted.length
     + (last10.length ? ` · ⌀ ${fmt(last10.reduce((a, b) => a + b.mean_stance, 0) / last10.length, 2)}` : '');
   const paid = m.blocks.filter(b => b.reward_per_moment !== undefined && b.reward_per_moment !== null);
@@ -1360,11 +1370,12 @@ function birth() {
            // sense refuses a birth that names it, and a birth that leaves it out keeps the life's
            ...($('birth-up').checked || (described && described.up) ? { up: $('birth-up').checked } : {}),
            ...($('birth-load').checked || (described && described.load) ? { load: $('birth-load').checked } : {}),
+           touch: true,                              // the founder's: every newborn of the page has it, also after a life without
            genes: words.filter(Boolean).join(' ') };
 }
 function resetQuestion(b) {
   return 'Reset everything?\n\nA newborn brain replaces the live one: seed ' + b.seed + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[b.layout] || '')
-    + (b.compass ? ', a compass' : '') + (b.ground ? ', the ground sense' : '') + (b.up ? ', the up sense' : '') + (b.load ? ', the load sense' : '') + ', ' + (b.genes ? 'genes ' + b.genes : 'founder genes') + '.\n'
+    + (b.compass ? ', a compass' : '') + (b.ground ? ', the ground sense' : '') + (b.up ? ', the up sense' : '') + (b.load ? ', the load sense' : '') + (b.touch ? ', the touch sense' : '') + ', ' + (b.genes ? 'genes ' + b.genes : 'founder genes') + '.\n'
     + 'The world returns to the origin, every counter goes to zero and the saved life in runs/ is deleted.\n\n'
     + 'The brain that has lived until now is gone for good.';
 }
@@ -1418,13 +1429,15 @@ async function applyLaw() {
 // the law's fields stand in two columns, each with its own button: both apply the whole law
 $('apply-law').addEventListener('click', applyLaw);
 $('apply-law-progress').addEventListener('click', applyLaw);
-// The arena select: the ground is the world's law, unlike the colours below it, so a change is a
-// law change on the living brain and makes the life a schedule.
-$('arena').addEventListener('change', async (e) => {
-  const was = (described && described.reward && described.reward.arena) || 'flat';
-  if (await control({ op: 'law', value: { arena: e.target.value } })) refreshDescription();
-  else e.target.value = was;
-});
+// The arena and the shrubs: the ground and what stands on it are the world's law, unlike the colours
+// below them, so a change is a law change on the living brain and makes the life a schedule.
+for (const [name, founder] of [['arena', 'flat'], ['shrubs', 'none']]) {
+  $(name).addEventListener('change', async (e) => {
+    const was = (described && described.reward && described.reward[name]) || founder;
+    if (await control({ op: 'law', value: { [name]: e.target.value } })) refreshDescription();
+    else e.target.value = was;
+  });
+}
 $('apply-entropy').addEventListener('click', async () => {
   if (await control({ op: 'entropy', value: num($('live-entropy')) })) refreshDescription();
 });

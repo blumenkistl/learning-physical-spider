@@ -1,3 +1,4 @@
+import json
 import math
 import sys
 
@@ -5,7 +6,7 @@ import mujoco
 import numpy as np
 import pytest
 
-from spider.body import ARENA_RADIUS, ARENAS, ROCK_BIG_HEIGHT, ROCK_BIG_RADIUS, ROCK_CELL, ROCK_GIANT_CELL, ROCK_GIANT_HEIGHT, _relief, ROCK_CLEAR, ROCK_HEIGHT, ROCK_RADIUS, ROCK_STEP, _rock_hills, _rock_shape, rock, STEEP_FACTOR, HIGH, LOW, MODEL_XML, SUBSTEPS, TERRAIN_HALF, TERRAIN_STEP, Spider, ground_height, model_xml, terrain_step
+from spider.body import ARENA_RADIUS, ARENAS, ROCK_BIG_HEIGHT, ROCK_BIG_RADIUS, ROCK_CELL, ROCK_GIANT_CELL, ROCK_GIANT_HEIGHT, _relief, ROCK_CLEAR, ROCK_HEIGHT, ROCK_RADIUS, ROCK_STEP, SHRUB_CLEAR, _rock_hills, _rock_shape, rock, STEEP_FACTOR, HIGH, LOW, MODEL_XML, SUBSTEPS, TERRAIN_HALF, TERRAIN_STEP, Spider, ground_height, model_xml, terrain_step
 from spider.model import DT, HEIGHT, HIP_RATE, JOINTS, TIMESTEP
 
 HOLD = [1] * JOINTS
@@ -436,3 +437,62 @@ def test_a_level_height_field_presses_the_claws_no_harder_sideways_than_the_plan
                 sideways += force[0] * float(np.hypot(normal[0], normal[1]))
                 upward += force[0] * abs(float(normal[2]))
     assert upward > 0 and sideways < 0.05 * upward
+
+
+def test_a_world_without_shrubs_is_the_arenas_alone():
+    from spider.body import model_xml, shrubs_at
+    assert shrubs_at("flat", "none", (0.0, 0.0), (0.0, 0.0)) == [] and model_xml("flat", []) == MODEL_XML
+    with pytest.raises(ValueError):
+        shrubs_at("flat", "lots", (0.0, 0.0), (0.0, 0.0))
+
+
+@pytest.mark.parametrize("arena", ["flat", "steep", "rocks"])
+def test_shrubs_stay_where_they_are_through_a_recentre_and_a_save(arena):
+    a = Spider(arena, "many")
+    assert len(a._shrubs) > 50 and all(math.hypot(x, y) > SHRUB_CLEAR for _, x, y, *_ in a._shrubs)
+    assert not a.touches().any()
+    a.data.qpos[0:2] = (9.0, 2.0)
+    near = lambda s: {(k, round(x - s.x, 6), round(y - s.y, 6), round(z, 6)) for k, x, y, z, *_ in s._shrubs
+                      if math.hypot(x - s.x, y - s.y) < 2.0}
+    before = near(a)
+    a.recentre()
+    assert len(before) > 2 and near(a) == before and abs(a.x) < 0.1
+    for (kind, x, y, *_), g in zip(a._shrubs, a._shrub_geoms):         # drawn where the physics has them
+        assert np.allclose(a.data.geom_xpos[g][:2], (x, y), atol=1e-6)
+    a._settle()
+    rng = np.random.default_rng(0)
+    b = Spider.restore(json.loads(json.dumps(a.state_dict())))
+    assert b.shrubs == "many" and b.clearing == a.clearing
+    for _ in range(40):
+        commands = rng.integers(0, 3, JOINTS)
+        a.step(commands), b.step(commands)
+    assert (a.data.qpos == b.data.qpos).all() and a.pose() == b.pose()
+
+
+def test_a_bush_stands_in_the_way_and_is_felt():
+    """Pushed at a bush, the body stops at it and feels it; without shrubs it goes on."""
+    way = {}
+    for amount in ("some", "none"):
+        spider = Spider("flat", amount)
+        x, y, size = next((x, y, size) for k, x, y, _, size, _ in Spider("flat", "some")._shrubs if k < 4 and math.hypot(x, y) < 8)
+        spider.data.qpos[0:2] = (x - 1.0, y)
+        felt = False
+        for _ in range(60):
+            spider.data.qvel[0] = 0.8
+            spider.step([1] * JOINTS)
+            felt = felt or bool(spider.touches().any())
+        way[amount] = (spider.x - x, felt)
+    assert way["none"] == (pytest.approx(way["none"][0]), False) and way["some"][1] is True
+    assert way["some"][0] < way["none"][0] - 0.2, way
+
+
+def test_shrubs_laid_under_a_living_body_keep_clear_of_it():
+    spider = settle(Spider())
+    spider.data.qpos[0:2] = (4.0, 3.0)
+    mujoco.mj_forward(spider.model, spider.data)
+    joints, time = spider.joints, spider.data.time
+    spider.set_world("flat", "many")
+    assert np.allclose(spider.joints, joints) and spider.data.time == time and not spider.touches().any()
+    assert min(math.hypot(x - 4.0, y - 3.0) for _, x, y, *_ in spider._shrubs) > SHRUB_CLEAR
+    spider.set_world("flat", "none")
+    assert spider.model.ngeom == Spider().model.ngeom

@@ -56,10 +56,12 @@ window on that one life.
   angular rocks lying on it, blocks and spikes 2 to 8 cm high, boulders up to 18 cm and giants up to 60 cm, and level plateaus up to 40 cm high and 8 m or more across with ramps all round, bare or of rock with rocks on them, the same height field). The arena does not
   change `MODEL_DIGEST`; it is set, shown, saved and counted with the law like any law setting,
   named in every reading, and a recentre moves the ground with the body. The brain senses no
-  height.
+  height. The `shrubs` on it (`none`, the founder, `some` or `many`; fixed solid obstacles) are the world's
+  in the same way: law, saved, named, moved by a recentre, unmeasured.
 - **Senses read the body, not the law.** Joint angles, setpoints, forward speed, yaw rate,
   roll and pitch through the population code, and one floor-contact flag per foot (the options
-  `compass`, `ground`, `up` and `load`, each foot's contact force, read the same way). A new sense
+  `compass`, `ground`, `up` and `load`, each foot's contact force, read the same way; and `touch`, a flag per leg and one
+  for the front against an obstacle, on since 2026-12-16 by the owner's choice; all unmeasured). A new sense
   is a birth option named in every reading.
 - **Every outcome is delivered exactly once.** `Life.reward` is the last executed command's
   outcome not yet delivered. A refusal keeps it in the policy's `owed`; a policy switch moves it
@@ -89,7 +91,7 @@ window on that one life.
 | The life: reward, blocks, custody, save/load, the loop thread | `spider/life.py` |
 | Headless measurement (`--moments`, the law and birth flags, upright share and falls) | `spider/nursery.py` |
 | The web server (the nursery's flags) | `spider/server.py`, `server.py` |
-| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
+| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/shrubs.js` (the shrubs' look, at the places the pose gives), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
 | Tests | `tests/` |
 
 ## Checks before a change lands

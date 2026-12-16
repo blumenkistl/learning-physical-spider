@@ -79,3 +79,33 @@ def test_the_load_sense_reads_how_much_each_foot_carries():
     assert (lifted[~spider.planted()] == 0).all() and lifted.max() > standing.max()
     tail = slice(plain.code.inputs, plain.code.inputs + LEGS * PER)
     assert load.observe(spider).shape == (1, load.inputs) and load.observe(spider)[0, tail].any()
+
+
+def test_the_touch_sense_tells_an_obstacle_from_the_floor():
+    """Under random commands the touch is always quiet on the plane and the waves, whatever slanted
+    normals the height field's edges give, and on the rocks it is up only beside steep ground."""
+    import mujoco
+    from spider.body import TOUCHES, rock
+    plain, touch = Senses(), Senses(touch=True)
+    assert touch.inputs == plain.inputs + TOUCHES == plain.inputs + LEGS + 1
+    assert touch.input_names()[-2:] == ["touch7", "touch_front"] and len(touch.input_names()) == touch.inputs
+    felt = {}
+    for arena in ("flat", "hills", "steep", "rocks"):
+        spider, rng, felt[arena] = Spider(), np.random.default_rng(0), 0
+        if arena == "rocks":                           # laid beside the highest rock near the origin
+            cx, cy, height, _ = (np.asarray(v).reshape(-1) for v in rock(*np.meshgrid(np.arange(0, 10), np.arange(0, 10))))
+            k = int(np.argmax(height))
+            spider.data.qpos[0:2] = (cx[k] - 0.35, cy[k])
+            mujoco.mj_forward(spider.model, spider.data)
+        spider.set_arena(arena)
+        for _ in range(250):
+            spider.step(rng.integers(0, 3, JOINTS))
+            touches = spider.touches()
+            row = touch.observe(spider)
+            assert (row[0, -TOUCHES:] == touches).all() and (row[:, :-TOUCHES] == plain.observe(spider)).all()
+            felt[arena] += int(touches.any())
+            if touches.any():
+                xs, ys = np.meshgrid(*(np.arange(v - 0.8, v + 0.8, 0.01) for v in (spider.x, spider.y)))
+                rise = max(np.abs(d).max() for d in np.gradient(spider.ground(xs, ys), 0.01))
+                assert rise > 0.8                      # there is steep ground within the legs' reach
+    assert felt["flat"] == felt["hills"] == felt["steep"] == 0 and felt["rocks"] > 0, felt

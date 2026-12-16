@@ -37,7 +37,7 @@ async def test_the_page_is_served_when_it_is_there(tmp_path):
 async def test_the_real_page_and_its_libraries_are_served(client):
     page = await client.get("/")
     assert page.status == 200 and '<canvas id="world"' in await page.text()
-    for path in ("/static/app.js", "/static/robot.js", "/static/style.css", "/static/vendor/three/three.module.min.js",
+    for path in ("/static/app.js", "/static/robot.js", "/static/shrubs.js", "/static/style.css", "/static/vendor/three/three.module.min.js",
                  "/static/vendor/three/jsm/controls/OrbitControls.js", "/static/vendor/brain_view.js"):
         assert (await client.get(path)).status == 200, path
 
@@ -65,13 +65,14 @@ def test_the_page_offers_the_law_this_life_has_and_no_other():
     app = (STATIC / "app.js").read_text()
     # the high-water mark and its leak stay law settings for the nursery, but are not on the page;
     # the arena is the world panel's select, a law change of its own, not a field of the settings
-    off_page = ("high_water", "old_ground", "arena")
+    off_page = ("high_water", "old_ground", "arena", "shrubs")
     shown = [k for k in LAW_KEYS if k not in off_page]
     for key in shown:
         assert f'id="law-{key}"' in page
     for key in off_page:
         assert f'id="law-{key}"' not in page
     assert "const LAW_KEYS = [" + ", ".join(f"'{k}'" for k in shown) + "];" in app
+    assert "touch: true," in app and 'id="birth-touch"' not in page   # every newborn's, no box
     assert 'id="arena"' in page and all(f'<option value="{a}">' in page for a in ("flat", "hills", "steep"))
     # the heard history has a field of its own in the next birth, sent as the nursery's word
     assert 'id="birth-history"' in page and "'history_decays=' + history" in app

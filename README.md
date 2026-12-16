@@ -70,7 +70,7 @@ a running server keeps the old code, and loading an old save fills the page's bi
 ## Cadence 0.110.0 and its founder (`spider/brain.py`)
 
 From 2026-12-16 the brain lives by Cadence 0.110.0 and the founder has the settings Cadence's author
-recommends for this body; its docs/life.md raises a spider of the same 544 senses and four slots of 27.
+recommends for this body; its docs/life.md raises a spider of 544 senses (this body's before the touch sense) and four slots of 27.
 
 | gene | founder of 2026-12-13 | since 2026-12-16 |
 | --- | --- | --- |
@@ -162,15 +162,17 @@ the same machine and MuJoCo version (tested).
 ## The senses (`spider/senses.py`)
 
 Through a population code of 8 inputs a reading: the 24 joint angles, the 24 setpoints, forward speed, yaw
-rate, roll and pitch; and one contact flag per foot. Four options, all on unless the birth says otherwise
-(`--no-compass` and so on, or the page's birth boxes), make it 544 inputs:
+rate, roll and pitch; and one contact flag per foot. Five options, all on unless the birth says otherwise
+(`--no-compass` and so on, or the page's birth boxes, which `touch` has none of), make it 553 inputs:
 
 - `compass`: the heading, which a course needs;
 - `ground`: the body's motion over the ground;
 - `up`: the world's up in the torso's own frame, which tells the back from a side;
 - `load`: each foot's contact force as a share of the body's weight.
-
-The senses read the body, not the law and not the terrain's height.
+- `touch`: a spider's touch hairs, nine flags, one per leg and one for the body's front, up while it presses
+  against a shrub or ground steeper than 40 degrees, as a rock's side is. Without shrubs it is quiet on `flat`,
+  `hills` and `steep`. The founder's since 2026-12-16, the owner's choice: whether a brain makes use of it is not
+  measured, and the readings here are of lives without it.
 
 ## The reward (`spider/life.py`)
 
@@ -215,6 +217,11 @@ reach the cap every act pays the same: in both the brain learns little. The page
 
 All but `flat` are MuJoCo height fields sampled every 5 cm, with libccd for their contacts: MuJoCo's own
 convex collision pressed the claws sideways where no ledge was. A recentre moves the ground with the body.
+
+Shrubs (`--shrubs none|some|many`, or the page's select; none unless asked for) stand on any arena: bushes,
+ferns and tufts of grass at fixed places, about 98 or 243 of them on the plane's 23 m square. They are solid and
+in the way, and belong to the law as the arena does. A bush is solid but for its outer leaves; of a fern or a tuft
+only the stock is. None is laid within 70 cm of the body.
 
 ## The brain, live (`spider/life.py`)
 

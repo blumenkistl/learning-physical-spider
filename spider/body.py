@@ -27,6 +27,10 @@ on the plane); the arena is named beside it in every save. A recentre on a terra
 ground with the body (``offset``, the world point under the field's centre), by whole grid steps,
 so the ground under the feet is the same before and after.
 
+Shrubs (``SHRUB_*``), none, some or many, stand on any arena: the world's too, and not the body's.
+Each is one fixed solid geom among drawn leaves, at a fixed point of the terrain, so a recentre
+moves them with the ground. With none the model is the arena's alone, the founder's bit for bit.
+
 Continuation: ``state_dict`` saves MuJoCo's full integration state (``mjSTATE_INTEGRATION``:
 time, positions, velocities, actuator state, the solver's warm start and the controls, which
 are the setpoints) with the model's digest; ``restore`` refuses a state from another model. On
@@ -47,6 +51,9 @@ from .model import (DT, HIP_RANGE, JOINTS, KNEE_RANGE, LIFT_RANGE, LEG_NAMES, LE
 
 SUBSTEPS = round(DT / TIMESTEP)
 ARENA_RADIUS = 10.0
+TOUCH_LEAN = math.radians(40)             # a ground face whose normal leans more than this from the vertical is an
+                                          # obstacle to a touch, not a floor: the steep arena leans at most 20 degrees
+TOUCHES = LEGS + 1                        # a touch per leg and one for the body's front
 RESTORE_SUNK = 0.01                       # m: a restored body deeper in the ground than this lies on a ground laid
                                           # since the save (a body at rest sinks under a millimetre), and is raised
 # The hills: (wavelength m, direction rad, amplitude m, phase rad) of each long wave over the
@@ -359,11 +366,67 @@ def _relief(arena: str) -> float:
     return float(np.abs(_WAVES[arena][:, 2]).sum())
 
 
-def model_xml(arena: str) -> str:
+# The shrubs: at most one in each cell of a lattice, its place, kind and size fixed by the cell. What
+# is solid is the bush's round and, of a fern or a tuft of grass, the stock the fronds and blades
+# grow from; those give way and are only drawn. All chosen, not measured.
+SHRUBS = {"none": 0.0, "some": 0.3, "many": 0.75}   # the share of cells that hold one
+SHRUB_CELL = 1.3                          # m
+SHRUB_LAYER = 3                           # its draws lie apart from the rocks' lattices
+SHRUB_KINDS = ("bush",) * 4 + ("fern",) * 3 + ("tuft",) * 3   # the page draws each of the ten its own way
+SHRUB_SIZE = (0.8, 1.4)                   # the scale of a shrub
+SHRUB_SOLID = {"bush": (0.27, 0.15, 0.22), "fern": (0.03, 0.1, 0.1), "tuft": (0.06, 0.1, 0.1)}
+#                                         # m at scale 1: the solid's radius, its centre's height and its half height
+SHRUB_CLEAR = 0.7                         # m: none stands nearer than this to where the body was when they were laid
+
+
+def shrubs_at(arena: str, amount: str, offset: tuple[float, float], clearing: tuple[float, float]) -> list[tuple]:
+    """The shrubs of the field around ``offset``, each ``(kind, x, y, z, size, turn)`` with its
+    place in the body's frame: a pure function of the arguments. None stands on a rock, nor within
+    ``SHRUB_CLEAR`` of ``clearing``, the terrain's point the body was at when they were laid."""
+    if amount not in SHRUBS:
+        raise ValueError(f"the shrubs are one of {', '.join(SHRUBS)}, not {amount!r}")
+    if not SHRUBS[amount]:
+        return []
+    i, j = (v.reshape(-1) for v in np.meshgrid(*(np.arange(math.floor((o - TERRAIN_HALF) / SHRUB_CELL),
+                                                           math.floor((o + TERRAIN_HALF) / SHRUB_CELL) + 1) for o in offset)))
+    u = np.stack([(_grain(8 * i + k, j + SHRUB_LAYER * GIANT_ROW) + 1.0) / 2.0 for k in range(6)])
+    x, y = (i + 0.15 + 0.7 * u[1]) * SHRUB_CELL, (j + 0.15 + 0.7 * u[2]) * SHRUB_CELL
+    kind = np.minimum((u[3] * len(SHRUB_KINDS)).astype(int), len(SHRUB_KINDS) - 1)
+    size = SHRUB_SIZE[0] + u[4] * (SHRUB_SIZE[1] - SHRUB_SIZE[0])
+    wide = size * np.array([SHRUB_SOLID[name][0] for name in SHRUB_KINDS])[kind]
+    there = (u[0] < SHRUBS[amount]) & (np.maximum(abs(x - offset[0]), abs(y - offset[1])) < TERRAIN_HALF - 0.5)
+    there &= np.hypot(x - clearing[0], y - clearing[1]) >= SHRUB_CLEAR + wide
+    if arena in ROCKY:
+        for layer, cell in ((SMALL, ROCK_CELL), (GIANT, ROCK_GIANT_CELL)):
+            ci, cj = np.floor(x / cell).astype(np.int64), np.floor(y / cell).astype(np.int64)
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    stone = _cached_shape(ci + di, cj + dj, layer)
+                    there &= (stone["height"] == 0) | (np.hypot(x - stone["cx"], y - stone["cy"]) >= stone["radius"] + 0.1)
+    z = ground_height(arena, x, y)
+    return [(int(kind[n]), float(x[n] - offset[0]), float(y[n] - offset[1]), float(z[n]), float(size[n]), float(2 * math.pi * u[5][n]))
+            for n in np.flatnonzero(there)]
+
+
+def _shrubs_xml(shrubs: list[tuple]) -> str:
+    """The shrubs' solids, geoms of the world like the floor: a body of their own would change the
+    size of MuJoCo's state, and a saved life could not be laid among them."""
+    geoms = []
+    for kind, x, y, z, size, _ in shrubs:
+        radius, centre, half = (size * v for v in SHRUB_SOLID[SHRUB_KINDS[kind]])
+        geoms.append(f'    <geom type="ellipsoid" pos="{x:.9g} {y:.9g} {z + centre:.9g}" size="{radius:.6g} {radius:.6g} {half:.6g}"/>'
+                     if SHRUB_KINDS[kind] == "bush" else
+                     f'    <geom type="capsule" pos="{x:.9g} {y:.9g} {z + centre:.9g}" size="{radius:.6g} {half:.6g}"/>')
+    return "\n".join(geoms) + "\n"
+
+
+def model_xml(arena: str, shrubs: list[tuple] = ()) -> str:
     """The body's MJCF on the arena's ground: the plane, or a height field in its place (the same
     name, ``floor``, the same friction). The body is ``MODEL_XML``'s either way."""
     if arena not in ARENAS:
         raise ValueError(f"the arena is one of {', '.join(ARENAS)}, not {arena!r}")
+    if shrubs:
+        return model_xml(arena).replace("  </worldbody>", _shrubs_xml(shrubs) + "  </worldbody>", 1)
     if arena == "flat":
         return MODEL_XML
     relief = _relief(arena)
@@ -398,30 +461,20 @@ def _wrap(angle: float) -> float:
 class Spider:
     """The body: a MuJoCo model and its data, and the moment's bookkeeping a life needs."""
 
-    def __init__(self, arena: str = "flat") -> None:
-        self._build(arena, (0.0, 0.0))
+    def __init__(self, arena: str = "flat", shrubs: str = "none") -> None:
+        self._build(arena, (0.0, 0.0), shrubs, (0.0, 0.0))
         if arena != "flat":
             self._settle()                        # the newborn stands on the ground under it, not in it
         self.planted_before = self.planted()
 
-    def _build(self, arena: str, offset: tuple[float, float]) -> None:
+    def _build(self, arena: str, offset: tuple[float, float], shrubs: str, clearing: tuple[float, float]) -> None:
         self.arena = arena
         self.offset = offset                      # the terrain's point under the field's centre (and the origin)
-        self.model = mujoco.MjModel.from_xml_string(model_xml(arena))
-        self.data = mujoco.MjData(self.model)
+        self.shrubs = shrubs                      # none, some or many
+        self.clearing = clearing                  # the terrain's point the body was at when they were laid
+        self._lay_world()
         self.moments = 0
         self.recentres = 0
-        self._lay_terrain()
-        geom = mujoco.mjtObj.mjOBJ_GEOM
-        self._floor = mujoco.mj_name2id(self.model, geom, "floor")
-        self._feet = np.array([mujoco.mj_name2id(self.model, geom, f"{n}_foot") for n in LEG_NAMES])
-        claws = [mujoco.mj_name2id(self.model, geom, f"{n}_claw") for n in LEG_NAMES]
-        self._leg_of = {int(g): i for i, g in enumerate(self._feet)}          # a foot's geoms: its sphere
-        self._leg_of.update({g: i for i, g in enumerate(claws) if g >= 0})   # and its claw, if the body has one
-        self._claws = np.array(claws) if all(g >= 0 for g in claws) else None
-        self._head = mujoco.mj_name2id(self.model, geom, "head")
-        self._belly = {mujoco.mj_name2id(self.model, geom, n) for n in ("body", "waist", "abdomen")}
-        self._abdomen = mujoco.mj_name2id(self.model, geom, "abdomen")
         self.data.ctrl[JOINTS:] = 1.0             # the soles' adhesion, if the body has it: fixed, never commanded
         lo, hi = self.model.actuator_forcerange[:JOINTS, 0].copy(), self.model.actuator_forcerange[:JOINTS, 1].copy()
         self._force_low, self._force_high = -lo, hi   # each muscle's most, either way (the lift raises with less)
@@ -432,6 +485,39 @@ class Spider:
         mujoco.mj_forward(self.model, self.data)
 
     # --- the ground -----------------------------------------------------------------------------
+
+    def _lay_world(self) -> None:
+        """A new model of the arena's ground and the shrubs around ``offset``, and fresh data for it."""
+        self._shrubs = shrubs_at(self.arena, self.shrubs, self.offset, self.clearing)
+        self._shrubs_drawn = [[kind, *(round(v, 3) for v in rest)] for kind, *rest in self._shrubs]
+        self.model = mujoco.MjModel.from_xml_string(model_xml(self.arena, self._shrubs))
+        self.data = mujoco.MjData(self.model)
+        self._lay_terrain()
+        geom = mujoco.mjtObj.mjOBJ_GEOM
+        self._floor = mujoco.mj_name2id(self.model, geom, "floor")
+        self._feet = np.array([mujoco.mj_name2id(self.model, geom, f"{n}_foot") for n in LEG_NAMES])
+        claws = [mujoco.mj_name2id(self.model, geom, f"{n}_claw") for n in LEG_NAMES]
+        self._leg_of = {int(g): i for i, g in enumerate(self._feet)}          # a foot's geoms: its sphere
+        self._leg_of.update({g: i for i, g in enumerate(claws) if g >= 0})   # and its claw, if the body has one
+        self._claws = np.array(claws) if all(g >= 0 for g in claws) else None
+        self._head = mujoco.mj_name2id(self.model, geom, "head")
+        # the touch of every geom: a leg's shaft, tarsus, sole and claw are the leg's, the head and the prosoma the front
+        self._touch_of = {mujoco.mj_name2id(self.model, geom, f"{n}_{part}"): i for i, n in enumerate(LEG_NAMES)
+                          for part in ("femur", "tibia", "tarsus", "foot", "claw")}
+        self._touch_of.update({self._head: LEGS, mujoco.mj_name2id(self.model, geom, "body"): LEGS})
+        self._touch_of.pop(-1, None)                                         # a part this body has not
+        self._belly = {mujoco.mj_name2id(self.model, geom, n) for n in ("body", "waist", "abdomen")}
+        self._abdomen = mujoco.mj_name2id(self.model, geom, "abdomen")
+        # the world's geoms come first: the floor, then the shrubs
+        self._shrub_geoms = range(self._floor + 1, self._floor + 1 + len(self._shrubs))
+
+    def _relay_world(self) -> None:
+        """Lay the world again under the living body, its full state kept."""
+        state = np.empty(mujoco.mj_stateSize(self.model, STATE))
+        mujoco.mj_getState(self.model, self.data, state, STATE)
+        self._lay_world()
+        mujoco.mj_setState(self.model, self.data, state, STATE)
+        mujoco.mj_forward(self.model, self.data)
 
     def _lay_terrain(self) -> None:
         """Fill the height field from the waves around ``offset`` (nothing on the plane)."""
@@ -473,15 +559,18 @@ class Spider:
         """Lay another ground under the living body: the same body and the same state (time,
         pose, velocities, setpoints), on the new ground's model, raised just out of it if it would
         stand inside it. The world's, a law change; nothing is reset."""
-        if arena == self.arena:
+        self.set_world(arena, self.shrubs)
+
+    def set_world(self, arena: str, shrubs: str) -> None:
+        """``set_arena`` with the shrubs' amount beside it. Shrubs are laid clear of where the body
+        is now, so none grows into it."""
+        if (arena, shrubs) == (self.arena, self.shrubs):
             return
-        model = mujoco.MjModel.from_xml_string(model_xml(arena))
-        state = np.empty(mujoco.mj_stateSize(self.model, STATE))
-        mujoco.mj_getState(self.model, self.data, state, STATE)
-        self.model, self.data, self.arena = model, mujoco.MjData(model), arena
-        self._lay_terrain()
-        mujoco.mj_setState(self.model, self.data, state, STATE)
-        mujoco.mj_forward(self.model, self.data)
+        if arena not in ARENAS or shrubs not in SHRUBS:
+            raise ValueError(f"no such world: {arena!r} with {shrubs!r} shrubs")
+        self.arena, self.shrubs = arena, shrubs
+        self.clearing = (self.offset[0] + self.x, self.offset[1] + self.y)
+        self._relay_world()
         self._settle()
         self.planted_before = self.planted()
 
@@ -576,6 +665,40 @@ class Spider:
                     out[leg] += force[0]
         return out / self._weight
 
+    def touches(self) -> np.ndarray:
+        """``(9,)``: which legs, L1..L4 then R1..R4, and last whether the body's front (the head or the
+        prosoma) press against an obstacle now: a contact whose normal leans more than
+        ``TOUCH_LEAN`` from the vertical, where the ground itself is as steep, as a rock's side is, or
+        any contact with a shrub (on a
+        height field MuJoCo also gives sideways normals at the samples' edges of a gentle slope, which
+        are no obstacle). A spider's touch hairs, read at the moment's end. The floor underneath is no touch (``planted`` reads it), nor is the spider's own leg;
+        nothing here chooses with them."""
+        out = np.zeros(TOUCHES, dtype=bool)
+        level = math.cos(TOUCH_LEAN)
+        for c in self.data.contact[: self.data.ncon]:
+            pair = (int(c.geom1), int(c.geom2))
+            if min(pair) in self._shrub_geoms:
+                part = self._touch_of.get(max(pair))
+                if part is not None:
+                    out[part] = True
+            elif self._floor in pair and abs(c.frame[2]) < level:
+                part = self._touch_of.get(pair[1] if pair[0] == self._floor else pair[0])
+                if part is not None and not out[part]:
+                    out[part] = self._steep(float(c.pos[0]), float(c.pos[1]))
+        return out
+
+    def _steep(self, x: float, y: float) -> bool:
+        """Whether the ground at a point of the body's frame of place, read from the height field's
+        samples around it, leans more than ``TOUCH_LEAN`` anywhere in the nearest two cells each way."""
+        if self.arena == "flat":
+            return False
+        step, n = terrain_step(self.arena), _samples(self.arena)
+        col, row = (min(max(round((v + TERRAIN_HALF) / step), 1), n - 2) for v in (x, y))
+        field = self.model.hfield_data.reshape(n, n)
+        patch = field[row - 1:row + 2, col - 1:col + 2] * self.model.hfield_size[0, 2]
+        rise = max(np.abs(np.diff(patch, axis=0)).max(), np.abs(np.diff(patch, axis=1)).max())
+        return bool(rise > math.tan(TOUCH_LEAN) * step)
+
     def foot_heights(self) -> np.ndarray:
         """Each foot's height above the ground under it now, metres (0 when it rests on it)."""
         feet = self.data.geom_xpos[self._feet]
@@ -666,15 +789,20 @@ class Spider:
     def recentre(self) -> None:
         """Move the body back over the origin, keeping its height, pose, velocity and heading. On a
         terrain the ground moves with it, by whole grid steps, so the body stands on the same
-        ground as before (within half a step of the origin)."""
+        ground as before (within half a step of the origin). The shrubs move with it, on the plane too."""
         if self.arena == "flat":
+            if self.shrubs != "none":
+                self.offset = (self.offset[0] + self.x, self.offset[1] + self.y)
             self.data.qpos[0:2] = 0.0
         else:
             step = terrain_step(self.arena)
             shift = np.round(self.data.qpos[0:2] / step) * step
             self.data.qpos[0:2] -= shift
             self.offset = (self.offset[0] + float(shift[0]), self.offset[1] + float(shift[1]))
-            self._lay_terrain()
+            if self.shrubs == "none":
+                self._lay_terrain()
+        if self.shrubs != "none":
+            self._relay_world()
         mujoco.mj_forward(self.model, self.data)
         self.recentres += 1
 
@@ -689,6 +817,7 @@ class Spider:
             "moments": self.moments, "recentres": self.recentres,
             "planted_before": [bool(p) for p in self.planted_before],
             "arena": self.arena, "offset": list(self.offset),
+            "shrubs": self.shrubs, "clearing": list(self.clearing),
         }
 
     @classmethod
@@ -697,7 +826,8 @@ class Spider:
             raise ValueError(f"the save is of body {saved.get('model')}, this is body {MODEL_DIGEST}: "
                              "a life continues only in the body it was made in")
         spider = cls.__new__(cls)                # no settling: the saved state is the world as it was
-        spider._build(str(saved.get("arena", "flat")), tuple(float(v) for v in saved.get("offset", (0.0, 0.0))))
+        spider._build(str(saved.get("arena", "flat")), tuple(float(v) for v in saved.get("offset", (0.0, 0.0))),
+                      str(saved.get("shrubs", "none")), tuple(float(v) for v in saved.get("clearing", (0.0, 0.0))))
         mujoco.mj_setState(spider.model, spider.data, np.asarray(saved["state"], dtype=float), STATE)
         mujoco.mj_forward(spider.model, spider.data)
         spider.moments = int(saved["moments"])
@@ -727,8 +857,10 @@ class Spider:
             "x": self.x, "y": self.y, "z": self.z, "heading": self.heading,
             "quat": d.qpos[3:7].round(5).tolist(), "legs": legs,
             "planted": [bool(p) for p in self.planted()],
+            "touches": [bool(t) for t in self.touches()],
             "head": self.head_down(),
             "belly": self.belly_down(),
             "joints": self.joints.reshape(-1).round(4).tolist(),
             "arena": self.arena, "offset": [round(v, 4) for v in self.offset],   # the ground under the drawing
+            "shrubs": self._shrubs_drawn,        # each shrub's kind, place, size and turn, as the physics has them
         }

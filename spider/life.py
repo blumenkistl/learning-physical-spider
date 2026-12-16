@@ -37,7 +37,7 @@ import numpy as np
 
 import mujoco
 
-from .body import ARENAS, TERRAINS, Spider
+from .body import ARENAS, SHRUBS, TERRAINS, Spider
 from . import body as _body
 from .model import (ABDOMEN, ABDOMEN_POS, BODY, CLAW_RADIUS, DT, FOOT_RADIUS, HEAD_RADIUS, HEAD_X, HEIGHT, HIP_X, HIP_Y, JOINTS, FEMUR_RADIUS, TIBIA_RADIUS, TARSUS_RADIUS, LEGS, LEG_NAMES,
                     MODEL_DIGEST, PER_SIDE, SIDE, WAIST, WAIST_RADIUS)
@@ -164,6 +164,9 @@ ARENA = "flat"          # the ground: flat (the founder, MuJoCo's plane z = 0), 
                         # long waves, about ±6 cm) or steep (the same 2.5 times as high, about ±15 cm); the
                         # world's, not a hint: set, shown, saved and counted with the law; --arena / ARENA set it
                         # (README, "The arenas"). Unmeasured on this body
+SHRUBS_LAID = "none"    # shrubs on the ground: none (the founder), some or many, solid things in the way (body.py's
+                        # SHRUBS). The world's, as the arena is: set, shown, saved and counted with the law;
+                        # --shrubs / SHRUBS set it. Unmeasured
 BLOCK = 100             # moments per statistics block
 BLOCKS_KEPT = 60
 PROGRESS_SPAN = 30_000  # moments a row of the long record averages (a reading, never paid); chosen (the owner's
@@ -290,7 +293,7 @@ def _replace(path: Path, write) -> None:
 
 LAW_KEYS = ("stance_pay", "yaw_pay", "window", "high_water", "old_ground", "pay_per_metre", "backward_pay", "course",
             "strict", "upright_pay", "stance_upright", "torque_pay", "stance_floor", "stand_pay", "carry", "carry_back", "idle_leg_pay", "idle_moments", "idle_height",
-            "low_pay", "rear_pay", "head_pay", "touchdown_pay", "sway_pay", "sway_moments", "arena")
+            "low_pay", "rear_pay", "head_pay", "touchdown_pay", "sway_pay", "sway_moments", "arena", "shrubs")
 
 
 def checked_course(course: Any) -> float | None:
@@ -322,10 +325,12 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
                 idle_moments: Any = IDLE_MOMENTS, idle_height: Any = IDLE_HEIGHT,
                 low_pay: Any = LOW_PAY, rear_pay: Any = REAR_PAY, head_pay: Any = HEAD_PAY,
                 touchdown_pay: Any = TOUCHDOWN_PAY, sway_pay: Any = SWAY_PAY, sway_moments: Any = SWAY_MOMENTS,
-                arena: Any = ARENA) -> dict[str, Any]:
-    """The law's twenty-six settings, typed and checked; a ValueError names what is wrong."""
+                arena: Any = ARENA, shrubs: Any = SHRUBS_LAID) -> dict[str, Any]:
+    """The law's twenty-seven settings, typed and checked; a ValueError names what is wrong."""
     if arena not in ARENAS:
         raise ValueError(f"the arena is one of {', '.join(ARENAS)}, not {arena!r}")
+    if shrubs not in SHRUBS:
+        raise ValueError(f"the shrubs are one of {', '.join(SHRUBS)}, not {shrubs!r}")
     high_water = bool(high_water)
     if not 0.0 <= float(old_ground) <= 1.0:
         raise ValueError(f"old ground is a share of the pay, 0 to 1, not {old_ground}")
@@ -376,7 +381,8 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
             "carry_back": bool(carry_back), "idle_leg_pay": float(idle_leg_pay), "idle_moments": int(float(idle_moments)),
             "idle_height": float(idle_height), "low_pay": float(low_pay), "rear_pay": float(rear_pay),
             "head_pay": float(head_pay), "touchdown_pay": float(touchdown_pay),
-            "sway_pay": float(sway_pay), "sway_moments": int(float(sway_moments)), "arena": str(arena)}
+            "sway_pay": float(sway_pay), "sway_moments": int(float(sway_moments)), "arena": str(arena),
+            "shrubs": str(shrubs)}
 
 
 def law_text(law: dict[str, Any]) -> str:
@@ -422,6 +428,8 @@ def law_text(law: dict[str, Any]) -> str:
         parts.append(f"yaw {law['yaw_pay']:g}")
     if law.get("arena", ARENA) != "flat":
         parts.append(law["arena"])
+    if law.get("shrubs", "none") != "none":
+        parts.append(f"{law['shrubs']} shrubs")
     return " · ".join(parts)
 
 
@@ -535,6 +543,7 @@ class Life:
         sway_pay: float = SWAY_PAY,
         sway_moments: int = SWAY_MOMENTS,
         arena: str = ARENA,
+        shrubs: str = SHRUBS_LAID,
     ) -> None:
         self.name = name                        # the file stem under runs/
         self._take_law(checked_law(stance_pay=stance_pay, yaw_pay=yaw_pay, window=window, high_water=high_water,
@@ -545,7 +554,7 @@ class Life:
                                    carry_back=carry_back, idle_leg_pay=idle_leg_pay, idle_moments=idle_moments,
                                    idle_height=idle_height, low_pay=low_pay, rear_pay=rear_pay,
                                    head_pay=head_pay, touchdown_pay=touchdown_pay,
-                                   sway_pay=sway_pay, sway_moments=sway_moments, arena=arena))
+                                   sway_pay=sway_pay, sway_moments=sway_moments, arena=arena, shrubs=shrubs))
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
         self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation, kept or eta, moment and value
@@ -556,7 +565,7 @@ class Life:
         self.runs = Path(runs)
         self.pace = float(pace)                 # moments per second; 0 = as fast as possible
         self.rate = 0.0                         # moments a second the loop actually makes, smoothed
-        self.body = Spider(self.arena)          # the one body, the model's, on the arena's ground; its physics is MuJoCo's
+        self.body = Spider(self.arena, self.shrubs)          # the one body, the model's, on the arena's ground; its physics is MuJoCo's
         if layout not in LAYOUTS:
             raise ValueError(f"layout must be one of {LAYOUTS}, not {layout!r}")
         self.layout = str(layout)               # how the brain's answer is read, a slot per joint or per leg; the
@@ -622,8 +631,9 @@ class Life:
         swayed = list(getattr(self, "_sway", []))[-self.sway_moments:]
         self._sway: deque[float] = deque(swayed, maxlen=self.sway_moments)   # the last sway moments' paid motion
         self.arena = law["arena"]               # the ground: flat, hills, steep or rocks; laid under the living body
+        self.shrubs = law["shrubs"]             # none, some or many on it
         if hasattr(self, "body"):
-            self.body.set_arena(self.arena)
+            self.body.set_world(self.arena, self.shrubs)
         self.window = law["window"]
         kept = list(getattr(self, "_progress", []))[-self.window:]
         self._progress: deque[float] = deque(kept, maxlen=self.window)   # the last window moments' progress
@@ -631,7 +641,7 @@ class Life:
         self._nose: deque[float] = deque(nose, maxlen=self.window)   # the same moments' progress along the nose (the strict course)
 
     def law(self) -> dict[str, Any]:
-        """The reward law this life is paid under, the twenty-six settings the flags set (the
+        """The reward law this life is paid under, the twenty-seven settings the flags set (the
         arena among them: the world's ground, which the life is lived on and measured on)."""
         return {"stance_pay": self.stance_pay, "yaw_pay": self.yaw_pay, "window": self.window,
                 "high_water": self.high_water, "old_ground": self.old_ground,
@@ -642,7 +652,7 @@ class Life:
                 "idle_leg_pay": self.idle_leg_pay, "idle_moments": self.idle_moments,
                 "idle_height": self.idle_height, "low_pay": self.low_pay, "rear_pay": self.rear_pay,
                 "head_pay": self.head_pay, "touchdown_pay": self.touchdown_pay,
-                "sway_pay": self.sway_pay, "sway_moments": self.sway_moments, "arena": self.arena}
+                "sway_pay": self.sway_pay, "sway_moments": self.sway_moments, "arena": self.arena, "shrubs": self.shrubs}
 
     def _paid_distance(self) -> float:
         """The distance the progress term is measured on: along the course under the course law,
@@ -1400,7 +1410,8 @@ class Life:
                     saved_senses = Senses(per=int(state["senses"]["per"]), compass=bool(state["senses"]["compass"]),
                                           ground=bool(state["senses"]["ground"]),
                                           up=bool(state["senses"].get("up", False)),   # saved before the up sense: without it
-                                          load=bool(state["senses"].get("load", False)))   # and before the load sense
+                                          load=bool(state["senses"].get("load", False)),   # and before the load sense
+                                          touch=bool(state["senses"].get("touch", False)))   # and before the touch sense
                     if saved_senses.options() != self.senses.options():
                         self.notes.append(f"saved with {saved_senses.inputs} inputs" + saved_senses.words()
                                           + f", asked for {self.senses.inputs}: the saved life keeps its own")
@@ -1474,7 +1485,7 @@ class Life:
                 # the brain's pending command is known, its outcome is not: it reads as an
                 # observed zero at the next moment, which is a break in custody, reported
                 self.reward = None
-                self.body = Spider(self.arena)
+                self.body = Spider(self.arena, self.shrubs)
                 self.aloft = [0] * LEGS
                 custody = "broken: no sidecar, the pending outcome is lost"
                 self.notes.append(custody)
@@ -1496,9 +1507,9 @@ class Life:
         they are set here and nowhere else. The law is the life's and stays as it is; under
         the course law the distance along the course and the mark start at zero."""
         birth = dict(birth or {})
-        unknown = sorted(set(birth) - {"seed", "genes", "layout", "compass", "ground", "up", "load"})
+        unknown = sorted(set(birth) - {"seed", "genes", "layout", "compass", "ground", "up", "load", "touch"})
         if unknown:
-            raise ValueError(f"a birth names seed, genes, layout, compass, ground, up and load, not {', '.join(unknown)}")
+            raise ValueError(f"a birth names seed, genes, layout, compass, ground, up, load and touch, not {', '.join(unknown)}")
         seed = int(birth.get("seed", self.seed))
         genes = birth.get("genes", self.genes)
         if isinstance(genes, str):
@@ -1512,8 +1523,9 @@ class Life:
         ground = bool(birth.get("ground", self.senses.ground))
         up = bool(birth.get("up", self.senses.up))
         load = bool(birth.get("load", self.senses.load))
-        senses = self.senses if (compass, ground, up, load) == (self.senses.compass, self.senses.ground, self.senses.up, self.senses.load) \
-            else Senses(per=self.senses.per, compass=compass, ground=ground, up=up, load=load)
+        touch = bool(birth.get("touch", self.senses.touch))
+        senses = self.senses if (compass, ground, up, load, touch) == (self.senses.compass, self.senses.ground, self.senses.up, self.senses.load, self.senses.touch) \
+            else Senses(per=self.senses.per, compass=compass, ground=ground, up=up, load=load, touch=touch)
         newborn = make_policy("brain", seed, None, genes, self.backend, inputs=senses.inputs, layout=layout)   # composed before the old life ends
         with self.lock:
             was = self.moments
@@ -1523,7 +1535,7 @@ class Life:
             self.seed, self.genes, self.senses, self.layout = seed, genes, senses, layout
             self.policy = newborn
             self._brain = None
-            self.body = Spider(self.arena)
+            self.body = Spider(self.arena, self.shrubs)
             self.reward = None
             self.moments = 0
             self.distance_forward = 0.0
@@ -1554,7 +1566,7 @@ class Life:
             self.notes = [f"reset after {was} moments: a newborn brain of {born}"]
             self.latest = self.snapshot(None)
         return {"reset": True, "moments_before": was, "seed": self.seed, "genes": genes or {}, "layout": self.layout,
-                "compass": compass, "ground": ground, "up": up, "load": load}
+                "compass": compass, "ground": ground, "up": up, "load": load, "touch": touch}
 
     def _maybe_autosave(self) -> None:
         if self.autosave_minutes <= 0 or not isinstance(self.policy, SpiderBrain):
@@ -1579,6 +1591,7 @@ class Life:
             "ground": self.senses.ground,
             "up": self.senses.up,
             "load": self.senses.load,
+            "touch": self.senses.touch,
             "input_names": self.senses.input_names(),
             "joints": JOINTS,
             "legs": LEGS,

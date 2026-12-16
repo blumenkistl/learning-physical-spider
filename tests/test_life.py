@@ -610,6 +610,25 @@ def test_the_load_sense_is_a_birth_option_saved_with_the_life(tmp_path):
     assert "the load sense" in life.notes[0] and life.policy.brain.inputs == 8 * 60 + 8
 
 
+def test_the_touch_sense_is_a_birth_option_saved_with_the_life(tmp_path):
+    life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", senses=Senses(load=True, touch=True), arena="rocks")
+    assert life.describe()["touch"] is True and life.describe()["inputs"] == 8 * 60 + 8 + 9
+    for _ in range(3):
+        life.tick()
+    life.save()
+    assert Life("random", seed=0, pace=0.0, runs=tmp_path).senses.touch is True      # the founder's
+    again = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", senses=Senses(load=True))
+    assert again.load()["custody"] == "kept"
+    assert again.senses.touch is True and any("the touch sense" in note for note in again.notes)
+    for _ in range(3):
+        a, b = life.tick(), again.tick()
+        assert a["pose"] == b["pose"] and a["commands"] == b["commands"]
+    born = life.control("reset", {"touch": False})
+    assert born["touch"] is False and life.policy.brain.inputs == 8 * 60 + 8 and "touch sense" not in life.notes[0]
+    life.control("reset", {"touch": True})
+    assert "the touch sense" in life.notes[0] and life.policy.brain.inputs == 8 * 60 + 8 + 9
+
+
 def test_a_life_saved_before_the_up_sense_continues_without_it(tmp_path):
     import json
     life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", senses=Senses(compass=True, ground=True))
@@ -640,7 +659,7 @@ def test_the_ground_sense_is_a_birth_option_saved_with_the_life(tmp_path):
     assert life.senses.ground is False and life.senses.compass is True and life.policy.brain.inputs == 8 * 54 + 8
     assert "a compass" in life.notes[0] and "ground" not in life.notes[0]
     life.control("reset", {"ground": True, "compass": False})
-    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False}
+    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False, "touch": False}
     assert "the ground sense" in life.notes[0] and life.policy.brain.inputs == 8 * 54 + 8
 
 
@@ -1625,3 +1644,21 @@ def test_the_description_names_the_cadence_version(tmp_path):
     from importlib.metadata import version
     life = Life("random", seed=0, pace=0, runs=tmp_path)
     assert life.describe()["cadence"] == version("cadence-net")
+
+
+def test_the_shrubs_are_the_laws_and_saved_with_the_life(tmp_path):
+    life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
+    assert life.law()["shrubs"] == "none" and "shrubs" not in law_text(life.law()) and life.latest["pose"]["shrubs"] == []
+    with pytest.raises(ValueError):
+        life.set_law({"shrubs": "lots"})
+    life.set_law({"shrubs": "some"})
+    assert law_text(life.law()).endswith("some shrubs") and len(life.latest["pose"]["shrubs"]) > 20 and len(life.law_changes) == 1
+    for _ in range(3):
+        life.tick()
+    life.save()
+    again = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
+    assert again.load()["custody"] == "kept" and again.law()["shrubs"] == "some"
+    for _ in range(3):
+        assert life.tick()["pose"] == again.tick()["pose"]
+    life.control("reset", {"seed": 1})
+    assert life.law()["shrubs"] == "some" and life.body.shrubs == "some"   # the world stays the law's

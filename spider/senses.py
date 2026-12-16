@@ -10,7 +10,9 @@ readings that tell the side from the back, which roll and pitch cannot (roll is 
 +-pi/2 and clamped, so a body on its back reads as one on its side, flickering between the two
 sides as the roll crosses +-pi). ``load`` is one too: each foot's load, the normal force of its
 contacts with the floor as a share of the body's weight, through the same code, what a spider's
-slit sensilla read as strain in its legs (eight readings more; the raw contact flags stay).
+slit sensilla read as strain in its legs (eight readings more; the raw contact flags stay). ``touch`` is a spider's touch hairs: a raw flag per leg and one for the body's
+front, up while it presses against something that stands in the way (``Spider.touches``), nine
+inputs after the feet's flags. Where nothing stands, it is quiet.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import math
 import numpy as np
 from cadence import PopulationCode
 
-from .body import Spider
+from .body import TOUCHES, Spider
 from .model import HIP_RANGE, KNEE_RANGE, LEGS, LIFT_RANGE
 
 SPEED_RANGE = (-0.3, 0.3)       # m/s
@@ -43,15 +45,17 @@ UP_RANGES = [(-1.0, 1.0)] * 3
 LOAD_RANGE = (0.0, 0.5)         # a share of the body's weight: a foot of four carries a quarter, of two a half
 LOAD_NAMES = [f"load{i}" for i in range(LEGS)]
 LOAD_RANGES = [LOAD_RANGE] * LEGS
+TOUCH_NAMES = [f"touch{i}" for i in range(LEGS)] + ["touch_front"]
 
 
 class Senses:
     def __init__(self, per: int = PER, compass: bool = False, ground: bool = False, up: bool = False,
-                 load: bool = False):
+                 load: bool = False, touch: bool = False):
         self.compass = bool(compass)
         self.ground = bool(ground)
         self.up = bool(up)
         self.load = bool(load)
+        self.touch = bool(touch)
         self.names = (list(READING_NAMES) + (COMPASS_NAMES if self.compass else [])
                       + (GROUND_NAMES if self.ground else []) + (UP_NAMES if self.up else [])
                       + (LOAD_NAMES if self.load else []))
@@ -60,7 +64,7 @@ class Senses:
                        + (LOAD_RANGES if self.load else []))
         self.code = PopulationCode(self.ranges, per=per)
         self.per = per
-        self.inputs = self.code.inputs + LEGS
+        self.inputs = self.code.inputs + LEGS + (TOUCHES if self.touch else 0)
 
     def readings(self, spider: Spider) -> np.ndarray:
         joints, targets = spider.joints, spider.targets
@@ -79,26 +83,30 @@ class Senses:
     def observe(self, spider: Spider) -> np.ndarray:
         coded = self.code(self.readings(spider))
         flags = spider.planted().astype(np.float64)[None, :]
-        return np.concatenate([coded, flags], axis=1)
+        touch = [spider.touches().astype(np.float64)[None, :]] if self.touch else []
+        return np.concatenate([coded, flags, *touch], axis=1)
 
     def input_names(self) -> list[str]:
         names = [f"{name}@{v:+.2f}" for name, (lo, hi) in zip(self.names, self.ranges)
                  for v in np.linspace(lo, hi, self.per)]
-        return names + [f"planted{i}" for i in range(LEGS)]
+        return names + [f"planted{i}" for i in range(LEGS)] + (TOUCH_NAMES if self.touch else [])
 
     def options(self) -> dict:
-        return {"per": self.per, "compass": self.compass, "ground": self.ground, "up": self.up, "load": self.load}
+        return {"per": self.per, "compass": self.compass, "ground": self.ground, "up": self.up, "load": self.load,
+                "touch": self.touch}
 
     def words(self) -> str:
-        """The options in a note's words: ", a compass, the ground sense, the up sense, the load sense"."""
+        """The options in a note's words: ", a compass, the ground sense, the up sense, the load sense, the touch sense"."""
         return ((", a compass" if self.compass else "") + (", the ground sense" if self.ground else "")
-                + (", the up sense" if self.up else "") + (", the load sense" if self.load else ""))
+                + (", the up sense" if self.up else "") + (", the load sense" if self.load else "")
+                + (", the touch sense" if self.touch else ""))
 
 
 # A newborn's senses unless a birth says otherwise: the compass, the ground sense and the up sense
 # are on (the owner's choice, 2026-11-15, unmeasured against them off), and the load sense (the
-# owner's choice, 2026-11-16, unmeasured); ``Senses()`` is the plain set.
-DEFAULT = Senses(compass=True, ground=True, up=True, load=True)
+# owner's choice, 2026-11-16, unmeasured), and the touch
+# sense (the owner's choice, 2026-12-16, unmeasured); ``Senses()`` is the plain set.
+DEFAULT = Senses(compass=True, ground=True, up=True, load=True, touch=True)
 INPUTS = DEFAULT.inputs
 
 

@@ -219,7 +219,8 @@ FOUNDER: dict[str, Any] = {
     "learned_code": None,           # a code region of that many units between the senses and the first
                                     # module, learned by local rules while the brain lives; costs 2-3x a moment
     "learned_code_fields": None,    # with learned_code: the widths of the observation's channels, each
-                                    # read by its own units (384,32,8: the angles and setpoints, speed, yaw, roll and pitch, the flags)
+                                    # read by its own units (384,32,8: the angles and setpoints, speed, yaw, roll and pitch, the flags;
+                                    # the founder's senses: 384,32,56,64,8,9)
 }
 
 
