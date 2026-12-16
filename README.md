@@ -119,6 +119,8 @@ new one. `FOUNDER_2026_12_13` with `history_decays=0,0.8,0.97,0.99` as genes giv
 
 Body `999824f0c662c374`. The numbers are chosen, not measured; the proportions are by eye after a photograph
 of a red-knee tarantula. `MODEL_DIGEST` names the body, and a save continues only in the body it was made in.
+The page can draw the same body as a robot (`look` in the body panel): only the drawing changes, not the
+model, its digest or the life.
 
 - **Torso:** a free body of 22 g, 65 % in the prosoma and 35 % in the abdomen, with a head and a waist that
   touch the floor but carry no mass. With the legs 30 g.
@@ -227,6 +229,7 @@ reset starts the newborn's genes again.
 | `need` | 0.2 | the reward a moment below which the brain wants more; at threshold 0 it is awake anyway |
 | `entropy` | 0 | pulls toward an even policy |
 | `consolidation` | — | only for a brain born with `recall=true`, which the founder is not |
+| `kept` | — | with `recall=true`: the depth, in tellings, from which the memory keeps a moment for good (Cadence's `recall_kept`, 8); unmeasured here |
 
 Other genes are birth options (`--gene name=value`, or the page's birth field), among them the recall memory,
 the heard history (`history_decays`), `hold`, `apical` and the observation codes.

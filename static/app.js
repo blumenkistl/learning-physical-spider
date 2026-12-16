@@ -2,11 +2,12 @@
 // drawn comes from the server's latest moment: the torso's place and quaternion (it tilts, and
 // it can fall) and the world points of every leg's hip, knee, ankle and foot, as MuJoCo computed them.
 // The page does no kinematics and no physics; the body's shapes are the model's (/api/describe),
-// the eyes and chelicerae are the learning spider's dress.
+// the eyes and chelicerae are the learning spider's dress. A second dress, the robot, is in robot.js.
 
 import * as THREE from 'three';
 import { OrbitControls } from '/static/vendor/three/jsm/controls/OrbitControls.js';
 import { BrainView } from '/static/vendor/brain_view.js';
+import { Robot, ROBOT_OWN } from '/static/robot.js';
 
 // --- scene ---------------------------------------------------------------------------------
 const canvas = document.getElementById('world');
@@ -389,7 +390,7 @@ function setGroundColour(hex) { groundHex = hex; if (surfaceName === 'plain') gr
 // femur, tibia, tarsus); its tarsus stays thinner than the foot, so the foot meets the floor.
 const FEMUR_R = 0.021, TIBIA_R = 0.018, COXA_R = 0.024, TARSUS_R = 0.013;
 const ROOT_Y = 0.03;                                  // where a leg leaves the body: well inside the ellipsoid
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _h = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3(), _k = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _h = new THREE.Vector3(), _r = new THREE.Vector3(), _d = new THREE.Vector3(), _k = new THREE.Vector3(), _c3 = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 function placeCylinder(mesh, a, b, radius) {
   _d.subVectors(b, a);
   const length = _d.length();
@@ -399,6 +400,17 @@ function placeCylinder(mesh, a, b, radius) {
 }
 const spider = new THREE.Group();
 scene.add(spider);
+// Two dresses on the one body, one of them shown: the tarantula, and the robot (robot.js).
+const tarantula = new THREE.Group();
+const robot = new Robot(renderer);
+spider.add(tarantula, robot.group);
+let look = 'tarantula';
+function setLook(name) {
+  look = name === 'robot' ? 'robot' : 'tarantula';
+  tarantula.visible = look === 'tarantula';
+  robot.group.visible = look === 'robot';
+  if (lastPose) draw(lastPose);                      // a paused life sends no new pose: dress the last one
+}
 // Colours after a red-knee tarantula's photograph: black legs with orange knees and pale rings,
 // an orange-tan prosoma with a dark star at its centre, a dark brown abdomen with brown hair.
 // Underneath, as on a tarantula's ventral side: a black sternum under the prosoma and a black
@@ -412,6 +424,7 @@ const ABDOMEN_BROWN = 0x24170f, STERNUM = 0x0b0807, BELLY = 0x0a0706, BOOK_LUNG 
 // hair, the rings and the black bristles follow the colour they grow on, by the same channel ratios.
 const SKIN_OWN = { prosoma: TAN, abdomen: ABDOMEN_BROWN, legs: BLACK, knees: ORANGE };
 const SKIN = { ...SKIN_OWN };
+const ROBOT_SKIN = { ...ROBOT_OWN };       // the robot keeps colours of its own in the same four fields
 function shade(base, from, to) {           // base moved as from moved to, channel by channel
   let out = 0;
   for (const shift of [16, 8, 0]) {
@@ -456,6 +469,7 @@ function paintSkin() {
   kneeSkin.color.setHex(SKIN.knees);
   ankleSkin.color.setHex(shade(RING, ORANGE, SKIN.knees));
   for (const entry of painted.concat(legPainted)) repaint(entry);
+  robot.paint(ROBOT_SKIN);
 }
 // The prosoma: tan, with a dark star of eight rays at the top centre and the black sternum below.
 const prosomaColour = (x, y, z) => (z < -0.3 ? STERNUM : z + 0.14 * Math.cos(8 * Math.atan2(y, x)) > 0.72 ? STAR : SKIN.prosoma);
@@ -499,13 +513,13 @@ function hairs(count, onSphere, lengthMin, lengthMax, colour) {
 const prosoma = new THREE.Mesh(paint(new THREE.SphereGeometry(1, 48, 32), prosomaColour), proSkin);   // the model's torso ellipsoid
 prosoma.castShadow = true;
 prosoma.add(hairs(500, true, 0.08, 0.18, (x, y, z) => (z < -0.3 ? 0x1a1410 : prosomaColour(x, y, z) === STAR ? STAR : shade(0xf0b070, TAN, SKIN.prosoma))));
-spider.add(prosoma);
+tarantula.add(prosoma);
 const abdomen = new THREE.Mesh(paint(new THREE.SphereGeometry(1, 64, 48), abdomenColour), abdomenSkin);
 abdomen.castShadow = true;
 abdomen.add(hairs(1200, true, 0.08, 0.22, (x, y, z) => (z < -0.25 ? 0x1a1410 : shade(0x7a5034, ABDOMEN_BROWN, SKIN.abdomen))));   // brown hair above, black below
-spider.add(abdomen);
+tarantula.add(abdomen);
 const waist = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), legSkin);   // the pedicel
-spider.add(waist);
+tarantula.add(waist);
 const eyeSkin = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.08, metalness: 0.3 });   // black and glossy
 // Eight eyes on the prosoma's front, after a tarantula's face: two large ones in the middle, a row
 // of four small ones below them, and one small eye on each side, higher and further out.
@@ -519,7 +533,7 @@ const EYES = [
 const EYE_SINK = 0.4;                                  // share of an eye's radius set into the body
 const eyes = EYES.map(([, , r]) => {
   const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), eyeSkin);
-  spider.add(eye);
+  tarantula.add(eye);
   return eye;
 });
 function seatEyes([a, b, c]) {
@@ -537,7 +551,7 @@ function seatEyes([a, b, c]) {
 // the floor stops at that sphere, so a fang inside it never reaches into the ground.
 const fangSkin = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.3, metalness: 0.45 });
 const chelicerae = new THREE.Group();
-spider.add(chelicerae);
+tarantula.add(chelicerae);
 for (const sgn of [-1, 1]) {
   const root = new THREE.Vector3(-0.015, sgn * 0.022, -0.010), joint = new THREE.Vector3(0.020, sgn * 0.024, -0.028);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), legSkin);
@@ -567,13 +581,14 @@ const padSkin = new THREE.MeshStandardMaterial({ color: BLACK, roughness: 0.95, 
 const padShape = new THREE.SphereGeometry(1, 12, 10);   // scaled to the model's foot sphere
 const legs = [];                                     // built from /api/describe: the world says how many legs
 function buildBody(shape, count) {
+  robot.build(shape, count);
   prosoma.scale.set(...shape.body);
   seatEyes(shape.body);
   chelicerae.position.set(shape.head_x, 0, 0);
   abdomen.scale.set(...shape.abdomen);               // the model's abdomen and waist: they lie on the floor, never in it
   abdomen.position.set(...shape.abdomen_pos);
   placeCylinder(waist, new THREE.Vector3(...shape.waist[0]), new THREE.Vector3(...shape.waist[1]), shape.waist_radius);
-  for (const leg of legs) { spider.remove(leg.coxa, leg.hipJoint, leg.femur, leg.tibia, leg.knee, leg.tarsus, leg.ankle, leg.pad, leg.claw); scene.remove(leg.foot); }
+  for (const leg of legs) { tarantula.remove(leg.coxa, leg.hipJoint, leg.femur, leg.tibia, leg.knee, leg.tarsus, leg.ankle, leg.pad, leg.claw); scene.remove(leg.foot); }
   legs.length = 0;
   legPainted.length = 0;                             // the old legs' paint goes with them
   paintingLegs = true;
@@ -600,9 +615,9 @@ function buildBody(shape, count) {
     const claw = new THREE.Mesh(unit, padSkin);     // the model's claw, when the body has one: drawn where the pose puts its tip
     claw.castShadow = true;
     claw.visible = false;
-    spider.add(claw);
+    tarantula.add(claw);
     const foot = new THREE.Mesh(new THREE.CircleGeometry(0.02, 16), new THREE.MeshBasicMaterial({ color: 0x5ad1ff, transparent: true, opacity: 0.8 }));
-    for (const m of [coxa, hipJoint, femur, tibia, knee, tarsus, ankle, pad]) { m.visible = false; spider.add(m); }   // until the first pose places them
+    for (const m of [coxa, hipJoint, femur, tibia, knee, tarsus, ankle, pad]) { m.visible = false; tarantula.add(m); }   // until the first pose places them
     foot.visible = false;
     scene.add(foot);                                 // planted discs lie in the world, on the ground
     legs.push({ coxa, hipJoint, femur, tibia, knee, tarsus, ankle, pad, claw, foot, clawRadius: shape.claw_radius || 0.002 });
@@ -630,6 +645,13 @@ function draw(pose) {
     // Where the coxa leaves the body. Its own vector: placeCylinder works in _d, so passing _d as
     // the start point would place every coxa by its direction instead (stubs mid-body).
     _r.set(_h.x * 0.85, Math.sign(_h.y) * ROOT_Y, _h.z - 0.004);
+    leg.foot.visible = pose.planted[i];              // a foot on the floor: a disc on the floor under it
+    leg.foot.position.set(fx, fy, groundHeight(fx, fy) + 0.003);
+    if (look === 'robot') {
+      const tip = cx === undefined ? null : spider.worldToLocal(_c3.set(cx, cy, cz));
+      robot.place(i, _r, _h, _a, _k, _b, tip, pose.planted[i]);
+      continue;
+    }
     placeCylinder(leg.coxa, _r, _h, COXA_R);
     leg.hipJoint.position.copy(_h);
     placeCylinder(leg.femur, _h, _a, FEMUR_R);
@@ -641,8 +663,6 @@ function draw(pose) {
     leg.coxa.visible = leg.hipJoint.visible = leg.femur.visible = leg.tibia.visible = leg.knee.visible = leg.tarsus.visible = leg.ankle.visible = leg.pad.visible = true;
     leg.claw.visible = cx !== undefined;            // the pawl's claw, from the foot's centre to its tip
     if (leg.claw.visible) placeCylinder(leg.claw, _b, spider.worldToLocal(_r.set(cx, cy, cz)), leg.clawRadius);
-    leg.foot.visible = pose.planted[i];              // a foot on the floor: a disc on the floor under it
-    leg.foot.position.set(fx, fy, groundHeight(fx, fy) + 0.003);
   }
   const next = new THREE.Vector3(pose.x, pose.y, groundHeight(pose.x, pose.y) + 0.08);
   if (!viewFollows && !firstFrame) next.copy(target);   // a fixed view: the camera stays where it is, the spider may walk out of it
@@ -753,10 +773,9 @@ function saturationBar(value) {
   $('saturation').textContent = none ? '—' : fmt(value, 2);
 }
 // The recall memory's slots as one bar, oldest on the left: empty dark, a held moment from blue
-// (one telling) to gold (MEMORY_KEPT tellings or more, where cadence keeps a depth whole).
-const MEMORY_KEPT = 8;
+// (one telling) to gold (the living brain's `kept` or more tellings, where cadence keeps a depth whole).
 const MEMORY_LOW = [0x3a, 0x6f, 0xb8], MEMORY_HIGH = [0xff, 0xc8, 0x3d];
-function memoryBar(canvas, slots, capacity) {
+function memoryBar(canvas, slots, capacity, kept = 8) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height, n = Math.max(capacity || 0, slots.length);   // the room not yet written stays dark
   ctx.fillStyle = '#0a0d12';
@@ -765,7 +784,7 @@ function memoryBar(canvas, slots, capacity) {
   for (let i = 0; i < slots.length; i++) {
     const d = slots[i];
     if (!(d > 0)) continue;
-    const t = Math.max(0, Math.min(1, (d - 1) / (MEMORY_KEPT - 1)));
+    const t = d >= kept ? 1 : Math.max(0, 0.75 * (d - 1) / (kept - 1));   // the full gold only for a slot kept for good
     const c = MEMORY_LOW.map((lo, k) => Math.round(lo + t * (MEMORY_HIGH[k] - lo)));
     ctx.fillStyle = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
     const x0 = Math.floor(i * w / n), x1 = Math.floor((i + 1) * w / n);
@@ -780,9 +799,10 @@ function memoryLine(r) {
   if (!el.hidden && now - (steadyAt.get('memory') || -Infinity) < STEADY_EVERY_MS) return;
   steadyAt.set('memory', now);
   el.hidden = bar.hidden = false;
-  memoryBar(bar, r.slots || [], r.capacity);
+  memoryBar(bar, r.slots || [], r.capacity, r.kept_from);
   const parts = [`memory: ${r.held} of ${r.capacity} moments held`];
   if (r.depth !== undefined) parts.push(`depth ${fmt(r.depth, 1)}, deepest ${fmt(r.deepest, 1)}`);
+  if (r.kept !== undefined) parts.push(`${r.kept} kept for good (from ${r.kept_from})`);
   if (r.match !== undefined) parts.push(`match ${fmt(r.match, 2)}`);
   if (r.written !== undefined) parts.push(`${r.written.toLocaleString('en')} written`);
   if (r.journal !== undefined) parts.push(`${r.journal} ${r.journal === 1 ? 'act' : 'acts'} in the journal (paid ${r.journal_paid}×)`);
@@ -948,6 +968,7 @@ let needFilled = UNFILLED;                                         // the living
 let temperatureFilled = UNFILLED;                                  // the living brain's temperature the field was last filled from
 let heatFilled = UNFILLED;                                         // the living brain's arousal heat the field was last filled from
 let consolidationFilled = UNFILLED;                                // the living brain's recall consolidation the field was last filled from
+let keptFilled = UNFILLED;                                         // the depth the living brain's recall memory keeps a slot from, as last filled
 let etaFilled = UNFILLED;                                          // the living brain's actor learning rate the field was last filled from
 function describedBy(d) {
   described = d;
@@ -988,7 +1009,7 @@ function describedBy(d) {
   $('birth-genes').value = geneWords(genes);
   const retunes = d.gene_changes ? d.gene_changes.length : 0;
   $('genesline').textContent = 'live brain: ' + (geneWords(d.genes) || 'founder genes') + ' · seed ' + d.seed
-    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat}, consolidation now ${d.consolidation}, eta now ${d.eta} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
+    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat}, consolidation now ${d.consolidation}, kept now ${d.kept}, eta now ${d.eta} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
   // the live entropy field is filled only when the brain's value is new to the page, as the law's
   if (d.entropy !== entropyFilled) {
     $('live-entropy').value = d.entropy === null || d.entropy === undefined ? '' : d.entropy;
@@ -1014,6 +1035,11 @@ function describedBy(d) {
     $('live-consolidation').value = d.consolidation === null || d.consolidation === undefined ? '' : d.consolidation;
     $('live-consolidation').disabled = $('apply-consolidation').disabled = d.consolidation === null || d.consolidation === undefined;
     consolidationFilled = d.consolidation;
+  }
+  if (d.kept !== keptFilled) {
+    $('live-kept').value = d.kept === null || d.kept === undefined ? '' : d.kept;
+    $('live-kept').disabled = $('apply-kept').disabled = d.kept === null || d.kept === undefined;
+    keptFilled = d.kept;
   }
   if (d.eta !== etaFilled) {
     $('live-eta').value = d.eta === null || d.eta === undefined ? '' : d.eta;
@@ -1414,6 +1440,9 @@ $('apply-heat').addEventListener('click', async () => {
 $('apply-consolidation').addEventListener('click', async () => {
   if (await control({ op: 'consolidation', value: num($('live-consolidation')) })) refreshDescription();
 });
+$('apply-kept').addEventListener('click', async () => {
+  if (await control({ op: 'kept', value: num($('live-kept')) })) refreshDescription();
+});
 $('apply-eta').addEventListener('click', async () => {
   if (await control({ op: 'eta', value: num($('live-eta')) })) refreshDescription();
 });
@@ -1454,26 +1483,46 @@ $('view-default').addEventListener('click', () => {
   for (const name of Object.keys(VIEW)) { paintView(name, VIEW[name].own); rememberView(name, VIEW[name].own); }
 });
 
-// --- the body panel: the spider's colours, how it is drawn, not the body (kept in this browser only)
+// --- the body panel: the spider's look and colours, how it is drawn, not the body (kept in this browser only)
 const hexText = n => '#' + n.toString(16).padStart(6, '0');
-function paintBody(name, value) {
-  SKIN[name] = parseInt(String(value).slice(1), 16);
-  $('skin-' + name).value = hexText(SKIN[name]);
+// Each look keeps colours of its own: what it was made with, what it shows now, and the names it remembers them under.
+const LOOKS = {
+  tarantula: { own: SKIN_OWN, skin: SKIN, key: 'body-', words: { prosoma: 'prosoma', abdomen: 'abdomen', legs: 'legs', knees: 'knees' } },
+  robot: { own: ROBOT_OWN, skin: ROBOT_SKIN, key: 'robot-', words: { prosoma: 'armour', abdomen: 'hull', legs: 'frame', knees: 'glow' } },
+};
+for (const { own, skin, key } of Object.values(LOOKS)) {
+  for (const name of Object.keys(own)) {
+    try { const kept = localStorage.getItem(key + name); if (kept) skin[name] = parseInt(kept.slice(1), 16); } catch (e) { /* no storage */ }
+  }
+}
+function showLook(name) {
+  setLook(name);
+  $('look').value = look;
+  for (const part of Object.keys(SKIN_OWN)) {
+    $('skin-' + part).value = hexText(LOOKS[look].skin[part]);
+    $('skin-' + part + '-name').textContent = LOOKS[look].words[part];
+  }
 }
 for (const name of Object.keys(SKIN_OWN)) {
-  paintBody(name, hexText(SKIN_OWN[name]));
-  try { const kept = localStorage.getItem('body-' + name); if (kept) paintBody(name, kept); } catch (e) { /* no storage */ }
   $('skin-' + name).addEventListener('input', (e) => {
-    paintBody(name, e.target.value);
+    const { own, skin, key } = LOOKS[look];
+    skin[name] = parseInt(e.target.value.slice(1), 16);
     paintSkin();
-    try { if (SKIN[name] === SKIN_OWN[name]) localStorage.removeItem('body-' + name); else localStorage.setItem('body-' + name, e.target.value); } catch (err) { /* no storage */ }
+    try { if (skin[name] === own[name]) localStorage.removeItem(key + name); else localStorage.setItem(key + name, e.target.value); } catch (err) { /* no storage */ }
   });
 }
 paintSkin();
-$('skin-default').addEventListener('click', () => {
-  for (const name of Object.keys(SKIN_OWN)) {
-    paintBody(name, hexText(SKIN_OWN[name]));
-    try { localStorage.removeItem('body-' + name); } catch (e) { /* no storage */ }
-  }
+let keptLook = null;
+try { keptLook = localStorage.getItem('look'); } catch (e) { /* no storage */ }
+showLook(keptLook || 'tarantula');
+$('look').addEventListener('change', (e) => {
+  showLook(e.target.value);
+  try { if (look === 'tarantula') localStorage.removeItem('look'); else localStorage.setItem('look', look); } catch (err) { /* no storage */ }
+});
+$('skin-default').addEventListener('click', () => {        // the shown look's colours only
+  const { own, skin, key } = LOOKS[look];
+  Object.assign(skin, own);
+  try { for (const name of Object.keys(own)) localStorage.removeItem(key + name); } catch (e) { /* no storage */ }
   paintSkin();
+  showLook(look);
 });

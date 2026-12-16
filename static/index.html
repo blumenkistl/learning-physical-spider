@@ -117,6 +117,8 @@
           <button id="apply-heat" title="retune the living brain's arousal heat to the value above; the same value is no change and is not counted">Apply heat</button>
           <label title="the rate at which the living brain's recall memory teaches its cortex the paid acts it needed the memory's read for (cadence recall_consolidation), retuned from its next outcome on; parameters, memories, the journal of paid acts and the pending act are kept. An act is taught when it pays again on an observation alike at a cosine of .95 (the very same one, bit for bit, until Cadence 0.109.0). On this body under 0.108.0 only 0 against above 0 has acted: above 0 the memory releases the slots a read was not needed for and keeps its journal, whatever the rate, and copies of one life at 0.1 and 0.9 ran bit for bit alike over 100,000 moments (a reading of one life, 2026-12-12). 0 is off; the founder is 0.1; at most 1. Empty without a recall memory with recall_importance. Unmeasured on this body"><span>consolidation</span><input id="live-consolidation" type="number" step="0.01" min="0" max="1"></label>
           <button id="apply-consolidation" title="retune the living brain's recall consolidation to the value above; the same value is no change and is not counted">Apply consolidation</button>
+          <label title="how deep a moment in the living brain's recall memory must be to be kept for good (cadence recall_kept), in tellings: written once is 1, each time the same situation comes again (a cosine of .95) adds one, and a paid one is written deeper. Below it a slot fades, by half in about 700 moments; at or past it, it stays whole and leaves only when every slot outside the newest half is kept too. Retuned on the living brain; its slots, parameters and the pending act are kept. Lower keeps more, and too low fills the memory with moments that do not matter; 1 keeps every one. The founder is 8, cadence's own; at most 64. Empty without a recall memory with recall_strength. Unmeasured on this body"><span>kept</span><input id="live-kept" type="number" step="0.5" min="1" max="64"></label>
+          <button id="apply-kept" title="retune the depth from which the living brain's recall memory keeps a moment; the same value is no change and is not counted">Apply kept</button>
           <label title="the living brain's actor learning rate (cadence actor_eta), the step of every reward lesson, retuned from its next outcome on; parameters, traces, memories and the pending act are kept. The bias rate (actor_eta_bias) moves by the same factor, so it keeps its share (the founder's tenth). Lower learns slower; since Cadence 0.110.0 a newborn's step is bounded by its own energy, and a life saved before keeps the step it had. On newborns of this body under Cadence 0.108.0, lateral 0 and entropy 0, eta 0.003 delayed the association's latch (moving over 1,000 moments, nearly still by 20,000) and stood up slower than 0.03 (README of v0.8.0). The founder is 0.1 (0.03 until 2026-12-16); above 0, at most 1. Unmeasured on a living body"><span>eta</span><input id="live-eta" type="number" step="0.001" min="0.0001" max="1"></label>
           <button id="apply-eta" title="retune the living brain's actor learning rate to the value above, its bias rate with it; the same value is no change and is not counted">Apply eta</button>
           <p class="group" title="neither paid nor charged: how the progress the law pays and charges is measured">how progress is read</p>
@@ -160,8 +162,8 @@
       <span class="tools"><button id="view-fit" title="return to the resting view">fit</button><button id="view-spin" class="on" title="slow spin until the first drag">spin</button></span>
     </div>
     <p class="small" id="brainline">—</p>
-    <p class="small" id="memoryline" hidden title="the brain's recall memory (cadence docs/memory.md), a reading, never paid: the moments its slots hold of how many it can hold (a full bank gives one up for each it writes); with recall_strength their depth in tellings, the mean and the deepest (a moment told again, paid or fetched often is deeper and kept longer); with recall_sense the last read's match, 0 nothing alike to 1 the same; with recall_importance the moments written so far; with recall_consolidation the acts in the journal: paid acts the brain gave only with its memory's read, which consolidation teaches to the cortex">—</p>
-    <canvas id="memorybar" width="416" height="12" hidden title="the recall memory's slots, oldest on the left: dark is empty, and a held moment is drawn from blue (told once) to gold (told 8 times or more, kept for good: cadence's recall_kept). Without recall_strength every held slot is one telling"></canvas>
+    <p class="small" id="memoryline" hidden title="the brain's recall memory (cadence docs/memory.md), a reading, never paid: the moments its slots hold of how many it can hold (a full bank gives one up for each it writes); with recall_strength their depth in tellings, the mean and the deepest, and how many are kept for good (a moment told again, paid or fetched often is deeper and kept longer); with recall_sense the last read's match, 0 nothing alike to 1 the same; with recall_importance the moments written so far; with recall_consolidation the acts in the journal: paid acts the brain gave only with its memory's read, which consolidation teaches to the cortex">—</p>
+    <canvas id="memorybar" width="416" height="12" hidden title="the recall memory's slots, oldest on the left: dark is empty, and a held moment is drawn from blue (told once) to gold (as deep as `kept` under settings or deeper, kept for good). Without recall_strength every held slot is one telling"></canvas>
     <canvas id="brain" width="416" height="104"></canvas>
     <div class="host" id="view-host"></div>
     <p class="small">blue: activity · gold: synapses changed this moment · drag to orbit, wheel to zoom</p>
@@ -205,20 +207,27 @@
       <span class="v" id="light-value">1.0×</span>
     </div>
   </aside>
-  <aside id="bodypanel" title="the spider's colours: only how the body is drawn, not the body (the model, its masses and contacts are the same in every colour), and the brain senses no colour; kept in this browser only">
+  <aside id="bodypanel" title="the spider's look and colours: only how the body is drawn, not the body (the model, its masses and contacts are the same in every look), and the brain senses no colour; kept in this browser only">
     <div class="top"><span>The body</span></div>
     <div class="buttons">
-      <label for="skin-prosoma" class="k">prosoma</label>
-      <input type="color" id="skin-prosoma" title="the front body that carries the legs; its dark star, the sternum and the eyes keep their colours">
-      <label for="skin-abdomen" class="k">abdomen</label>
-      <input type="color" id="skin-abdomen" title="the abdomen's back; the belly and the book lungs underneath keep their colours">
+      <label for="look" class="k">look</label>
+      <select id="look" title="how the one body is drawn: as a tarantula, or as a robot with armour, servos and lamps (an ankle's ring is lit while its foot is on the floor). The model, its digest, the brain and the life are the same; each look keeps its own colours; kept in this browser only">
+        <option value="tarantula">tarantula</option>
+        <option value="robot">robot</option>
+      </select>
     </div>
     <div class="buttons">
-      <label for="skin-legs" class="k">legs</label>
-      <input type="color" id="skin-legs" title="the legs, the waist, the feet and the chelicerae's bases, with their bristles">
-      <label for="skin-knees" class="k">knees</label>
-      <input type="color" id="skin-knees" title="the knees and the legs' bands; the rings before the ankles follow in a paler shade">
-      <button id="skin-default" title="back to the photograph's colours">default</button>
+      <label for="skin-prosoma" class="k" id="skin-prosoma-name">prosoma</label>
+      <input type="color" id="skin-prosoma" title="the front body that carries the legs; the tarantula's dark star, sternum and eyes keep their colours. On the robot: the light armour plates">
+      <label for="skin-abdomen" class="k" id="skin-abdomen-name">abdomen</label>
+      <input type="color" id="skin-abdomen" title="the abdomen's back; the tarantula's belly and book lungs keep their colours. On the robot: the darker hull plates">
+    </div>
+    <div class="buttons">
+      <label for="skin-legs" class="k" id="skin-legs-name">legs</label>
+      <input type="color" id="skin-legs" title="the legs, the waist, the feet and the chelicerae's bases, with their bristles. On the robot: the legs' metal frames">
+      <label for="skin-knees" class="k" id="skin-knees-name">knees</label>
+      <input type="color" id="skin-knees" title="the knees and the legs' bands; the rings before the ankles follow in a paler shade. On the robot: the glow of its lamps, visor and core">
+      <button id="skin-default" title="back to the shown look's own colours">default</button>
     </div>
   </aside>
   <aside id="cadencepanel" title="the Cadence library the running brain is composed with and lives by (the installed cadence-net, read by the server); it is written into every save, and a load of a life saved under another version is noted">

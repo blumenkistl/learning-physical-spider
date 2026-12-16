@@ -550,7 +550,7 @@ class Life:
                                    sway_pay=sway_pay, sway_moments=sway_moments, arena=arena))
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
-        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation or eta, moment and value
+        self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation, kept or eta, moment and value
         self.seed = int(seed)
         self.genes = genes
         self.backend = backend
@@ -903,6 +903,44 @@ class Life:
             self.latest = self.snapshot(None)
         return {"consolidation": rate, "changed": True, "was": was}
 
+    # --- the depth from which the recall memory keeps a moment for good, live ----------------------
+
+    KEPT_LEAST, KEPT_MOST = 1.0, 64.0    # 1 keeps every moment it writes; cadence's own is 8
+
+    def kept(self) -> float | None:
+        """The depth, in tellings, at or past which a slot of the living brain's recall memory stops
+        fading (Cadence's ``recall_kept``), as it is now: born with the gene or retuned since; None
+        without a brain whose recall memory has ``recall_strength``, which gives a slot its depth."""
+        brain = self._live_brain()
+        recall = None if brain is None else getattr(brain.brain, "recall", None)
+        return None if recall is None or not recall.strength else float(recall.kept)
+
+    def set_kept(self, value: Any) -> dict[str, Any]:
+        """Retune the living brain's ``recall_kept`` (Cadence's ``brain.retune``: parameters, traces,
+        the memory's slots with their depths and the pending act are kept). Lowered, the slots
+        already that deep stop fading at once; raised, those below it fade again. A gene changed in
+        its life, as the entropy is: noted, counted, shown and saved with the life, and the brain's
+        file carries the value itself."""
+        words = f"kept is a depth in tellings from {self.KEPT_LEAST:g} to {self.KEPT_MOST:g}"
+        try:
+            kept = float(value)
+        except (TypeError, ValueError):
+            raise ValueError(words) from None
+        if not math.isfinite(kept) or not self.KEPT_LEAST <= kept <= self.KEPT_MOST:
+            raise ValueError(words)
+        with self.lock:
+            was = self.kept()
+            if was is None:
+                raise ValueError("no brain in this life with a recall memory's strength to retune")
+            if kept == was:
+                return {"kept": kept, "changed": False}
+            self._live_brain().brain.retune(recall_kept=kept)
+            self.gene_changes.append({"moment": self.moments, "kept": kept})
+            self.notes.append(f"kept changed at moment {self.moments}: {was:g} to {kept:g} "
+                              f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
+            self.latest = self.snapshot(None)
+        return {"kept": kept, "changed": True, "was": was}
+
     # --- one moment -----------------------------------------------------------------------
 
     def tick(self) -> dict[str, Any]:
@@ -1186,6 +1224,8 @@ class Life:
                 return {"ok": True, **self.set_heat(value)}
             elif op == "consolidation":
                 return {"ok": True, **self.set_consolidation(value)}
+            elif op == "kept":
+                return {"ok": True, **self.set_kept(value)}
             elif op == "eta":
                 return {"ok": True, **self.set_eta(value)}
             elif op == "policy":
@@ -1567,6 +1607,7 @@ class Life:
             "need": self.need(),                 # the living brain's arousal need now: the gene, or its live retune
             "temperature": self.temperature(),   # the living brain's base temperature now: the gene, or its live retune
             "heat": self.heat(),                 # the living brain's arousal heat now: the gene, or its live retune
+            "kept": self.kept(),                     # the depth from which the recall memory keeps a slot, or None without one
             "consolidation": self.consolidation(),   # the recall memory's consolidation now, or None without one
             "eta": self.eta(),                   # the living brain's actor learning rate now: the gene, or its live retune
             "eta_bias": self.eta_bias(),         # its bias rate now, moved with it

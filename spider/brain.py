@@ -189,6 +189,8 @@ FOUNDER: dict[str, Any] = {
                                     # to the cortex's own synapses (needs recall_importance); 0 is off
     "recall_match": 0.5,            # a cache's read: only slots alike the moment at this cosine or more
                                     # (0 to 1; needs recall_strength); 0 is off
+    "recall_kept": 8.0,             # the depth in tellings at or past which a slot stops fading (needs recall_strength;
+                                    # 8 is cadence's own); retuned live too, the page's "kept"
     "recall_sense": 8,              # neurons that hold the read's match as a sense (needs recall_strength); 0 is off
     "history_decays": None,         # none since 2026-12-16. A list of decays composes the heard history: the senses
                                     # again per block as a fading trace of
@@ -321,6 +323,7 @@ def compose(
         **({"recall_importance": True} if g["recall"] and g["recall_importance"] else {}),
         **({"recall_consolidation": float(g["recall_consolidation"])} if g["recall"] and g["recall_consolidation"] else {}),
         **({"recall_match": float(g["recall_match"])} if g["recall"] and g["recall_match"] else {}),
+        **({"recall_kept": float(g["recall_kept"])} if g["recall"] and g["recall_strength"] else {}),
         **({"recall_sense": int(g["recall_sense"])} if g["recall"] and g["recall_sense"] else {}),
         episodic=bool(g["episodic"]),
         consolidation=float(g["consolidation"]),
@@ -378,7 +381,8 @@ def activity(brain: Brain) -> dict[str, list[float]] | None:
 
 def memory(brain: Brain) -> dict[str, Any] | None:
     """What the recall memory holds now, for the page (cadence docs/memory.md): the slots held of
-    its capacity, and every slot's depth oldest first (``slots``, 0 empty); with ``recall_strength`` the held slots' mean and deepest depth in tellings; the
+    its capacity, and every slot's depth oldest first (``slots``, 0 empty); with ``recall_strength`` the held slots' mean and deepest depth in tellings, the depth from which
+    one is kept for good (``kept_from``) and how many are (``kept``); the
     last read's match (0 to 1) with ``recall_sense``; with ``recall_importance`` the moments written so far; with
     ``recall_consolidation`` the journal of paid acts the brain needed its memory for, and how often
     they paid. None for a brain without a recall memory. A reading, never paid."""
@@ -393,6 +397,8 @@ def memory(brain: Brain) -> dict[str, Any] | None:
         deep = np.asarray(depth, dtype=float).reshape(-1)[held]
         out["depth"] = round(float(deep.mean()), 2)
         out["deepest"] = round(float(deep.max()), 2)
+        out["kept_from"] = float(recall.kept)
+        out["kept"] = int((deep >= recall.kept).sum())
     # every slot oldest first, for the page's bar: its depth in tellings (1 without recall_strength),
     # 0 for a slot that holds nothing
     # (the bank holds the slots written so far, up to its capacity; a held slot faded below a tenth

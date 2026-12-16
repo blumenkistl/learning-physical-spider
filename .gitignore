@@ -4,3 +4,4 @@ __pycache__/
 runs/
 .pytest_cache/
 saves/
+MUJOCO_LOG.TXT

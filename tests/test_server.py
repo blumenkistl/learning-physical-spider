@@ -37,7 +37,7 @@ async def test_the_page_is_served_when_it_is_there(tmp_path):
 async def test_the_real_page_and_its_libraries_are_served(client):
     page = await client.get("/")
     assert page.status == 200 and '<canvas id="world"' in await page.text()
-    for path in ("/static/app.js", "/static/style.css", "/static/vendor/three/three.module.min.js",
+    for path in ("/static/app.js", "/static/robot.js", "/static/style.css", "/static/vendor/three/three.module.min.js",
                  "/static/vendor/three/jsm/controls/OrbitControls.js", "/static/vendor/brain_view.js"):
         assert (await client.get(path)).status == 200, path
 
@@ -48,6 +48,16 @@ def test_the_page_knows_the_founder_entropy():
     from spider.brain import FOUNDER
     app = (STATIC / "app.js").read_text()
     assert f"const FOUNDER_ENTROPY = {FOUNDER['entropy']};" in app
+
+
+def test_the_page_offers_both_looks_of_the_one_body():
+    """The robot is a dress of the page's: a select in the body panel, never sent to the server."""
+    page = (STATIC / "index.html").read_text()
+    app = (STATIC / "app.js").read_text()
+    assert 'id="look"' in page and all(f'<option value="{a}">' in page for a in ("tarantula", "robot"))
+    assert "from '/static/robot.js'" in app
+    for part in ("prosoma", "abdomen", "legs", "knees"):
+        assert f'id="skin-{part}"' in page and f'id="skin-{part}-name"' in page
 
 
 def test_the_page_offers_the_law_this_life_has_and_no_other():

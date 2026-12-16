@@ -79,7 +79,7 @@ window on that one life.
 | The life: reward, blocks, custody, save/load, the loop thread | `spider/life.py` |
 | Headless measurement (`--moments`, the law and birth flags, upright share and falls) | `spider/nursery.py` |
 | The web server (the nursery's flags) | `spider/server.py`, `server.py` |
-| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/style.css`; `static/vendor/` unchanged from learning-spider |
+| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/style.css`; `static/vendor/` unchanged from learning-spider |
 | What comes over from learning-spider, and how | `PORTING.md` |
 | Tests | `tests/` |
 

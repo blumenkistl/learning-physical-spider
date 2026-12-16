@@ -1431,6 +1431,40 @@ def test_the_living_brains_recall_consolidation_is_retuned_noted_and_saved(tmp_p
         assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
 
 
+def test_the_depth_the_recall_memory_keeps_from_is_retuned_noted_and_saved(tmp_path):
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": True})
+    for _ in range(40):
+        life.tick()
+    assert life.brain.has_pending() and life.kept() == 8.0
+    seen = life.latest["memory"]
+    assert seen["kept_from"] == 8.0 and seen["kept"] == 0 and seen["deepest"] < 8.0
+    depth = life.brain.brain.recall.depth.copy()
+    out = life.control("kept", 1.5)                        # retuned with an act pending
+    assert out["changed"] and out["was"] == 8.0 and life.kept() == life.describe()["kept"] == 1.5
+    assert (life.brain.brain.recall.depth == depth).all()  # the memory itself is untouched
+    assert life.gene_changes == [{"moment": 40, "kept": 1.5}]
+    assert "kept changed at moment 40" in life.notes[-1] and "schedule of genes" in life.notes[-1]
+    assert life.control("kept", 1.5)["changed"] is False and len(life.gene_changes) == 1
+    for bad in (0.0, 0.5, 65.0, float("nan"), "much"):
+        with pytest.raises(ValueError):
+            life.set_kept(bad)
+    life.save()
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert again.kept() == 1.5 and again.gene_changes == life.gene_changes
+    for _ in range(6):
+        a, b = life.tick(), again.tick()
+        assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
+
+
+def test_a_newborn_takes_the_kept_depth_and_one_without_a_memory_has_none(tmp_path):
+    assert Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": True, "recall_kept": 4}).kept() == 4.0
+    plain = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": False})
+    assert plain.kept() is None
+    with pytest.raises(ValueError):
+        plain.set_kept(4)
+
+
 def test_a_life_without_a_recall_memory_refuses_the_consolidation(tmp_path):
     life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": False})
     assert life.consolidation() is None
