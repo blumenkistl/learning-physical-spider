@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from .brain import DEFAULT_LAYOUT, LAYOUTS
-from .brain import genes_from, parse_gene  # noqa: F401  (the server imports them from here too)
+from .brain import genes_from, genes_from_text, parse_gene  # noqa: F401  (the server imports them from here too)
 from .life import (BACKWARD_PAY, BLOCK, COURSE, HIGH_WATER, OLD_GROUND, PROGRESS_PAY, PROGRESS_WINDOW, STANCE_PAY,
                    STANCE_UPRIGHT, TORQUE_PAY, UPRIGHT_PAY, STANCE_FLOOR, STAND_PAY, CARRY, CARRY_BACK, IDLE_LEG_PAY, IDLE_MOMENTS, IDLE_HEIGHT, LOW_PAY, REAR_PAY, HEAD_PAY, TOUCHDOWN_PAY, SWAY_PAY, SWAY_MOMENTS, ARENA,
                    STRICT, UPRIGHT, YAW_PAY, Life, checked_course)
@@ -34,6 +34,11 @@ from .body import ARENAS
 from .model import LEGS, MODEL_DIGEST
 from .senses import DEFAULT as DEFAULT_SENSES, PER, Senses
 
+
+# a newborn's genes when no --gene is named: with these it walks under the shipped law with no shaping
+# (README, "How to get your spider running")
+WALKER = ("arousal.threshold=0 apical=0.1 temperature=0.1 eta=0.1 eta_bias=0.01 eta_critic=0.3 "
+          "hold=none history_decays=none sensory_scale=1")
 
 HEAD = (f"{'moment':>7} {'forward_m':>9} {'r/moment':>8} {'aroused':>7} {'sweeps':>6} "
         f"{'learn':>6} {'refused':>7} {'ms':>6} {'stance':>6} {'turned':>7} {'course_m':>8} {'from_birth':>10} "
@@ -119,7 +124,8 @@ def law_arguments(parser: argparse.ArgumentParser, default=lambda name, value: v
 def birth_arguments(parser: argparse.ArgumentParser, default=lambda name, value: value) -> None:
     """A newborn's flags (a saved life keeps its own), shared by the nursery and the server."""
     parser.add_argument("--gene", type=parse_gene, action="append", default=[],
-                        help="name=value for a newborn brain, e.g. modules=48,24 or arousal.need=0 (repeatable)")
+                        help="name=value for a newborn brain, e.g. modules=48,24 or arousal.need=0 (repeatable); with none named: "
+                             f"{WALKER}")
     parser.add_argument("--per", type=int, default=None, help=f"tuned inputs per reading (default {PER})")
     parser.add_argument("--compass", action=argparse.BooleanOptionalAction, default=default("COMPASS", DEFAULT_SENSES.compass),
                         help="sense the heading too, its cosine and sine (two readings more): the sense the course law is read by "
@@ -145,7 +151,7 @@ def birth_arguments(parser: argparse.ArgumentParser, default=lambda name, value:
 def life_kwargs(args: argparse.Namespace) -> dict[str, Any]:
     """The Life arguments the shared flags name."""
     return dict(
-        genes=genes_from(args.gene) or None, backend=args.backend,
+        genes=genes_from(args.gene) or genes_from_text(WALKER), backend=args.backend,
         senses=Senses(per=args.per or PER, compass=args.compass, ground=args.ground, up=args.up, load=args.load),
         stance_pay=args.stance_pay, yaw_pay=args.yaw_pay, window=args.window, high_water=args.high_water,
         old_ground=args.old_ground, pay_per_metre=args.pay_per_metre, backward_pay=args.backward_pay,

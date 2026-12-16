@@ -9,9 +9,9 @@ hand-made laws. The body has mass and can tilt, slip, stumble and fall.
 tested, including custody, save and load, the law and the controls. The server serves the page
 at `/` and the life's API (`/api/state`, `/api/describe`, `/api/control`, `/ws`). The page draws
 the torso by its quaternion and the legs from MuJoCo's world points. It shows upright, tilt and
-falls. What came over from learning-spider, and how, is in [PORTING.md](PORTING.md). One thing is
-measured on newborns: a start law that brings three of four off the belly ("How to get your spider
-running"). Walking straight is not yet learned; everything else is readings or unmeasured.
+falls. What came over from learning-spider, and how, is in [PORTING.md](PORTING.md). Measured on
+newborns: they learn to walk under the shipped law, and to walk straight once they are given a course
+("How to get your spider running"). Everything else is readings or unmeasured.
 
 ![The page: the life's readings and the reward term by term on the left, the body on the hills in the middle, the brain's neurons and the world's settings on the right](screenshots/spider1.png)
 
@@ -37,7 +37,7 @@ command in this README names `.venv/bin/python`. Whoever prefers it activates it
 `source .venv/bin/activate` and writes `python` instead. `.venv/` is gitignored, and so is
 `runs/`, where the server saves the life and continues it from.
 
-`requirements.txt` brings everything: `cadence-net[fast]==0.108.0` (the brain; `[fast]` is numba
+`requirements.txt` brings everything: `cadence-net[fast]==0.110.0` (the brain; `[fast]` is numba
 and scipy, the compiled CPU path), `mujoco==4.0.1` (the physics, a wheel that needs no system
 library and no display), numpy, aiohttp (the server) and pytest with its plugins (the tests).
 CPU only: nothing installs torch or CUDA, and no graphics card is used. Developed on Python 3.12
@@ -66,6 +66,35 @@ the idle moments (`idle_leg_share`, the count `idle_leg_pay` charges). None of t
 say whether a fall is a problem the world poses or a place the body can live in.
 
 ## How to get your spider running
+
+```
+.venv/bin/python3 server.py --runs runs/walker        # a folder of its own: a saved life goes on with its old brain
+```
+
+A newborn learns to walk under the shipped law, with no shaping. Ten of ten did (seeds 221 to 230, body
+`999824f0c662c374`, flat, 2026-12-16): 31 m forward in their first 10,000 moments, 152 m in the third,
+330 m in the fifth and 430 m in the tenth, with one fall in all. With the founder's genes on Cadence
+0.108.0 three newborns made 26, 43, 49 and 52 m.
+
+It walks wherever it likes. To make it walk straight, tick `course` once it walks and set `backward pay`
+to 1. Four of four (seeds 241 to 244, the course from moment 50,000 on) then made 92 to 97 % of their way
+along it over moments 70,000 to 100,000.
+
+These are the genes when no `--gene` is named (`WALKER` in `spider/nursery.py`). Naming one starts from
+the founder, which is unchanged.
+
+| Gene | Founder | Newborn | Why |
+| --- | --- | --- | --- |
+| `arousal.threshold` | 0.2 | 0 | A calm brain learns nothing, and with a need of 0.2 it is calm from 0.16 a moment on. The founder's three newborns earned 0.17 |
+| `apical` (new) | none | 0.1 | Bounds what a region hears from the one above it. Without it 6 of 28 walkers lost their walk again, with it 1 of 37 |
+| `temperature` | 0.3 | 0.1 | At 0.3 the best of twenty-seven answers is drawn about half the time at most |
+| `eta`, `eta_bias` | 0.03, 0.003 | 0.1, 0.01 | Cadence's defaults. Since 0.110.0 the actor's step is bounded and takes the larger rate |
+| `eta_critic` | 5 | 0.3 | Cadence's default. Above 2 the values swing wider with every outcome |
+| `hold` | 0.9 | none | Cadence's default. With 0.9 three newborns made 169 m in their fifth 10,000 moments, without it 299 m |
+| `history_decays` | 0, 0.8, 0.97, 0.99 | none | With it three newborns made 247 m there, without it 299 m, and a moment took 11.6 ms in place of 6.1 |
+| `sensory_scale` | 4 | 1 | Cadence's default. At 4 twelve newborns fell 8 times in 700,000 moments, at 1 ten fell once in 1,000,000 |
+
+### With the founder's genes
 
 A newborn under the shipped law, which pays forward progress and nothing else, lies on its belly
 and does not get up. On this body (`1f1a83c1a66b9def`, flat) it is brought up in two stages: first

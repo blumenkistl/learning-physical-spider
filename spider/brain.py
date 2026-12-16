@@ -189,6 +189,8 @@ FOUNDER: dict[str, Any] = {
                                     # on this body (on learning-spider's below none, README there); None
                                     # (hold=none) is gamma * lam (0.57 a moment), the founder's until then;
                                     # 1 holds every act until an episode ends, which never comes here
+    "apical": None,                 # bounds what a region hears from the one above it to this share of its own
+                                    # input (cadence docs/anatomy.md); None is no bound
     "entropy": 0.0,                 # the policy's entropy in the actor's step: off. 0.1, the docs' dose, from
                                     # 2026-11-17 to 2026-12-13 (0 before, 0.5 for part of 2026-11-17);
                                     # measured in the README's "The founder's lateral and entropy"
@@ -324,6 +326,7 @@ def compose(
         actor_eta_critic=float(g["eta_critic"]),
         actor_entropy=float(g["entropy"]),
         **({"actor_hold": float(g["hold"])} if g["hold"] is not None else {}),
+        **({"apical": float(g["apical"])} if g["apical"] is not None else {}),
         **({"maturity": True, "maturity_scale": float(g["maturity_scale"]),
             "maturity_recovery": int(g["maturity_recovery"])} if g["maturity"] else {}),
         **({"code": int(g["code"])} if g["code"] is not None else {}),
