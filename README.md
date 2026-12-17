@@ -219,7 +219,7 @@ All but `flat` are MuJoCo height fields sampled every 5 cm, with libccd for thei
 convex collision pressed the claws sideways where no ledge was. A recentre moves the ground with the body.
 
 Shrubs (`--shrubs none|some|many`, or the page's select; none unless asked for) stand on any arena: bushes,
-ferns and tufts of grass at fixed places, about 98 or 243 of them on the plane's 23 m square. They are solid and
+ferns and tufts of grass at fixed places, about 100 or 240 of them on the plane's 23 m square. They are solid and
 in the way, and belong to the law as the arena does. A bush is solid but for its outer leaves; of a fern or a tuft
 only the stock is. None is laid within 70 cm of the body.
 
