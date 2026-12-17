@@ -73,6 +73,7 @@ def test_the_page_offers_the_law_this_life_has_and_no_other():
         assert f'id="law-{key}"' not in page
     assert "const LAW_KEYS = [" + ", ".join(f"'{k}'" for k in shown) + "];" in app
     assert "touch: true," in app and 'id="birth-touch"' not in page   # every newborn's, no box
+    assert "{ sight: true }" in app and 'id="birth-sight"' not in page and 'id="sight"' in page
     assert 'id="arena"' in page and all(f'<option value="{a}">' in page for a in ("flat", "hills", "steep"))
     # the heard history has a field of its own in the next birth, sent as the nursery's word
     assert 'id="birth-history"' in page and "'history_decays=' + history" in app

@@ -61,12 +61,16 @@ window on that one life.
 - **Senses read the body, not the law.** Joint angles, setpoints, forward speed, yaw rate,
   roll and pitch through the population code, and one floor-contact flag per foot (the options
   `compass`, `ground`, `up` and `load`, each foot's contact force, read the same way; and `touch`, a flag per leg and one
-  for the front against an obstacle, on since 2026-12-16 by the owner's choice; all unmeasured). A new sense
+  for the front against an obstacle, on since 2026-12-16, and `sight`, the distance of the nearest obstacle in eight
+  sectors, on since 2026-12-17, both by the owner's choice; all unmeasured). A new sense
   is a birth option named in every reading.
 - **Every outcome is delivered exactly once.** `Life.reward` is the last executed command's
   outcome not yet delivered. A refusal keeps it in the policy's `owed`; a policy switch moves it
   to the brain's `owed`; a save writes it to the sidecar; a load delivers it. Keep the tests that
   prove this.
+- **The fallen temperature is help from outside.** It retunes the living brain's temperature while the body has
+  lain for long, and gives its own back when the body is upright; it chooses no act. Off by default, saved with
+  the life, and named in every reading made with it.
 - **Controls are named honestly.** `random` is the baseline; `frozen` is a brain that answers
   greedily and never learns, a newborn or a copy of the live brain. Neither saves. The page shows
   which policy commands the body.

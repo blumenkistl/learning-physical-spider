@@ -972,6 +972,7 @@ const UNFILLED = Symbol('unfilled');
 let entropyFilled = UNFILLED;                                    // the living brain's entropy the field was last filled from
 let needFilled = UNFILLED;                                         // the living brain's arousal need the field was last filled from
 let temperatureFilled = UNFILLED;                                  // the living brain's temperature the field was last filled from
+let fallenTemperatureFilled = UNFILLED;                            // the fallen temperature the field was last filled from (undefined: a server older than it)
 let heatFilled = UNFILLED;                                         // the living brain's arousal heat the field was last filled from
 let consolidationFilled = UNFILLED;                                // the living brain's recall consolidation the field was last filled from
 let keptFilled = UNFILLED;                                         // the depth the living brain's recall memory keeps a slot from, as last filled
@@ -979,7 +980,7 @@ let etaFilled = UNFILLED;                                          // the living
 function describedBy(d) {
   described = d;
   if (lastState) $('law').textContent = law(lastState);
-  $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '') + (d.touch ? ', the touch sense' : '');
+  $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '') + (d.touch ? ', the touch sense' : '') + (d.sight ? ', the sight' : '');
   $('cadence-version').textContent = d.cadence || '—';
   const r = d.reward || {};
   // The fields are filled from the server's law only when that law is new to the page: a
@@ -1032,6 +1033,11 @@ function describedBy(d) {
     $('live-temperature').value = d.temperature === null || d.temperature === undefined ? '' : d.temperature;
     $('live-temperature').disabled = $('apply-temperature').disabled = d.temperature === null || d.temperature === undefined;
     temperatureFilled = d.temperature;
+  }
+  if (d.fallen_temperature !== fallenTemperatureFilled) {      // null is off, an empty field
+    $('live-fallen_temperature').value = d.fallen_temperature ?? '';
+    $('live-fallen_temperature').disabled = $('apply-fallen_temperature').disabled = d.fallen_temperature === undefined || d.temperature == null;
+    fallenTemperatureFilled = d.fallen_temperature;
   }
   if (d.heat !== heatFilled) {
     $('live-heat').value = d.heat === null || d.heat === undefined ? '' : d.heat;
@@ -1213,10 +1219,15 @@ function update(m) {
   up.className = 'v' + (m.upright > ((described && described.upright) || 0.5) ? '' : ' fallen');
   showTilt(m.tilt);
   showProgress(m.progress, m.moments);
-  $('falls').textContent = (m.upright_share === null || m.upright_share === undefined ? '—' : Math.round(100 * m.upright_share) + '%') + ` · ${m.falls} fall${m.falls === 1 ? '' : 's'}`;
+  $('falls').textContent = (m.upright_share === null || m.upright_share === undefined ? '—' : Math.round(100 * m.upright_share) + '%') + ` · ${m.falls} fall${m.falls === 1 ? '' : 's'}`
+    + (m.warm ? ' · fallen temperature' : '');
   // beside the feet planted now, their mean over the last 1000 moments: the last ten blocks' mean stance
   const last10 = m.blocks.filter(b => b.mean_stance !== undefined && b.mean_stance !== null).slice(-10);
   const touching = (m.pose.touches || []).flatMap((t, i) => t ? [['L1', 'L2', 'L3', 'L4', 'R1', 'R2', 'R3', 'R4', 'front'][i]] : []);
+  // the sight's nearest obstacle: eight sectors, the left four from ahead to behind, then the right
+  const sight = m.pose.sight, nearest = sight ? sight.indexOf(Math.min(...sight)) : -1;
+  $('sight').textContent = !sight ? '—' : sight[nearest] >= 1.5 ? 'nothing near'
+    : sight[nearest].toFixed(2) + ' m ' + ['ahead', 'front', 'side', 'behind'][nearest % 4] + (nearest < 4 ? ' left' : ' right');
   $('touching').textContent = m.pose.touches ? touching.join(' ') || 'nothing' : '—';
   $('stance').textContent = m.pose.planted.filter(Boolean).length + ' / ' + m.pose.planted.length
     + (last10.length ? ` · ⌀ ${fmt(last10.reduce((a, b) => a + b.mean_stance, 0) / last10.length, 2)}` : '');
@@ -1371,11 +1382,12 @@ function birth() {
            ...($('birth-up').checked || (described && described.up) ? { up: $('birth-up').checked } : {}),
            ...($('birth-load').checked || (described && described.load) ? { load: $('birth-load').checked } : {}),
            touch: true,                              // the founder's: every newborn of the page has it, also after a life without
+           ...(described && 'sight' in described ? { sight: true } : {}),   // the founder's too; a server older than it refuses the word
            genes: words.filter(Boolean).join(' ') };
 }
 function resetQuestion(b) {
   return 'Reset everything?\n\nA newborn brain replaces the live one: seed ' + b.seed + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[b.layout] || '')
-    + (b.compass ? ', a compass' : '') + (b.ground ? ', the ground sense' : '') + (b.up ? ', the up sense' : '') + (b.load ? ', the load sense' : '') + (b.touch ? ', the touch sense' : '') + ', ' + (b.genes ? 'genes ' + b.genes : 'founder genes') + '.\n'
+    + (b.compass ? ', a compass' : '') + (b.ground ? ', the ground sense' : '') + (b.up ? ', the up sense' : '') + (b.load ? ', the load sense' : '') + (b.touch ? ', the touch sense' : '') + (b.sight ? ', the sight' : '') + ', ' + (b.genes ? 'genes ' + b.genes : 'founder genes') + '.\n'
     + 'The world returns to the origin, every counter goes to zero and the saved life in runs/ is deleted.\n\n'
     + 'The brain that has lived until now is gone for good.';
 }
@@ -1446,6 +1458,10 @@ $('apply-need').addEventListener('click', async () => {
 });
 $('apply-temperature').addEventListener('click', async () => {
   if (await control({ op: 'temperature', value: num($('live-temperature')) })) refreshDescription();
+});
+$('apply-fallen_temperature').addEventListener('click', async () => {
+  const field = $('live-fallen_temperature');
+  if (await control({ op: 'fallen_temperature', value: field.value === '' ? null : num(field) })) refreshDescription();
 });
 $('apply-heat').addEventListener('click', async () => {
   if (await control({ op: 'heat', value: num($('live-heat')) })) refreshDescription();

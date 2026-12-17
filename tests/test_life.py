@@ -629,6 +629,31 @@ def test_the_touch_sense_is_a_birth_option_saved_with_the_life(tmp_path):
     assert "the touch sense" in life.notes[0] and life.policy.brain.inputs == 8 * 60 + 8 + 9
 
 
+def test_the_sight_is_a_birth_option_saved_with_the_life(tmp_path):
+    import json
+    life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", senses=Senses(sight=True), shrubs="many")
+    assert life.describe()["sight"] is True and life.describe()["inputs"] == 8 * 60 + 8
+    for _ in range(3):
+        life.tick()
+    life.save()
+    assert Life("random", seed=0, pace=0.0, runs=tmp_path).senses.sight is True      # the founder's
+    again = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", senses=Senses())
+    assert again.load()["custody"] == "kept"
+    assert again.senses.sight is True and any("the sight" in note for note in again.notes)
+    for _ in range(3):
+        a, b = life.tick(), again.tick()
+        assert a["pose"] == b["pose"] and a["commands"] == b["commands"]
+    born = life.control("reset", {"sight": False})
+    assert born["sight"] is False and life.policy.brain.inputs == 8 * 52 + 8 and "the sight" not in life.notes[0]
+    life.tick()
+    life.save()
+    sidecar = json.loads(life.sidecar.read_text())
+    del sidecar["senses"]["sight"]                                                   # saved before the sight
+    life.sidecar.write_text(json.dumps(sidecar))
+    old = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
+    assert old.load()["custody"] == "kept" and old.senses.sight is False
+
+
 def test_a_life_saved_before_the_up_sense_continues_without_it(tmp_path):
     import json
     life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu", senses=Senses(compass=True, ground=True))
@@ -659,7 +684,7 @@ def test_the_ground_sense_is_a_birth_option_saved_with_the_life(tmp_path):
     assert life.senses.ground is False and life.senses.compass is True and life.policy.brain.inputs == 8 * 54 + 8
     assert "a compass" in life.notes[0] and "ground" not in life.notes[0]
     life.control("reset", {"ground": True, "compass": False})
-    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False, "touch": False}
+    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False, "touch": False, "sight": False}
     assert "the ground sense" in life.notes[0] and life.policy.brain.inputs == 8 * 54 + 8
 
 
@@ -1386,6 +1411,53 @@ def test_the_living_brains_temperature_is_retuned_noted_and_saved(tmp_path):
         assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
     again.reset({"seed": 1})
     assert again.gene_changes == [] and again.temperature() == pytest.approx(0.3)
+
+
+def _lay(life):
+    """Put the life's body on its back."""
+    life.body.data.qpos[2:7] = (0.2, 0.0, 1.0, 0.0, 0.0)
+    mujoco.mj_forward(life.body.model, life.body.data)
+
+
+def test_the_fallen_temperature_stands_in_while_the_body_lies_and_no_longer(tmp_path, monkeypatch):
+    import spider.life as module
+    monkeypatch.setattr(module, "FALLEN_AFTER", 5)
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    own = lambda l: l.brain.brain.learner.config.temperature
+    assert life.describe()["fallen_temperature"] is None
+    _lay(life)
+    for _ in range(8):
+        life.tick()
+    assert own(life) == 0.1 and life.fallen_for > 5 and not life.latest["warm"]        # off: nothing happens
+    assert life.control("fallen_temperature", 1)["changed"] and life.control("fallen_temperature", 1)["changed"] is False
+    assert life.gene_changes == [{"moment": 8, "fallen_temperature": 1.0}] and "off to 1" in life.notes[-1]
+    life.tick()
+    assert own(life) == 1.0 and life.temperature() == 0.1 and life.latest["warm"] and life.warmed == 1
+    life.control("temperature", 0.2)                       # the brain's own, changed while the other stands in
+    assert own(life) == 1.0 and life.temperature() == life.describe()["temperature"] == 0.2
+    life.save()                                            # saved lying, the stand-in in force
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert own(again) == 1.0 and again.temperature() == 0.2 and again.fallen_temperature == 1.0 and again.warmed == 1
+    for _ in range(4):
+        a, b = life.tick(), again.tick()
+        assert a["commands"] == b["commands"] and a["reward"] == b["reward"] and a["warm"] and b["warm"]
+    life.fallen_for = 0                                    # upright again: its own from the next act on
+    life.tick()
+    assert own(life) == 0.2 and not life.latest["warm"] and not life.latest["refused"]
+    again.control("policy", "random")                      # the brain no longer commands: it is given its own back
+    again.tick()
+    assert again._live_brain().brain.learner.config.temperature == 0.2
+    again.control("policy", "brain")
+    again.tick()
+    assert own(again) == 1.0 and again.warmed == 2
+    again.control("fallen_temperature", "")                # off while it is in force
+    assert own(again) == 0.2 and again.fallen_temperature is None
+    for bad in (0, -1, 2.5, float("nan"), "much"):
+        with pytest.raises(ValueError):
+            life.set_fallen_temperature(bad)
+    life.reset({"seed": 1})
+    assert life.fallen_temperature is None and life.temperature() == own(life) == 0.1 and life.warmed == 0
 
 
 def test_a_life_without_a_brain_refuses_the_temperature(tmp_path):

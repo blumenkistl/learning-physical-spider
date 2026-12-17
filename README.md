@@ -70,7 +70,7 @@ a running server keeps the old code, and loading an old save fills the page's bi
 ## Cadence 0.110.0 and its founder (`spider/brain.py`)
 
 From 2026-12-16 the brain lives by Cadence 0.110.0 and the founder has the settings Cadence's author
-recommends for this body; its docs/life.md raises a spider of 544 senses (this body's before the touch sense) and four slots of 27.
+recommends for this body; its docs/life.md raises a spider of 544 senses (this body's before the touch sense and the sight) and four slots of 27.
 
 | gene | founder of 2026-12-13 | since 2026-12-16 |
 | --- | --- | --- |
@@ -162,8 +162,8 @@ the same machine and MuJoCo version (tested).
 ## The senses (`spider/senses.py`)
 
 Through a population code of 8 inputs a reading: the 24 joint angles, the 24 setpoints, forward speed, yaw
-rate, roll and pitch; and one contact flag per foot. Five options, all on unless the birth says otherwise
-(`--no-compass` and so on, or the page's birth boxes, which `touch` has none of), make it 553 inputs:
+rate, roll and pitch; and one contact flag per foot. Six options, all on unless the birth says otherwise
+(`--no-compass` and so on, or the page's birth boxes, which `touch` and `sight` have none of), make it 617 inputs:
 
 - `compass`: the heading, which a course needs;
 - `ground`: the body's motion over the ground;
@@ -173,6 +173,11 @@ rate, roll and pitch; and one contact flag per foot. Five options, all on unless
   against a shrub or ground steeper than 40 degrees, as a rock's side is. Without shrubs it is quiet on `flat`,
   `hills` and `steep`. The founder's since 2026-12-16, the owner's choice: whether a brain makes use of it is not
   measured, and the readings here are of lives without it.
+- `sight`: how far the nearest obstacle is in eight sectors round the heading, up to 1.5 m from the torso's
+  centre: on each side 0 to 15, 15 to 45, 45 to 90 and 90 to 180 degrees. An obstacle is a shrub's solid part
+  or ground that rises 5 cm within 6, as a high rock's side does; low rocks are overlooked. It tells a distance,
+  not a way round: going round is the brain's to learn. The founder's since 2026-12-17, the owner's choice and
+  unmeasured like `touch`. A saved life without it continues without it.
 
 ## The reward (`spider/life.py`)
 
@@ -233,11 +238,18 @@ reset starts the newborn's genes again.
 | --- | --- | --- |
 | `eta` | 0.1 | the actor's learning rate; the bias rate keeps its tenth |
 | `temperature` | 0.1 | how widely every answer is sampled |
+| `fallen temperature` | off | stands in for `temperature` once the body has lain 200 moments, until it is upright again |
 | `heat` | 2 | one slot at a time samples at `1 + heat * drop` times the temperature, the drop being the reward's fall below the usual |
 | `need` | 0.2 | the reward a moment below which the brain wants more; at threshold 0 it is awake anyway |
 | `entropy` | 0 | pulls toward an even policy |
 | `consolidation` | — | only for a brain born with `recall=true`, which the founder is not |
 | `kept` | — | with `recall=true`: the depth, in tellings, from which the memory keeps a moment for good (Cadence's `recall_kept`, 8); unmeasured here |
+
+`fallen temperature` is help from outside, not the brain's: the application watches the body and retunes the
+temperature. What is tried and learned stays the brain's, and nothing puts the body on its feet. It was added on the
+owner's choice after a live body (2026-12-17, `recall=true`, temperature 0.2) lay on its back for 887,657 moments and
+was up within about 900 once its temperature was set to 1 by hand: one life, one fall, and no comparison. A reading of
+a life with it names it.
 
 Other genes are birth options (`--gene name=value`, or the page's birth field), among them the recall memory,
 the heard history (`history_decays`), `hold`, `apical` and the observation codes.

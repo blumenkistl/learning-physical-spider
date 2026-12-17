@@ -54,6 +54,14 @@ ARENA_RADIUS = 10.0
 TOUCH_LEAN = math.radians(40)             # a ground face whose normal leans more than this from the vertical is an
                                           # obstacle to a touch, not a floor: the steep arena leans at most 20 degrees
 TOUCHES = LEGS + 1                        # a touch per leg and one for the body's front
+SIGHT_RANGE = 1.5                         # m from the torso's centre: what the sight reaches, chosen; the legs reach about 0.45
+SIGHT_EDGES = (0, 15, 45, 90, 180)        # degrees off the heading: four sectors on the left, the same four on the right,
+                                          # narrow ahead, where a small turn decides
+SIGHTS = 2 * (len(SIGHT_EDGES) - 1)
+SIGHT_STEP = 0.02                         # m between the ground's samples along a ray of the sight
+SIGHT_RUN = 3                             # steps over which the ground must rise steeper than TOUCH_LEAN to be seen: 5 cm
+                                          # in 6, so the low rocks, which pass under the body, are overlooked
+SIGHT_RAYS = 5                            # degrees between the rays over the ground
 RESTORE_SUNK = 0.01                       # m: a restored body deeper in the ground than this lies on a ground laid
                                           # since the save (a body at rest sinks under a millimetre), and is raised
 # The hills: (wavelength m, direction rad, amplitude m, phase rad) of each long wave over the
@@ -489,6 +497,7 @@ class Spider:
     def _lay_world(self) -> None:
         """A new model of the arena's ground and the shrubs around ``offset``, and fresh data for it."""
         self._shrubs = shrubs_at(self.arena, self.shrubs, self.offset, self.clearing)
+        self._shrub_rounds = np.array([(x, y, size * SHRUB_SOLID[SHRUB_KINDS[kind]][0]) for kind, x, y, _, size, _ in self._shrubs])
         self._shrubs_drawn = [[kind, *(round(v, 3) for v in rest)] for kind, *rest in self._shrubs]
         self.model = mujoco.MjModel.from_xml_string(model_xml(self.arena, self._shrubs))
         self.data = mujoco.MjData(self.model)
@@ -699,6 +708,47 @@ class Spider:
         rise = max(np.abs(np.diff(patch, axis=0)).max(), np.abs(np.diff(patch, axis=1)).max())
         return bool(rise > math.tan(TOUCH_LEAN) * step)
 
+    def sight(self) -> np.ndarray:
+        """``(8,)``: how far the nearest obstacle is in each sector round the body, metres from the
+        torso's centre along the level, ``SIGHT_RANGE`` where none is nearer. The sectors are
+        ``SIGHT_EDGES`` off the heading, the left four from ahead to behind, then the right four. An
+        obstacle is a shrub's solid part, or ground that rises away from the body by 5 cm in 6, as a
+        high rock's side does. A wandering spider's eyes, coarsely: a distance, not what stands there
+        nor where to go; nothing here chooses with it."""
+        out = np.full(SIGHTS, SIGHT_RANGE)
+        half = SIGHTS // 2
+        edges = np.radians(SIGHT_EDGES)
+        if self._shrubs:
+            place = self._shrub_rounds[:, :2] - (self.x, self.y)
+            away, radius = np.hypot(place[:, 0], place[:, 1]), self._shrub_rounds[:, 2]
+            near = away - radius < SIGHT_RANGE
+            away, radius = away[near], radius[near]
+            turn = np.arctan2(place[near, 1], place[near, 0]) - self.heading
+            for side, sign in enumerate((1.0, -1.0)):
+                bearing = np.mod(sign * turn, 2 * math.pi)            # 0 to pi on this side
+                for k in range(half):
+                    # the sector's direction nearest the shrub's centre, and where it meets the round
+                    off = np.minimum(*(np.abs(np.mod(bearing - e + math.pi, 2 * math.pi) - math.pi) for e in edges[k:k + 2]))
+                    off = np.where((bearing >= edges[k]) & (bearing <= edges[k + 1]), 0.0, off)
+                    across = away * np.sin(off)
+                    met = (across < radius) & (off < math.pi / 2) | (away <= radius)
+                    if met.any():
+                        reach = away * np.cos(off) - np.sqrt(np.maximum(radius ** 2 - across ** 2, 0.0))
+                        out[side * half + k] = min(max(float(reach[met].min()), 0.0), SIGHT_RANGE)
+        if self.arena in ROCKY:                                       # the waves are nowhere so steep
+            degrees = np.arange(SIGHT_RAYS / 2, 180, SIGHT_RAYS)
+            rays = self.heading + np.radians(np.concatenate([degrees, -degrees]))
+            runs = np.arange(0, round(SIGHT_RANGE / SIGHT_STEP) + SIGHT_RUN) * SIGHT_STEP
+            step, n = terrain_step(self.arena), _samples(self.arena)
+            col, row = (np.clip(np.rint((at + np.outer(way(rays), runs) + TERRAIN_HALF) / step).astype(int), 0, n - 1)
+                        for at, way in ((self.x, np.cos), (self.y, np.sin)))
+            height = self.model.hfield_data.reshape(n, n)[row, col] * self.model.hfield_size[0, 2]
+            wall = height[:, SIGHT_RUN:] - height[:, :-SIGHT_RUN] > math.tan(TOUCH_LEAN) * SIGHT_RUN * SIGHT_STEP
+            reach = np.where(wall.any(axis=1), runs[np.argmax(wall, axis=1)], SIGHT_RANGE)
+            sector = np.searchsorted(SIGHT_EDGES, degrees) - 1
+            np.minimum.at(out, np.concatenate([sector, sector + half]), reach)
+        return out
+
     def foot_heights(self) -> np.ndarray:
         """Each foot's height above the ground under it now, metres (0 when it rests on it)."""
         feet = self.data.geom_xpos[self._feet]
@@ -858,6 +908,7 @@ class Spider:
             "quat": d.qpos[3:7].round(5).tolist(), "legs": legs,
             "planted": [bool(p) for p in self.planted()],
             "touches": [bool(t) for t in self.touches()],
+            "sight": self.sight().round(3).tolist(),
             "head": self.head_down(),
             "belly": self.belly_down(),
             "joints": self.joints.reshape(-1).round(4).tolist(),

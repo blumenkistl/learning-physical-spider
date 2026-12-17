@@ -140,6 +140,10 @@ def birth_arguments(parser: argparse.ArgumentParser, default=lambda name, value:
                         help="sense touch too: a flag per leg and one for the body's front, up while it presses against "
                              "something that stands in the way, as a rock or a shrub does (nine inputs more) "
                              "(default on; --no-touch; unmeasured)")
+    parser.add_argument("--sight", action=argparse.BooleanOptionalAction, default=default("SIGHT", DEFAULT_SENSES.sight),
+                        help="sense obstacles before the body is at them too: how far the nearest shrub or high rock's side is, "
+                             "up to 1.5 m, in eight sectors round the heading (eight readings more) "
+                             "(default on; --no-sight; unmeasured)")
     parser.add_argument("--layout", choices=LAYOUTS, default=default("LAYOUT", DEFAULT_LAYOUT),
                         help=f"how a newborn brain's answer is read: a slot per joint (three answers), per leg "
                              f"(twenty-seven, the triples of its three joints' answers) or per diagonal pair of legs (twenty-seven, both "
@@ -153,7 +157,7 @@ def life_kwargs(args: argparse.Namespace) -> dict[str, Any]:
     """The Life arguments the shared flags name."""
     return dict(
         genes=genes_from(args.gene) or None, backend=args.backend,
-        senses=Senses(per=args.per or PER, compass=args.compass, ground=args.ground, up=args.up, load=args.load, touch=args.touch),
+        senses=Senses(per=args.per or PER, compass=args.compass, ground=args.ground, up=args.up, load=args.load, touch=args.touch, sight=args.sight),
         stance_pay=args.stance_pay, yaw_pay=args.yaw_pay, window=args.window, high_water=args.high_water,
         old_ground=args.old_ground, pay_per_metre=args.pay_per_metre, backward_pay=args.backward_pay,
         course=args.course, strict=args.strict, layout=args.layout,
@@ -306,6 +310,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "up": life.senses.up,
         "load": life.senses.load,
         "touch": life.senses.touch,
+        "sight": life.senses.sight,
         "blocks": rows,
     }
     if args.save and life.brain is not None:

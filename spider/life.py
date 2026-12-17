@@ -176,6 +176,8 @@ PROGRESS_MARGIN = 0.01  # reward per moment a window must beat the best before i
 PROGRESS_STALL = 100_000  # moments without progress after which the page says so
 FORMAT = "learning-physical-spider/1"
 UPRIGHT = 0.5           # a torso whose up axis is above this along the world's counts as upright (a reading, and under stance_upright the gate for the feet)
+FALLEN_AFTER = 200      # moments a body must have lain before the fallen temperature takes over (10 s of its world): most falls
+                        # are a tip over the threshold and back within a few moments. Chosen, not measured
 HIPS = [[round(HIP_X[i % PER_SIDE], 5), round(SIDE[i] * HIP_Y[i % PER_SIDE], 5), 0.0] for i in range(LEGS)]
 try:                    # the library the running brain is composed with; written into the sidecar, and a
     from importlib.metadata import version as _version    # load of a life saved under another is noted
@@ -558,6 +560,8 @@ class Life:
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
         self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation, kept or eta, moment and value
+        self.fallen_temperature: float | None = None  # the temperature a body lying longer than FALLEN_AFTER samples at; None: off
+        self._standing_temperature: float | None = None   # the brain's own temperature while the fallen one stands in for it, else None
         self.seed = int(seed)
         self.genes = genes
         self.backend = backend
@@ -768,8 +772,11 @@ class Life:
     def temperature(self) -> float | None:
         """The living brain's base softmax temperature (Cadence's ``temperature``: every motor
         slot samples at it while aroused, one slot at ``1 + heat * want`` times it), as it is now:
-        born with the gene ``temperature`` or retuned since; None without a brain."""
+        born with the gene ``temperature`` or retuned since; None without a brain. While the fallen
+        temperature stands in for it, this is still the brain's own, which it goes back to."""
         brain = self._live_brain()
+        if self._standing_temperature is not None:
+            return self._standing_temperature
         return None if brain is None else float(brain.brain.learner.config.temperature)
 
     def set_temperature(self, value: Any) -> dict[str, Any]:
@@ -790,12 +797,63 @@ class Life:
             was = self.temperature()
             if temperature == was:
                 return {"temperature": temperature, "changed": False}
-            brain.brain.retune(temperature=temperature)
+            if self._standing_temperature is not None:
+                self._standing_temperature = temperature      # taken up when the body stands again
+            else:
+                brain.brain.retune(temperature=temperature)
             self.gene_changes.append({"moment": self.moments, "temperature": temperature})
             self.notes.append(f"temperature changed at moment {self.moments}: {was:g} to {temperature:g} "
                               f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
             self.latest = self.snapshot(None)
         return {"temperature": temperature, "changed": True, "was": was}
+
+    # --- the fallen temperature, live: help from outside ------------------------------------------
+
+    def set_fallen_temperature(self, value: Any) -> dict[str, Any]:
+        """The temperature the living brain samples at while its body has lain for longer than
+        ``FALLEN_AFTER`` moments, until it is upright again; None (or an empty word) is off, as born.
+        On its back nearly every act pays alike, and a brain that samples narrowly repeats itself.
+        Help from outside, not the brain's: the application watches the body and retunes the
+        temperature; which acts are tried and what is learned stays the brain's. Noted, counted as
+        a gene change and saved with the life."""
+        fallen = None
+        if value is not None and value != "":
+            try:
+                fallen = float(value)
+            except (TypeError, ValueError):
+                raise ValueError("the fallen temperature is a number above 0, at most 2, or empty for off") from None
+            if not math.isfinite(fallen) or not 0.0 < fallen <= 2.0:
+                raise ValueError("the fallen temperature is a number above 0, at most 2, or empty for off")
+        with self.lock:
+            if self._live_brain() is None:
+                raise ValueError("no brain in this life to retune")
+            was = self.fallen_temperature
+            if fallen == was:
+                return {"fallen_temperature": fallen, "changed": False}
+            self._cool()                         # the next moment takes the new value up, if the body still lies
+            self.fallen_temperature = fallen
+            self.gene_changes.append({"moment": self.moments, "fallen_temperature": fallen})
+            words = ["off" if v is None else f"{v:g}" for v in (was, fallen)]
+            self.notes.append(f"fallen temperature changed at moment {self.moments}: {words[0]} to {words[1]} "
+                              f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
+            self.latest = self.snapshot(None)
+        return {"fallen_temperature": fallen, "changed": True, "was": was}
+
+    def _cool(self) -> None:
+        """Give the living brain its own temperature back, if the fallen one stands in for it."""
+        if self._standing_temperature is not None:
+            own, self._standing_temperature = self._standing_temperature, None
+            self._live_brain().brain.retune(temperature=own)
+
+    def _fallen_heat(self) -> None:
+        """Before an act: the fallen temperature for a body that has lain too long under the brain,
+        the brain's own for any other."""
+        if self.fallen_temperature is None or self.fallen_for <= FALLEN_AFTER or not isinstance(self.policy, SpiderBrain):
+            self._cool()
+        elif self._standing_temperature is None:
+            self._standing_temperature = self.temperature()
+            self.policy.brain.retune(temperature=self.fallen_temperature)
+            self.warmed += 1
 
     # --- the brain's heat, live ------------------------------------------------------------------
 
@@ -953,6 +1011,7 @@ class Life:
 
     def tick(self) -> dict[str, Any]:
         with self.lock:
+            self._fallen_heat()
             observation = self.senses.observe(self.body)
             reading = self.policy.moment(observation, self.reward)
             self.reward = None
@@ -1041,7 +1100,7 @@ class Life:
 
     # --- a fallen body: readings only, nothing here is paid or changes the pay ---------------
 
-    FALL_KEYS = ("rightings", "righted_after", "back_moments", "fallen_forward_m", "fallen_reward", "longest_fall", "fallen_for",
+    FALL_KEYS = ("rightings", "righted_after", "back_moments", "fallen_forward_m", "fallen_reward", "longest_fall", "fallen_for", "warmed",
                  "head_moments", "head_upright_moments", "effort_sum", "pitch_upright_sum", "head_pitch_sum",
                  "height_upright_sum", "belly_moments", "belly_upright_moments", "idle_leg_moments",
                  "touchdowns")
@@ -1052,6 +1111,7 @@ class Life:
         self.back_moments = 0                   # moments that ended on the back (the torso's up axis below -UPRIGHT)
         self.fallen_forward_m = 0.0             # forward metres made in moments that ended fallen
         self.fallen_reward = 0.0                # the outcome earned in moments that ended fallen, summed
+        self.warmed = 0                         # times the fallen temperature took over
         self.longest_fall = 0                   # the longest run of fallen moments that ended in a righting
         self.fallen_for = 0                     # the moments the current fall has lasted (0 when upright)
         self.head_moments = 0                   # moments that ended with the head on the floor, upright or not
@@ -1133,6 +1193,8 @@ class Life:
             "falls": self.falls,
             "rightings": self.rightings,
             "fallen_for": self.fallen_for,
+            "warm": self._standing_temperature is not None,   # the fallen temperature stands in for the brain's own
+            "warmed": self.warmed,
             "distance_forward": round(self.distance_forward, 4),
             "distance_course": round(self.distance_course, 4),
             "mark": round(self.mark, 4),
@@ -1228,6 +1290,8 @@ class Life:
                 return {"ok": True, **self.set_need(value)}
             elif op == "temperature":
                 return {"ok": True, **self.set_temperature(value)}
+            elif op == "fallen_temperature":
+                return {"ok": True, **self.set_fallen_temperature(value)}
             elif op == "heat":
                 return {"ok": True, **self.set_heat(value)}
             elif op == "consolidation":
@@ -1333,6 +1397,8 @@ class Life:
                 "law": self.law(),
                 "law_changes": list(self.law_changes),
                 "gene_changes": list(self.gene_changes),
+                "fallen_temperature": self.fallen_temperature,
+                "standing_temperature": self._standing_temperature,   # the brain's file holds the one it samples at
                 "turned": self.turned,
                 "upright_moments": self.upright_moments,
                 "falls": self.falls,
@@ -1411,7 +1477,8 @@ class Life:
                                           ground=bool(state["senses"]["ground"]),
                                           up=bool(state["senses"].get("up", False)),   # saved before the up sense: without it
                                           load=bool(state["senses"].get("load", False)),   # and before the load sense
-                                          touch=bool(state["senses"].get("touch", False)))   # and before the touch sense
+                                          touch=bool(state["senses"].get("touch", False)),   # and before the touch sense
+                                          sight=bool(state["senses"].get("sight", False)))   # and before the sight
                     if saved_senses.options() != self.senses.options():
                         self.notes.append(f"saved with {saved_senses.inputs} inputs" + saved_senses.words()
                                           + f", asked for {self.senses.inputs}: the saved life keeps its own")
@@ -1454,6 +1521,8 @@ class Life:
                     self._take_law(saved)
                 self.law_changes = list(state["law_changes"])
                 self.gene_changes = list(state.get("gene_changes", []))   # saved before the live entropy: none
+                self.fallen_temperature = state.get("fallen_temperature")   # saved before it: off
+                self._standing_temperature = state.get("standing_temperature")
                 if state.get("founder") is None:
                     self._old_founder(brain)                 # saved before the founder was dated
                 if state.get("founder") != FOUNDER_SINCE:
@@ -1485,6 +1554,7 @@ class Life:
                 # the brain's pending command is known, its outcome is not: it reads as an
                 # observed zero at the next moment, which is a break in custody, reported
                 self.reward = None
+                self.fallen_temperature = self._standing_temperature = None
                 self.body = Spider(self.arena, self.shrubs)
                 self.aloft = [0] * LEGS
                 custody = "broken: no sidecar, the pending outcome is lost"
@@ -1502,14 +1572,14 @@ class Life:
         body is not a reason for it (the world is never reset to help).
 
         ``birth`` names the newborn: ``seed``, ``genes`` (overrides, a dict or the nursery's
-        ``name=value`` words in one string), ``layout``, ``compass``, ``ground`` and ``up``; what it
+        ``name=value`` words in one string), ``layout``, ``compass``, ``ground``, ``up``, ``load``, ``touch`` and ``sight``; what it
         leaves out stays as the life had it. Genes are composed once, at birth, which is why
         they are set here and nowhere else. The law is the life's and stays as it is; under
         the course law the distance along the course and the mark start at zero."""
         birth = dict(birth or {})
-        unknown = sorted(set(birth) - {"seed", "genes", "layout", "compass", "ground", "up", "load", "touch"})
+        unknown = sorted(set(birth) - {"seed", "genes", "layout", "compass", "ground", "up", "load", "touch", "sight"})
         if unknown:
-            raise ValueError(f"a birth names seed, genes, layout, compass, ground, up, load and touch, not {', '.join(unknown)}")
+            raise ValueError(f"a birth names seed, genes, layout, compass, ground, up, load, touch and sight, not {', '.join(unknown)}")
         seed = int(birth.get("seed", self.seed))
         genes = birth.get("genes", self.genes)
         if isinstance(genes, str):
@@ -1524,8 +1594,8 @@ class Life:
         up = bool(birth.get("up", self.senses.up))
         load = bool(birth.get("load", self.senses.load))
         touch = bool(birth.get("touch", self.senses.touch))
-        senses = self.senses if (compass, ground, up, load, touch) == (self.senses.compass, self.senses.ground, self.senses.up, self.senses.load, self.senses.touch) \
-            else Senses(per=self.senses.per, compass=compass, ground=ground, up=up, load=load, touch=touch)
+        sight = bool(birth.get("sight", self.senses.sight))
+        senses = Senses(per=self.senses.per, compass=compass, ground=ground, up=up, load=load, touch=touch, sight=sight)
         newborn = make_policy("brain", seed, None, genes, self.backend, inputs=senses.inputs, layout=layout)   # composed before the old life ends
         with self.lock:
             was = self.moments
@@ -1557,6 +1627,7 @@ class Life:
             self._sway.clear()
             self.law_changes = []
             self.gene_changes = []
+            self.fallen_temperature = self._standing_temperature = None
             self._last_save = time.monotonic()
             self.last_save_at = None
             self.loaded_from = None
@@ -1566,7 +1637,7 @@ class Life:
             self.notes = [f"reset after {was} moments: a newborn brain of {born}"]
             self.latest = self.snapshot(None)
         return {"reset": True, "moments_before": was, "seed": self.seed, "genes": genes or {}, "layout": self.layout,
-                "compass": compass, "ground": ground, "up": up, "load": load, "touch": touch}
+                "compass": compass, "ground": ground, "up": up, "load": load, "touch": touch, "sight": sight}
 
     def _maybe_autosave(self) -> None:
         if self.autosave_minutes <= 0 or not isinstance(self.policy, SpiderBrain):
@@ -1592,6 +1663,7 @@ class Life:
             "up": self.senses.up,
             "load": self.senses.load,
             "touch": self.senses.touch,
+            "sight": self.senses.sight,
             "input_names": self.senses.input_names(),
             "joints": JOINTS,
             "legs": LEGS,
@@ -1616,6 +1688,8 @@ class Life:
             "genes": dict(self.genes or {}),
             "entropy": self.entropy(),           # the living brain's entropy now: the gene, or its live retune
             "need": self.need(),                 # the living brain's arousal need now: the gene, or its live retune
+            "fallen_temperature": self.fallen_temperature,   # what a body that has lain too long samples at, or None: off
+            "fallen_after": FALLEN_AFTER,
             "temperature": self.temperature(),   # the living brain's base temperature now: the gene, or its live retune
             "heat": self.heat(),                 # the living brain's arousal heat now: the gene, or its live retune
             "kept": self.kept(),                     # the depth from which the recall memory keeps a slot, or None without one

@@ -1,4 +1,7 @@
+import math
+
 import numpy as np
+import pytest
 
 from spider.body import Spider
 from spider.model import JOINTS, LEGS
@@ -109,3 +112,71 @@ def test_the_touch_sense_tells_an_obstacle_from_the_floor():
                 rise = max(np.abs(d).max() for d in np.gradient(spider.ground(xs, ys), 0.01))
                 assert rise > 0.8                      # there is steep ground within the legs' reach
     assert felt["flat"] == felt["hills"] == felt["steep"] == 0 and felt["rocks"] > 0, felt
+
+
+def _placed(spider, x, y, heading):
+    import mujoco
+    spider.data.qpos[0:2] = (x, y)
+    spider.data.qpos[3:7] = (math.cos(heading / 2), 0.0, 0.0, math.sin(heading / 2))
+    mujoco.mj_forward(spider.model, spider.data)
+
+
+def test_the_sight_tells_how_far_and_on_which_side_a_shrub_stands():
+    from spider.body import SIGHT_RANGE, SIGHTS
+    plain, sight = Senses(), Senses(sight=True)
+    assert sight.inputs == plain.inputs + SIGHTS * PER and len(sight.input_names()) == sight.inputs
+    assert (Spider().sight() == SIGHT_RANGE).all() and (Spider("steep").sight() == SIGHT_RANGE).all()
+    spider = Spider()
+    spider._shrubs, spider._shrub_rounds = [None], np.array([(1.0, 0.0, 0.1)])          # one, 1 m off, 10 cm round
+    for sector, degrees in enumerate((8, 30, 70, 135, -8, -30, -70, -135)):             # its bearing off the heading
+        for x, y in ((0.0, 0.0), (0.3, 0.0)):
+            _placed(spider, x, y, -math.radians(degrees))
+            seen = spider.sight()
+            assert seen[sector] == pytest.approx(0.9 - x) and seen.argmin() == sector, (degrees, seen)
+    _placed(spider, 0.0, 0.0, 0.0)
+    assert (spider.sight() < SIGHT_RANGE).tolist() == [True, False, False, False] * 2   # dead ahead: on both sides
+    _placed(spider, 0.0, 0.0, math.pi)
+    assert (spider.sight() < SIGHT_RANGE).tolist() == [False, False, False, True] * 2   # and dead behind
+    _placed(spider, 1.0, 0.0, 0.0)
+    assert (spider.sight() == 0).all()
+    _placed(spider, -2.0, 0.0, 0.0)
+    assert (spider.sight() == SIGHT_RANGE).all()
+
+
+def test_the_sight_agrees_with_rays_cast_at_the_shrubs():
+    """Against MuJoCo's own rays through the solids, one a degree, at the height a bush is widest;
+    the body is held above them, out of the rays' way (the sight reads along the level)."""
+    import mujoco
+    from spider.body import SHRUB_SOLID, SIGHT_EDGES, SIGHT_RANGE, SIGHTS
+    spider = Spider("flat", "many")
+    spider.data.qpos[2] = 5.0
+    geomid, rng, gaps = np.zeros(1, dtype=np.int32), np.random.default_rng(0), []
+    for _ in range(40):
+        _placed(spider, *rng.uniform(-8, 8, 2), rng.uniform(-3, 3))
+        seen, cast = spider.sight(), np.full(SIGHTS, SIGHT_RANGE)
+        for degrees in np.arange(-179.5, 180):
+            way = spider.heading + math.radians(degrees)
+            at = np.array([spider.x, spider.y, SHRUB_SOLID["bush"][1]])
+            far = mujoco.mj_ray(spider.model, spider.data, at, np.array([math.cos(way), math.sin(way), 0.0]), None, 1, -1, geomid)
+            if far >= 0 and geomid[0] in spider._shrub_geoms:
+                sector = int(np.searchsorted(SIGHT_EDGES, abs(degrees))) - 1 + (SIGHTS // 2 if degrees < 0 else 0)
+                cast[sector] = min(cast[sector], far)
+        assert (seen <= cast + 1e-6).all()                        # nothing a ray meets is missed
+        gaps += (cast - seen)[cast < SIGHT_RANGE].tolist()
+    assert len(gaps) > 40 and np.median(gaps) < 0.02, (len(gaps), np.median(gaps))
+
+
+def test_the_sight_sees_a_high_rock_and_overlooks_the_low():
+    """A wall laid into the rocks' height field 0.8 m ahead: seen when it is high, not when it is low."""
+    from spider.body import SIGHT_RANGE, TERRAIN_HALF, terrain_step
+    spider = Spider("rocks")
+    _placed(spider, 0.0, 0.0, 0.0)
+    step, field = terrain_step("rocks"), spider.model.hfield_data
+    n = round(math.sqrt(field.size))
+    for height, ahead in ((0.15, 0.8), (0.03, SIGHT_RANGE)):
+        ground = np.zeros((n, n))
+        ground[:, round((TERRAIN_HALF + 0.8) / step):round((TERRAIN_HALF + 1.0) / step)] = height   # columns along x
+        field[:] = (ground / spider.model.hfield_size[0, 2]).reshape(-1)
+        seen = spider.sight()
+        assert seen[0] == pytest.approx(ahead, abs=0.07) and seen[4] == seen[0], (height, seen)
+        assert seen[3] == seen[7] == SIGHT_RANGE
