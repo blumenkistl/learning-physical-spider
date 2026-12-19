@@ -999,7 +999,7 @@ function describedBy(d) {
   $('shrubs').value = r.shrubs || 'none';
   if (lastPose) drawArena(r.arena || 'flat', d.terrains, lastPose.offset);
   $('birth-seed').value = d.seed;
-  $('birth-layout').value = d.layout || 'pair';
+  $('birth-layout').value = d.layout || 'leg';
   $('birth-compass').checked = !!d.compass;
   $('birth-ground').checked = !!d.ground;
   $('birth-up').checked = !!d.up;

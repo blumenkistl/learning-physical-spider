@@ -53,9 +53,9 @@ from .senses import INPUTS
 
 LAYOUTS = ("joint", "leg", "pair")   # how the motor cortex is read: a slot per joint (three answers), per leg
                                      # (twenty-seven) or per diagonal pair of legs (twenty-seven, both legs the same)
-DEFAULT_LAYOUT = "pair"         # the founder's layout, the owner's choice (2026-11-17; "joint" until then);
-                                # "leg" against "pair" is measured in the README's "A slot per leg against a
-                                # slot per pair" (stage 1, four newborns each)
+DEFAULT_LAYOUT = "leg"          # the founder's layout, the owner's choice (2026-12-19; "pair" from 2026-11-17,
+                                # "joint" before); "leg" against "pair" on 0.110.0 is in the README's table under
+                                # "Cadence 0.110.0 and its founder", two newborns each, where "pair" went further
 PAIRS = ((0, 5), (1, 4), (2, 7), (3, 6))
 #                               # the pair layout's slots, legs numbered left front->back then right front->back:
 #                               # each left leg with the right leg one segment behind or ahead of it, so slots 0

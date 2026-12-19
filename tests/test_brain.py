@@ -289,7 +289,7 @@ def test_a_slot_per_leg_reads_the_same_twenty_four_commands(tmp_path):
     triples = {tuple(joint_commands([c] + [13] * 7, "leg")[:3]) for c in range(27)}
     assert triples == {(h, l, k) for h in range(3) for l in range(3) for k in range(3)}   # every triple a leg can take, once
     brain = compose(0, layout="leg", backend="cpu")
-    assert len(brain.motor_index) == 216 and layout_of(brain) == "leg" and layout_of(compose(0, backend="cpu")) == "pair"
+    assert len(brain.motor_index) == 216 and layout_of(brain) == "leg" and layout_of(compose(0, backend="cpu")) == "leg"   # the founder's since 2026-12-19
     life = SpiderBrain(brain)
     assert life.layout == "leg" and life.describe()["layout"] == "leg"
     spider = Spider()

@@ -51,8 +51,11 @@ under Linux (WSL2); other versions and systems are untried.
 ## How to get your spider running
 
 ```sh
-.venv/bin/python3 server.py --layout pair --pay-per-metre 20 --backward-pay 1
+.venv/bin/python3 server.py --pay-per-metre 20 --backward-pay 1
 ```
+
+A newborn gets a slot per leg, the founder's layout since 2026-12-19. In the measurement below a slot per pair
+went further (`--layout pair`).
 
 1. **Let it learn to walk.** Flat ground, no course, every hint at 0: the law the measurement below was
    made under. In the first 20,000 moments little shows; from about 30,000 the body speeds up.
@@ -125,7 +128,8 @@ owner's choice, made without a nursery comparison against `recall=false` at matc
 to this project's rule for founder genes, named here as one. Nothing in this README says the memory helps this body
 walk. The memory was the founder's once before, from 2026-12-12, and was taken out on 2026-12-13.
 
-What is counted: a newborn `pair` brain has 2,059 neurons with the memory and 817 without. A reading of a life names
+What is counted: a newborn with every sense has 2,203 neurons with the memory and 961 without under a slot per leg,
+2,095 and 853 under a slot per pair. A reading of a life names
 its genes, so one made with `recall=false` says so. A life saved under the founder of 2026-12-16 goes on without the
 memory; a load names `recall=False` in its genes. `--gene recall=false` gives that founder's newborn.
 
@@ -161,8 +165,8 @@ degrees. A gait that never steers can wedge itself: some half-cycles stalled on 
 ## A moment (`spider/body.py`)
 
 1. The brain answers with `decrease / hold / increase` for each of the twenty-four joints. The layout says how:
-   `pair` (the founder: four slots of 27, a diagonal pair of legs sharing an answer), `leg` (eight slots of 27)
-   or `joint` (twenty-four slots of 3).
+   `leg` (the founder since 2026-12-19: eight slots of 27), `pair` (four slots of 27, a diagonal pair of legs
+   sharing an answer; the founder's from 2026-11-17) or `joint` (twenty-four slots of 3).
 2. A command sets that joint's setpoint to the low or high end of its range; `hold` keeps it.
 3. MuJoCo runs 50 steps, 0.05 s.
 4. The moment returns the progress along the heading, the motion over the ground, the turn, the feet planted

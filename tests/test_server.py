@@ -161,9 +161,9 @@ def test_flags_mirror_the_nursery_and_the_environment_sets_defaults(tmp_path, mo
     monkeypatch.setenv("OLD_GROUND", "0.2")
     assert arguments([]).old_ground == 0.2 and arguments(["--old-ground", "0.5"]).old_ground == 0.5
     assert life_from(arguments(["--high-water", "--policy", "random", "--runs", str(tmp_path)])).old_ground == 0.2
-    assert arguments([]).layout == "pair" and arguments(["--layout", "leg"]).layout == "leg"
-    monkeypatch.setenv("LAYOUT", "leg")
-    assert life_from(arguments(["--high-water", "--policy", "random", "--runs", str(tmp_path)])).policy.layout == "leg"
+    assert arguments([]).layout == "leg" and arguments(["--layout", "pair"]).layout == "pair"   # a slot per leg, the founder's since 2026-12-19
+    monkeypatch.setenv("LAYOUT", "pair")
+    assert life_from(arguments(["--high-water", "--policy", "random", "--runs", str(tmp_path)])).policy.layout == "pair"
     monkeypatch.setenv("COMPASS", "1")
     assert life_from(arguments(["--high-water", "--policy", "random", "--runs", str(tmp_path)])).senses.compass is True
     monkeypatch.setenv("STRICT", "1")
