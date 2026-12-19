@@ -106,8 +106,11 @@ PAD_MU = 0.5                            # the pad's (the foot sphere's) under a 
 # adhesion: an actuator on the sole's body whose control is fixed at 1 at birth and never commanded,
 # so no muscle and no choice; its pull adds to the contact's normal force, and so to its grip, and
 # a foot is lifted by pulling it off. 0 builds none (the body is then the one without it).
-ADHESION = 0.1                          # N per foot: on, the owner's choice after the probes (README): 0.03 from
+ADHESION = 0.15                         # N per foot: on, the owner's choice after the probes (README): 0.03 from
                                         # 2026-11-17 until body 30c61f15a8158b3a, 0.1 from 2026-11-29 against the slip
+                                        # until body 999824f0c662c374, 0.15 from 2026-12-19 for climbing (README "Climbing
+                                        # and the adhesion"): a foot still comes off the level floor, which at 0.2 the hind
+                                        # legs barely do and at 0.3 none does
 # The legs' collision capsules, chosen (the owner's choice, 2026-11-18): as thick as the page draws
 # them (static/app.js FEMUR_R, TIBIA_R), so that legs the page shows apart are apart in the world and
 # legs it shows crossing touch; 0.006 throughout until body 1f1a83c1a66b9def, when the drawn legs crossed

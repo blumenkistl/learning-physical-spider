@@ -53,10 +53,12 @@ window on that one life.
 - **The arena is the world's, not the body's.** `flat` (the plane, the founder), `hills` or
   `steep` (fixed rolling waves, steep at 2.5 times hills, as a MuJoCo height field, `spider/body.py`),
   or `rocks` (rolling hills up to 14 cm with
-  angular rocks lying on it, blocks and spikes 2 to 8 cm high, boulders up to 18 cm and giants up to 60 cm, and level plateaus up to 40 cm high and 8 m or more across with ramps all round, bare or of rock with rocks on them, the same height field). The arena does not
+  angular rocks lying on it, blocks and spikes 2 to 8 cm high, boulders up to 18 cm and giants up to 60 cm, and level plateaus up to 40 cm high and 8 m or more across with ramps all round, bare or of rock with rocks on them, the same height field),
+  or `ledges` (level ground with crags to climb, one to three terraces of irregular outline with level tops, walls and rounded edges,
+  low and gentle near the terrain's origin and up to 1.2 m high with upright walls farther out, the same height field). The arena does not
   change `MODEL_DIGEST`; it is set, shown, saved and counted with the law like any law setting,
   named in every reading, and a recentre moves the ground with the body. The brain senses no
-  height. The `shrubs` on it (`none`, the founder, `some` or `many`; fixed solid obstacles) are the world's
+  height. The `shrubs` on it (`none`, `some`, as shipped since 2026-12-19 by the owner's choice, or `many`; fixed solid obstacles) are the world's
   in the same way: law, saved, named, moved by a recentre, unmeasured.
 - **Senses read the body, not the law.** Joint angles, setpoints, forward speed, yaw rate,
   roll and pitch through the population code, and one floor-contact flag per foot (the options

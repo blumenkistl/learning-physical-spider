@@ -83,6 +83,9 @@ def sway(i):
 
 
 def law_life(tmp_path, motion, **law):
+    """A scripted motion under the law named, from the law before 2026-12-19 (40 a metre, backward free, no shrubs),
+    which the arithmetic of the law tests below is written in."""
+    law = {"pay_per_metre": 40.0, "backward_pay": 0.0, "shrubs": "none", **law}
     life = Life("random", seed=0, pace=0, runs=tmp_path, stance_pay=0.0, **law)
     life.policy = RecordingPolicy()
     return scripted(life, motion)
@@ -99,7 +102,7 @@ def test_each_outcome_reaches_the_policy_once_and_in_order(tmp_path):
     assert got[0] is None
     assert got[1:] == earned[:-1]
     assert earned[0] > 0.0
-    assert pay(1.0) == 0.5 and pay(-1.0) == 0.0 and pay(0.001) == pytest.approx(0.04)
+    assert pay(1.0) == 0.5 and pay(-1.0) == -0.5 and pay(0.001) == pytest.approx(0.02)   # 20 a metre, backward charged (since 2026-12-19)
 
 
 def test_feet_short_of_four_take_pay():
@@ -107,17 +110,19 @@ def test_feet_short_of_four_take_pay():
     hint = dict(stance_pay=0.1)                          # the measured dose, switched on by hand
     assert pay(0.0, 4, **hint) == 0.0 and pay(0.0, 8, **hint) == 0.0
     assert pay(0.0, 3, **hint) == pytest.approx(-0.1) and pay(0.0, 0, **hint) == pytest.approx(-0.4)
-    assert pay(0.001, 2, **hint) == pytest.approx(0.04 - 0.2)
+    assert pay(0.001, 2, **hint) == pytest.approx(0.02 - 0.2)
     assert pay(1.0, 0, **hint) == pytest.approx(0.5 - 0.4)
-    assert pay(-1.0, 0, **hint) == pytest.approx(-0.4)   # backward still pays zero progress
+    assert pay(-1.0, 0, backward_pay=0.0, **hint) == pytest.approx(-0.4)   # backward free: zero progress
+    assert pay(-1.0, 0, **hint) == -0.5                  # backward charged, as shipped: the cap holds
 
 
 def test_the_pay_per_metre_sets_the_gain_under_the_same_cap():
-    assert pay(0.01) == pytest.approx(0.4)               # the founder: 40 a metre, a stroke moment all but at the cap
+    assert pay(0.01) == pytest.approx(0.2)               # as shipped since 2026-12-19: 20 a metre (40 before)
     assert pay(0.01, per_metre=10.0) == pytest.approx(0.1)
     assert pay(0.04, per_metre=10.0) == pytest.approx(0.4)
     assert pay(1.0, per_metre=10.0) == 0.5               # the cap stays
-    assert pay(-0.01, per_metre=10.0) == 0.0             # backward still pays zero
+    assert pay(-0.01, per_metre=10.0) == pytest.approx(-0.1)   # backward charged at the same gain
+    assert pay(-0.01, per_metre=10.0, backward_pay=0.0) == 0.0
     life = Life("random", seed=0, pace=0, runs="/nonexistent", pay_per_metre=10.0)
     assert life.describe()["reward"]["pay_per_metre"] == 10.0
     with pytest.raises(ValueError):
@@ -125,10 +130,11 @@ def test_the_pay_per_metre_sets_the_gain_under_the_same_cap():
 
 
 def test_backward_pay_charges_a_share_of_the_forward_pay():
-    assert pay(-0.01) == 0.0                                      # off by default: backward is free
-    assert pay(-0.01, backward_pay=1.0) == pytest.approx(-0.4)    # charged as forward pays
-    assert pay(-0.01, backward_pay=0.5) == pytest.approx(-0.2)
-    assert pay(0.01, backward_pay=1.0) == pytest.approx(0.4)      # forward unchanged
+    assert pay(-0.01) == pytest.approx(-0.2)                      # as shipped since 2026-12-19: charged as forward pays
+    assert pay(-0.01, backward_pay=0.0) == 0.0                    # 0: backward is free (the default before)
+    assert pay(-0.01, backward_pay=1.0) == pytest.approx(-0.2)
+    assert pay(-0.01, backward_pay=0.5) == pytest.approx(-0.1)
+    assert pay(0.01, backward_pay=1.0) == pytest.approx(0.2)      # forward unchanged
     assert pay(-1.0, backward_pay=1.0) == -0.5                    # the cap holds
     assert pay(-0.01, 0, stance_pay=0.1, backward_pay=1.0) == -0.5  # with the hint, still the cap
     life = Life("random", seed=0, pace=0, runs="/nonexistent", backward_pay=0.5)
@@ -141,7 +147,7 @@ def test_turning_takes_pay_when_switched_on():
     assert pay(0.0, 4, turn=0.5) == 0.0                  # off by default
     assert pay(0.0, 4, turn=0.1, yaw_pay=0.1) == pytest.approx(-0.01)
     assert pay(0.0, 4, turn=-0.1, yaw_pay=0.1) == pytest.approx(-0.01)
-    assert pay(0.01, 4, turn=0.5, yaw_pay=0.1) == pytest.approx(0.4 - 0.05)
+    assert pay(0.01, 4, turn=0.5, yaw_pay=0.1) == pytest.approx(0.2 - 0.05)
     assert pay(0.0, 0, turn=3.0, yaw_pay=5.0) == -0.5    # the cap holds both hints
 
 
@@ -319,7 +325,7 @@ def test_high_water_pays_new_ground_and_not_a_sway(tmp_path):
             later += swaying.reward
     assert abs(swaying.distance_forward) < 1e-9                  # it went nowhere
     assert swaying.mark == pytest.approx(0.01)                   # the farthest it ever got, its first stroke
-    assert first == pytest.approx(PROGRESS_PAY * swaying.mark)   # and that is all the law ever paid
+    assert first == pytest.approx(40.0 * swaying.mark)           # and that is all the law ever paid (law_life's 40 a metre)
     assert later == 0.0
 
 
@@ -379,7 +385,7 @@ def test_the_leaking_mark_pays_old_ground_a_share(tmp_path):
     sealed, _ = earned(sway, high_water=True)
     leaking, life = earned(sway, high_water=True, old_ground=0.2)
     whole, _ = earned(sway, high_water=True, old_ground=1.0)
-    assert plain > 0.1 and 0 <= sealed < 0.02 * PROGRESS_PAY         # a sway: the plain law pays it, the mark not
+    assert plain > 0.1 and 0 <= sealed < 0.02 * 40.0                 # a sway: the plain law pays it, the mark not
     assert leaking == pytest.approx(sealed + 0.2 * (plain - sealed))  # the leak pays the old ground a fifth
     assert whole == pytest.approx(plain)                              # and all of it is the plain law again
     assert life.describe()["reward"]["old_ground"] == 0.2
@@ -1030,13 +1036,13 @@ def test_standing_is_given_the_stand_pay_and_the_carry_law_pays_only_a_carried_b
     assert pay(0.0, stance=4, stand_pay=0.05, belly=True) == 0.0                 # on the belly
     assert pay(0.0, stance=4, stand_pay=0.05, upright=0.2) == 0.0                # not upright
     assert pay(0.0, stance=6, stand_pay=0.05, stance_floor=6) == pytest.approx(0.05)
-    assert pay(0.01, belly=True) == pytest.approx(0.4)                           # off: the belly is paid as ever
+    assert pay(0.01, belly=True) == pytest.approx(0.2)                           # off: the belly is paid as ever (20 a metre)
     assert pay(0.01, belly=True, carry=True) == 0.0                              # carried law: dragged pays nothing
-    assert pay(0.01, belly=False, carry=True) == pytest.approx(0.4)
+    assert pay(0.01, belly=False, carry=True) == pytest.approx(0.2)
     assert pay(-0.01, belly=True, carry=True, backward_pay=1.0) == 0.0          # carried backward free: nor charged
-    assert pay(-0.01, belly=True, carry=True, backward_pay=1.0, carry_back=False) == pytest.approx(-0.4)   # the law before
-    assert pay(-0.01, belly=False, carry=True, backward_pay=1.0) == pytest.approx(-0.4)   # carried backward: charged
-    assert pay(-0.01, belly=True, backward_pay=1.0) == pytest.approx(-0.4)      # nothing without carry
+    assert pay(-0.01, belly=True, carry=True, backward_pay=1.0, carry_back=False) == pytest.approx(-0.2)   # the law before
+    assert pay(-0.01, belly=False, carry=True, backward_pay=1.0) == pytest.approx(-0.2)   # carried backward: charged
+    assert pay(-0.01, belly=True, backward_pay=1.0) == pytest.approx(-0.2)      # nothing without carry
     for wrong in (-0.1, 0.6):
         with pytest.raises(ValueError):
             Life("random", seed=0, pace=0, runs="/nonexistent", stand_pay=wrong)
@@ -1230,7 +1236,8 @@ def test_a_touchdown_is_counted_only_after_the_idle_moments_aloft(tmp_path):
     down = sum(life.body.planted_before)
     assert before and down > 0                              # the newborn stands on its feet
     assert life.touchdowns == down
-    assert life.reward == pytest.approx(min(0.5, 0.05 * down + life._block[-1]["terms"]["progress"]), abs=1e-9)
+    terms = life._block[-1]["terms"]
+    assert life.reward == pytest.approx(min(0.5, 0.05 * down + terms["progress"] + terms["backward"]), abs=1e-9)
 
 
 def test_motion_that_nets_nothing_is_charged_the_sway_pay(tmp_path):
@@ -1262,7 +1269,7 @@ def test_the_sway_window_is_saved_and_loaded(tmp_path):
     assert life.save()["saved"]
     again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", sway_pay=0.5)
     assert again.load()["loaded"]
-    assert list(again._sway) == list(life._sway) and len(again._sway) == 20
+    assert list(again._sway) == list(life._sway) and len(again._sway) == 10   # SWAY_MOMENTS since 2026-12-19
 
 
 def test_the_living_brains_entropy_is_retuned_noted_and_saved(tmp_path):
@@ -1526,12 +1533,12 @@ def test_the_depth_the_recall_memory_keeps_from_is_retuned_noted_and_saved(tmp_p
     life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": True})
     for _ in range(40):
         life.tick()
-    assert life.brain.has_pending() and life.kept() == 8.0
+    assert life.brain.has_pending() and life.kept() == 32.0  # the founder's since 2026-12-19 (8 before)
     seen = life.latest["memory"]
-    assert seen["kept_from"] == 8.0 and seen["kept"] == 0 and seen["deepest"] < 8.0
+    assert seen["kept_from"] == 32.0 and seen["kept"] == 0 and seen["deepest"] < 32.0
     depth = life.brain.brain.recall.depth.copy()
     out = life.control("kept", 1.5)                        # retuned with an act pending
-    assert out["changed"] and out["was"] == 8.0 and life.kept() == life.describe()["kept"] == 1.5
+    assert out["changed"] and out["was"] == 32.0 and life.kept() == life.describe()["kept"] == 1.5
     assert (life.brain.brain.recall.depth == depth).all()  # the memory itself is untouched
     assert life.gene_changes == [{"moment": 40, "kept": 1.5}]
     assert "kept changed at moment 40" in life.notes[-1] and "schedule of genes" in life.notes[-1]
@@ -1664,7 +1671,7 @@ def test_a_life_saved_under_the_founder_of_2026_12_16_names_that_it_has_no_recal
     with_memory.sidecar.write_text(json.dumps(sidecar))
     kept = Life("brain", seed=0, pace=0, runs=tmp_path / "with", backend="cpu")
     kept.load()
-    assert kept.genes == {"recall": True} and kept.kept() == 8.0
+    assert kept.genes == {"recall": True} and kept.kept() == 32.0
 
 
 def test_a_life_saved_under_the_founder_before_with_its_entropy_retuned(tmp_path):
@@ -1754,17 +1761,20 @@ def test_the_description_names_the_cadence_version(tmp_path):
 
 def test_the_shrubs_are_the_laws_and_saved_with_the_life(tmp_path):
     life = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
-    assert life.law()["shrubs"] == "none" and "shrubs" not in law_text(life.law()) and life.latest["pose"]["shrubs"] == []
+    # some as shipped since 2026-12-19: unnamed in the law's words, and on the ground from birth
+    assert life.law()["shrubs"] == "some" and "shrubs" not in law_text(life.law()) and len(life.latest["pose"]["shrubs"]) > 20
     with pytest.raises(ValueError):
         life.set_law({"shrubs": "lots"})
-    life.set_law({"shrubs": "some"})
-    assert law_text(life.law()).endswith("some shrubs") and len(life.latest["pose"]["shrubs"]) > 20 and len(life.law_changes) == 1
+    life.set_law({"shrubs": "none"})
+    assert law_text(life.law()).endswith("no shrubs") and life.latest["pose"]["shrubs"] == [] and len(life.law_changes) == 1
+    life.set_law({"shrubs": "many"})
+    assert law_text(life.law()).endswith("many shrubs") and len(life.law_changes) == 2
     for _ in range(3):
         life.tick()
     life.save()
     again = Life("brain", seed=0, pace=0.0, runs=tmp_path, backend="cpu")
-    assert again.load()["custody"] == "kept" and again.law()["shrubs"] == "some"
+    assert again.load()["custody"] == "kept" and again.law()["shrubs"] == "many"
     for _ in range(3):
         assert life.tick()["pose"] == again.tick()["pose"]
     life.control("reset", {"seed": 1})
-    assert life.law()["shrubs"] == "some" and life.body.shrubs == "some"   # the world stays the law's
+    assert life.law()["shrubs"] == "many" and life.body.shrubs == "many"   # the world stays the law's

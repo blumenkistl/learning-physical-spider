@@ -45,12 +45,13 @@ from .brain import (DEFAULT_LAYOUT, FOUNDER_2026_12_13, FOUNDER_2026_12_16, FOUN
                     genes_from_text, genes_of, make_policy)
 from .senses import DEFAULT as DEFAULT_SENSES, Senses
 
-PROGRESS_PAY = 40.0     # reward per metre forward: 0.4 a moment at the full stroke speed of 0.2 m/s;
-                        # one planted stroke moment all but reaches the cap, so four pushing feet pay
-                        # as one does; --pay-per-metre / PAY_PER_METRE set it (README, "The pay per metre")
+PROGRESS_PAY = 20.0     # reward per metre forward: 0.2 a moment at the full stroke speed of 0.2 m/s, the cap at
+                        # 50 cm/s; the law of the README's measurement under Cadence 0.110.0, the default since
+                        # 2026-12-19 (the owner's choice; 40 until then); --pay-per-metre / PAY_PER_METRE set it
 PROGRESS_CAP = 0.5      # the Spider Arena's cap, under the dopamine cap of 1.0
-BACKWARD_PAY = 0.0      # the share of the pay per metre charged for a metre backward: 0 leaves backward
-                        # free (the founder, README "The reward"), 1 charges it as forward pays;
+BACKWARD_PAY = 1.0      # the share of the pay per metre charged for a metre backward: 1 charges it as forward pays
+                        # (the default since 2026-12-19, the owner's choice, and the README's measurement's law),
+                        # 0 leaves backward free (the default until then);
                         # --backward-pay / BACKWARD_PAY set it (README, "The backward pay")
 STANCE_FLOOR = LEGS // 2   # feet the world wants on the ground through every moment: half of them
 STANCE_PAY = 0.0        # taken per foot short of the floor: a hint, shaping, not an outcome; off by default,
@@ -104,7 +105,8 @@ SWAY_PAY = 0.0          # taken for motion that nets nothing: over the last sway
                         # charges the back half: a sway nets zero there, never less). Added on the owner's choice
                         # (2026-11-27) after a live body rocked; shaping, not an outcome; off by default;
                         # unmeasured; --sway-pay
-SWAY_MOMENTS = 20       # moments the sway is read over (one second at DT 0.05); chosen, not measured; --sway-moments
+SWAY_MOMENTS = 10       # moments the sway is read over (half a second at DT 0.05; 20 until 2026-12-19, the owner's
+                        # choice); chosen, not measured; --sway-moments
 HEAD_PAY = 0.0          # taken each moment the head sphere touches the floor: a body leaning on its nose stands on
                         # its head and two or three feet and frees the other legs (seen live 2026-11-15: pitch
                         # 0.25-0.33 rad nose down, head down in a quarter of the moments, 1.6 feet planted after
@@ -125,8 +127,8 @@ RIDE_HEIGHT = 0.10      # m, the torso centre's height standing: the newborn at 
                         # (a reading on body eab70bddbcdbbdda)
 LIE_HEIGHT = 0.06       # m, the torso centre's height lying on the belly: the prosoma's half height (BODY[2]);
                         # seen live at 0.060-0.061 on the belly
-IDLE_MOMENTS = 20       # moments a foot may stay off the floor before its leg counts as held up (one second at
-                        # DT 0.05); --idle-moments
+IDLE_MOMENTS = 10       # moments a foot may stay off the floor before its leg counts as held up (half a second at
+                        # DT 0.05; 20 until 2026-12-19, the owner's choice); --idle-moments
 CARRY = False           # the progress term pays forward progress only while the belly is off the floor: a body
                         # pushed along on its belly earns nothing forward (backward is charged as ever). Not a hint
                         # on top: the same outcome, paid only for a carried body. Added on the owner's choice
@@ -164,7 +166,8 @@ ARENA = "flat"          # the ground: flat (the founder, MuJoCo's plane z = 0), 
                         # long waves, about ±6 cm) or steep (the same 2.5 times as high, about ±15 cm); the
                         # world's, not a hint: set, shown, saved and counted with the law; --arena / ARENA set it
                         # (README, "The arenas"). Unmeasured on this body
-SHRUBS_LAID = "none"    # shrubs on the ground: none (the founder), some or many, solid things in the way (body.py's
+SHRUBS_LAID = "some"    # shrubs on the ground: some (the default since 2026-12-19, the owner's choice; none until
+                        # then), none or many, solid things in the way (body.py's
                         # SHRUBS). The world's, as the arena is: set, shown, saved and counted with the law;
                         # --shrubs / SHRUBS set it. Unmeasured
 BLOCK = 100             # moments per statistics block
@@ -394,8 +397,8 @@ def law_text(law: dict[str, Any]) -> str:
         parts.append(f"course {law['course']:.2f} rad" + (", strict" if law.get("strict") else ""))
     if law["pay_per_metre"] != PROGRESS_PAY:
         parts.append(f"{law['pay_per_metre']:g}/m")
-    if law["backward_pay"]:
-        parts.append(f"backward {law['backward_pay']:g}")
+    if law["backward_pay"] != BACKWARD_PAY:              # named where it is not the shipped law's
+        parts.append(f"backward {law['backward_pay']:g}" if law["backward_pay"] else "backward free")
     if law["high_water"]:
         parts.append("high-water" + (f" leaking {law['old_ground']:g}" if law["old_ground"] else ""))
     if law["stance_pay"]:
@@ -430,8 +433,8 @@ def law_text(law: dict[str, Any]) -> str:
         parts.append(f"yaw {law['yaw_pay']:g}")
     if law.get("arena", ARENA) != "flat":
         parts.append(law["arena"])
-    if law.get("shrubs", "none") != "none":
-        parts.append(f"{law['shrubs']} shrubs")
+    if law.get("shrubs", SHRUBS_LAID) != SHRUBS_LAID:      # named where it is not the shipped law's
+        parts.append("no shrubs" if law["shrubs"] == "none" else f"{law['shrubs']} shrubs")
     return " · ".join(parts)
 
 

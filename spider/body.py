@@ -143,7 +143,33 @@ ROCK_HILLS = tuple((ROCK_HILLS_STRETCH * w, d, round(ROCK_HILLS_HEIGHT * a / sum
                    for w, d, a, ph in HILLS)
 ROCK_STEP = 0.01                          # m between the field's samples on the rocks: the edges stay sharp
 ROCKY = ("rocks",)
-ARENAS = ("flat",) + tuple(TERRAINS) + ROCKY   # the ground: the plane z = 0 (the founder), or a terrain
+# The ledges (2026-12-19, the owner's choice, to climb on): level ground with crags standing on it, one or none in
+# each cell of a lattice. A crag is one to three tiers stacked: each tier a convex outline of LEDGE_CORNERS corners
+# (a stretched round, its corners drawn in and out), a level top and walls of one steepness all round, the tier above
+# smaller and set off to one side on the one below, so that a crag can be climbed by its terraces. Near the
+# terrain's origin (where a life on it was born) the crags are single, low and gentle; with the distance from it they
+# grow higher, steeper and terraced, to twice the legs' length from LEDGE_REACH on, so that a body that walks meets
+# harder ones as it goes. Every edge is rounded: a terrace's top edge convex by LEDGE_ROUND, a wall's foot hollow by
+# LEDGE_FOOT, as a ball rolled over the stone and under it would leave them. All chosen, not measured; a fixed world,
+# the same in every life.
+LEDGE_CELL = 6.0                          # m: the lattice's cell
+LEDGE_SHARE = 0.6                         # the share of cells that hold a crag
+LEDGE_RADIUS = (1.0, 2.2)                 # m: a crag's foot tier, its mean reach from its centre along its length
+LEDGE_STRETCH = 0.6                       # its narrowest across its length, of its length
+LEDGE_CORNERS = 9                         # the corners of a tier's outline
+LEDGE_JITTER = 0.25                       # how far a corner is drawn in or out, of its reach
+LEDGE_HEIGHT = (0.05, 1.2)                # m: the lowest crag, at the origin, and the highest, from LEDGE_REACH on
+LEDGE_TIERS = 3                           # the most tiers a crag has
+LEDGE_SHRINK = (0.5, 0.8)                 # a tier's outline, of the one below it
+LEDGE_ANGLE = (30.0, 90.0)                # degrees: the gentlest walls, at the origin, and the steepest, a wall upright
+LEDGE_REACH = 30.0                        # m from the origin at which the crags may be as high and steep as they come
+LEDGE_CLEAR = 1.5                         # m: no crag reaches nearer than this to the origin, where a body is born
+LEDGE_ROUND = 0.08                        # m: the rounding of a terrace's top edge (at most half the terrace's height)
+LEDGE_FOOT = 0.04                         # m: the hollow rounding at a wall's foot
+LEDGE_STEP = 0.01                         # m between the field's samples: an upright wall rises within one
+LEDGE_LAYER = 4                           # the ledges' draws lie apart from the rocks' and the shrubs'
+LEDGY = ("ledges",)
+ARENAS = ("flat",) + tuple(TERRAINS) + ROCKY + LEDGY   # the ground: the plane z = 0 (the founder), or a terrain
 _WAVES = {name: np.array([(2 * math.pi / w * math.cos(d), 2 * math.pi / w * math.sin(d), a, ph) for w, d, a, ph in waves])
           for name, waves in TERRAINS.items()}
 TERRAIN_STEP = 0.05                       # m between the height field's samples (chosen: the shortest wave is 1.3 m)
@@ -170,7 +196,7 @@ def _grain(i: np.ndarray, j: np.ndarray) -> np.ndarray:
 
 def terrain_step(arena: str) -> float:
     """Metres between the height field's samples."""
-    return ROCK_STEP if arena in ROCKY else TERRAIN_STEP
+    return ROCK_STEP if arena in ROCKY else LEDGE_STEP if arena in LEDGY else TERRAIN_STEP
 
 
 SMALL, GIANT, PLATEAU = 0, 1, 2           # the rocks' lattices
@@ -350,6 +376,165 @@ def _lay_rocks(field: np.ndarray, shape: dict, xs: np.ndarray, ys: np.ndarray) -
             field[r0:r1, c0:c1] = np.maximum(field[r0:r1, c0:c1], _rock_surface(r, xs[None, c0:c1], ys[r0:r1, None]))
 
 
+_PROFILE_STEP = 0.001                     # m between a profile's points
+
+
+def _ledge_profile(height: float, run: float) -> tuple[np.ndarray, np.ndarray]:
+    """A terrace's cross-section: its height (0 to ``height``) over the signed distance from its top's edge (negative
+    on the top, positive outward), the wall falling over ``run`` (at once where 0), its top edge rounded by
+    ``LEDGE_ROUND`` and its foot by ``LEDGE_FOOT``: the stone opened, then closed, by a disc. Points every
+    ``_PROFILE_STEP``, level beyond both ends."""
+    top, foot = min(LEDGE_ROUND, height / 2), min(LEDGE_FOOT, height / 2)
+    pad = top + foot + 0.01
+    d = np.arange(-pad - top, run + pad + foot, _PROFILE_STEP)
+    h = height * (np.clip(1.0 - d / run, 0.0, 1.0) if run > 0 else (d <= 0).astype(float))
+    def roll(h, r, below):                # a disc's centres below the stone (erosion), or its reach (dilation) above them
+        if r <= 0:
+            return h
+        k = round(r / _PROFILE_STEP)
+        t = np.arange(-k, k + 1) * _PROFILE_STEP
+        cap = np.sqrt(np.maximum(r * r - t * t, 0.0))
+        edge = np.concatenate([np.full(k, h[0]), h, np.full(k, h[-1])])
+        rows = np.lib.stride_tricks.sliding_window_view(edge, 2 * k + 1)
+        return (rows - cap).min(axis=1) if below else (rows + cap).max(axis=1)
+    h = roll(roll(h, top, True), top, False)                     # opened: the top edge rounded
+    h = -roll(roll(-h, foot, True), foot, False)                 # closed: the foot hollowed
+    return d, np.clip(h, 0.0, height)
+
+
+def _hull(points: np.ndarray) -> np.ndarray:
+    """The convex hull of ``points`` (n, 2), counter-clockwise (Andrew's monotone chain)."""
+    p = points[np.lexsort((points[:, 1], points[:, 0]))]
+    def half(seq):
+        out = []
+        for q in seq:
+            while len(out) >= 2 and (out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(q)
+        return out
+    lower, upper = half(p), half(p[::-1])
+    return np.array(lower[:-1] + upper[:-1])
+
+
+_CRAGS: dict[tuple[int, int], dict | None] = {}
+
+
+def _crag(i: int, j: int) -> dict | None:
+    """Cell ``i``, ``j``'s crag, or None: its centre ``cx``, ``cy``, its ``reach`` from it, a ``tone`` for the
+    drawing, and its ``tiers`` from the foot up, each with its outline ``poly`` (corners, counter-clockwise, in the
+    terrain's frame), the ``base`` it stands on, its ``height`` and its walls' ``run`` (how far a wall's foot lies
+    out from the top's edge; 0 upright). Drawn from the fixed hash; kept once drawn."""
+    key = (i, j)
+    if key in _CRAGS:
+        return _CRAGS[key]
+    u = [(float(_grain(64 * i + k, j + LEDGE_LAYER * GIANT_ROW)) + 1.0) / 2.0 for k in range(64)]
+    crag = None
+    cx, cy = (i + 0.5 + 0.3 * (u[1] - 0.5)) * LEDGE_CELL, (j + 0.5 + 0.3 * (u[2] - 0.5)) * LEDGE_CELL
+    far = min(math.hypot(cx, cy) / LEDGE_REACH, 1.0)          # how far out: 0 at the origin, 1 from LEDGE_REACH on
+    if u[0] < LEDGE_SHARE:
+        turn = math.pi * u[3]
+        length = LEDGE_RADIUS[0] + u[4] * (LEDGE_RADIUS[1] - LEDGE_RADIUS[0])
+        width = length * (LEDGE_STRETCH + (1 - LEDGE_STRETCH) * u[5])
+        total = LEDGE_HEIGHT[0] + (LEDGE_HEIGHT[1] - LEDGE_HEIGHT[0]) * far * (0.5 + 0.5 * u[6])
+        count = 1 + min(LEDGE_TIERS - 1, int(far * u[7] * LEDGE_TIERS))
+        shares = np.array(u[8:8 + count]) + 0.5
+        shares /= shares.sum()
+        c, s = math.cos(turn), math.sin(turn)
+        angles = 2 * math.pi * (np.arange(LEDGE_CORNERS) + 0.4 * (np.array(u[11:11 + LEDGE_CORNERS]) - 0.5)) / LEDGE_CORNERS
+        bulge = 1.0 + LEDGE_JITTER * (2 * np.array(u[20:20 + LEDGE_CORNERS]) - 1.0)
+        local = np.stack([length * bulge * np.cos(angles), width * bulge * np.sin(angles)], axis=1)
+        centre, base, tiers = np.zeros(2), 0.0, []
+        for t in range(count):
+            angle = LEDGE_ANGLE[0] + (LEDGE_ANGLE[1] - LEDGE_ANGLE[0]) * min(1.0, far * (0.4 + 0.8 * u[30 + t]))
+            height = total * float(shares[t])
+            run = 0.0 if angle >= LEDGE_ANGLE[1] - 0.5 else height / math.tan(math.radians(angle))
+            if t:                                             # smaller, set off to one side, its wall's foot on the top below
+                shrink = LEDGE_SHRINK[0] + u[33 + t] * (LEDGE_SHRINK[1] - LEDGE_SHRINK[0])
+                inner = float(np.hypot(*local.T).min())     # the tier below's nearest edge, near enough
+                room = (1.0 - shrink) * inner
+                side = 2 * math.pi * u[36 + t]
+                centre = centre + 0.4 * room * np.array([math.cos(side), math.sin(side)])
+                local = local * shrink
+                run = min(run, 0.5 * room)
+            poly = _hull(local + centre)
+            world = np.stack([cx + poly[:, 0] * c - poly[:, 1] * s, cy + poly[:, 0] * s + poly[:, 1] * c], axis=1)
+            d, h = _ledge_profile(height, run)
+            tiers.append({"poly": world, "base": base, "height": height, "run": run, "d": d, "h": h})
+            base += height
+        reach = float(np.hypot(tiers[0]["poly"][:, 0] - cx, tiers[0]["poly"][:, 1] - cy).max()) + tiers[0]["run"] + LEDGE_FOOT
+        if math.hypot(cx, cy) - reach >= LEDGE_CLEAR:
+            crag = {"cx": cx, "cy": cy, "reach": reach, "tone": u[40], "tiers": tiers}
+    _CRAGS[key] = crag
+    return crag
+
+
+def _profile_drawn(d: np.ndarray, h: np.ndarray, within: float = 0.002) -> list[float]:
+    """A profile's points for the drawing, from the top inward to the foot: as few as keep every point of it within
+    ``within`` metres (Ramer-Douglas-Peucker), flattened ``d, h, ...``."""
+    lo, hi = np.flatnonzero(h < h[0])[0] - 1, np.flatnonzero(h > 0)[-1] + 1     # from the top's last level point to the floor's first
+    points = np.stack([d[lo:hi + 1], h[lo:hi + 1]], axis=1)
+    keep = np.zeros(len(points), dtype=bool)
+    keep[[0, -1]] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        a, b = stack.pop()
+        if b - a < 2:
+            continue
+        (ax, ay), (bx, by) = points[a], points[b]
+        off = np.abs((bx - ax) * (points[a + 1:b, 1] - ay) - (by - ay) * (points[a + 1:b, 0] - ax)) / math.hypot(bx - ax, by - ay)
+        n = int(np.argmax(off))
+        if off[n] > within:
+            keep[a + 1 + n] = True
+            stack += [(a, a + 1 + n), (a + 1 + n, b)]
+    return [round(float(v), 4) for v in points[keep].reshape(-1)]
+
+
+def ledges_near(x0: float, x1: float, y0: float, y1: float) -> list[dict]:
+    """The crags that rise anywhere in the box ``x0..x1`` by ``y0..y1`` of the terrain's frame (``_crag``'s), cell
+    by cell: a pure function of the box."""
+    pad = LEDGE_RADIUS[1] * (1 + LEDGE_JITTER) + LEDGE_HEIGHT[1] / math.tan(math.radians(LEDGE_ANGLE[0])) + LEDGE_FOOT
+    out = []
+    for i in range(math.floor((x0 - pad) / LEDGE_CELL), math.floor((x1 + pad) / LEDGE_CELL) + 1):
+        for j in range(math.floor((y0 - pad) / LEDGE_CELL), math.floor((y1 + pad) / LEDGE_CELL) + 1):
+            c = _crag(i, j)
+            if c and c["cx"] + c["reach"] >= x0 and c["cx"] - c["reach"] <= x1 and c["cy"] + c["reach"] >= y0 and c["cy"] - c["reach"] <= y1:
+                out.append(c)
+    return out
+
+
+def _signed(poly: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """The signed distance of ``x``, ``y`` from the convex outline ``poly``: outside, to its nearest point; inside,
+    minus the distance to its nearest edge's line."""
+    inside = np.full(np.broadcast(x, y).shape, np.inf)
+    near = np.full(inside.shape, np.inf)
+    for (ax, ay), (bx, by) in zip(poly, np.roll(poly, -1, axis=0)):
+        ex, ey = bx - ax, by - ay
+        inside = np.minimum(inside, (ex * (y - ay) - ey * (x - ax)) / math.hypot(ex, ey))   # left of a counter-clockwise edge: in
+        t = np.clip(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), 0.0, 1.0)
+        near = np.minimum(near, np.hypot(x - ax - t * ex, y - ay - t * ey))
+    return np.where(inside >= 0.0, -inside, near)
+
+
+def _ledge_surface(crag: dict, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """One crag's height at ``x``, ``y``: tier on tier, each its rounded profile over the signed distance from its
+    top's edge."""
+    h = np.zeros(np.broadcast(x, y).shape)
+    for tier in crag["tiers"]:
+        h = h + np.interp(_signed(tier["poly"], x, y), tier["d"], tier["h"])
+    return h
+
+
+def _ledges_field(xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
+    """The ledges' heights over the lattice ``xs`` (columns) by ``ys`` (rows), crag by crag over its own patch."""
+    field = np.zeros((ys.size, xs.size))
+    for b in ledges_near(float(xs[0]), float(xs[-1]), float(ys[0]), float(ys[-1])):
+        c0, c1 = np.searchsorted(xs, [b["cx"] - b["reach"], b["cx"] + b["reach"]])
+        r0, r1 = np.searchsorted(ys, [b["cy"] - b["reach"], b["cy"] + b["reach"]])
+        if c1 > c0 and r1 > r0:
+            field[r0:r1, c0:c1] = np.maximum(field[r0:r1, c0:c1], _ledge_surface(b, xs[None, c0:c1], ys[r0:r1, None]))
+    return field
+
+
 def ground_height(arena: str, x, y) -> np.ndarray:
     """The ground's height in metres at world points ``x``, ``y`` (the terrain's own frame: the
     body's place plus the field's ``offset``): 0 on ``flat``, the sum of the arena's waves on
@@ -362,6 +547,12 @@ def ground_height(arena: str, x, y) -> np.ndarray:
     if arena in ROCKY:                    # level, but for the rock of the point's cell
         x, y = np.broadcast_to(x, h.shape).astype(float), np.broadcast_to(y, h.shape).astype(float)
         return _rocks_height(x, y)
+    if arena in LEDGY:                    # level, but for the blocks standing on it
+        x, y = np.broadcast_to(x, h.shape).astype(float), np.broadcast_to(y, h.shape).astype(float)
+        if h.size:
+            for b in ledges_near(float(x.min()), float(x.max()), float(y.min()), float(y.max())):
+                h = np.maximum(h, _ledge_surface(b, x, y))
+        return h
     for kx, ky, a, ph in _WAVES[arena]:
         h = h + a * np.cos(kx * x + ky * y + ph)
     return h
@@ -371,6 +562,8 @@ def _relief(arena: str) -> float:
     """The most the terrain rises or falls from 0: the sum of its amplitudes."""
     if arena in ROCKY:
         return max(ROCK_PLATEAU_HEIGHT[1] + ROCK_BIG_HEIGHT[1], 2 * ROCK_HILLS_HEIGHT + ROCK_GIANT_HEIGHT[1])   # no giant on a plateau
+    if arena in LEDGY:
+        return LEDGE_HEIGHT[1]
     return float(np.abs(_WAVES[arena][:, 2]).sum())
 
 
@@ -411,6 +604,9 @@ def shrubs_at(arena: str, amount: str, offset: tuple[float, float], clearing: tu
                 for dj in (-1, 0, 1):
                     stone = _cached_shape(ci + di, cj + dj, layer)
                     there &= (stone["height"] == 0) | (np.hypot(x - stone["cx"], y - stone["cy"]) >= stone["radius"] + 0.1)
+    if arena in LEDGY:                    # none on a block nor against its wall: level ground all round it
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            there &= ground_height(arena, x + dx * (wide + 0.1), y + dy * (wide + 0.1)) == 0.0
     z = ground_height(arena, x, y)
     return [(int(kind[n]), float(x[n] - offset[0]), float(y[n] - offset[1]), float(z[n]), float(size[n]), float(2 * math.pi * u[5][n]))
             for n in np.flatnonzero(there)]
@@ -499,6 +695,12 @@ class Spider:
         self._shrubs = shrubs_at(self.arena, self.shrubs, self.offset, self.clearing)
         self._shrub_rounds = np.array([(x, y, size * SHRUB_SOLID[SHRUB_KINDS[kind]][0]) for kind, x, y, _, size, _ in self._shrubs])
         self._shrubs_drawn = [[kind, *(round(v, 3) for v in rest)] for kind, *rest in self._shrubs]
+        ox, oy = self.offset
+        self._ledges_drawn = ([[round(b["tone"], 3), [[round(t["base"], 4), _profile_drawn(t["d"], t["h"]),
+                                                       [round(float(v), 4) for v in (t["poly"] - (ox, oy)).reshape(-1)]]
+                                                      for t in b["tiers"]]]
+                               for b in ledges_near(ox - TERRAIN_HALF, ox + TERRAIN_HALF, oy - TERRAIN_HALF, oy + TERRAIN_HALF)]
+                              if self.arena in LEDGY else [])
         self.model = mujoco.MjModel.from_xml_string(model_xml(self.arena, self._shrubs))
         self.data = mujoco.MjData(self.model)
         self._lay_terrain()
@@ -536,6 +738,8 @@ class Spider:
         relief = _relief(self.arena)
         if self.arena in ROCKY:                    # rock by rock: the same heights, laid in a fraction of the time
             height = _rocks_field(axis + self.offset[0], axis + self.offset[1])
+        elif self.arena in LEDGY:                  # block by block
+            height = _ledges_field(axis + self.offset[0], axis + self.offset[1])
         else:
             xs, ys = np.meshgrid(axis + self.offset[0], axis + self.offset[1])   # rows along y, columns along x
             height = ground_height(self.arena, xs, ys)
@@ -735,7 +939,7 @@ class Spider:
                     if met.any():
                         reach = away * np.cos(off) - np.sqrt(np.maximum(radius ** 2 - across ** 2, 0.0))
                         out[side * half + k] = min(max(float(reach[met].min()), 0.0), SIGHT_RANGE)
-        if self.arena in ROCKY:                                       # the waves are nowhere so steep
+        if self.arena in ROCKY + LEDGY:                               # the waves are nowhere so steep
             degrees = np.arange(SIGHT_RAYS / 2, 180, SIGHT_RAYS)
             rays = self.heading + np.radians(np.concatenate([degrees, -degrees]))
             runs = np.arange(0, round(SIGHT_RANGE / SIGHT_STEP) + SIGHT_RUN) * SIGHT_STEP
@@ -914,4 +1118,8 @@ class Spider:
             "joints": self.joints.reshape(-1).round(4).tolist(),
             "arena": self.arena, "offset": [round(v, 4) for v in self.offset],   # the ground under the drawing
             "shrubs": self._shrubs_drawn,        # each shrub's kind, place, size and turn, as the physics has them
+            # each crag of the ledges: a tone for its stone, and its tiers from the foot up, each its base, its profile
+            # (signed distance from the top's edge and height, d, h, ...) and its outline's corners (x, y, ...), in the
+            # body's frame of place, as the height field has them
+            "ledges": self._ledges_drawn,
         }

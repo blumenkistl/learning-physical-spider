@@ -122,7 +122,8 @@ def joint_commands(answer: Any, layout: str) -> list[int]:
 # the founder is dated: a save names the founder its brain was born under, and a save without that
 # name was born under the one before 2026-12-13 (lateral -0.5, entropy 0.1, the recall memory), which a load
 # names in its genes; a save of an earlier date names what its founder had and this one has not
-FOUNDER_SINCE = "2026-12-19"
+FOUNDER_SINCE = "2026-12-19"   # the recall memory, and maturity the same day: a save of this date without maturity
+                               # is of body 999824f0c662c374 (ADHESION 0.1), which no later body continues
 OLD_FOUNDER = {"lateral": -0.5, "entropy": 0.1, "recall": True}   # what the founder before 2026-12-13 had and the later ones have not
 # what the founder of 2026-12-13 had where this one differs; its heard history (0, 0.8, 0.97, 0.99) is read from the
 # saved brain itself on a load. All of it as genes gives that founder's newborn (README, "Cadence 0.110.0")
@@ -193,8 +194,10 @@ FOUNDER: dict[str, Any] = {
                                     # to the cortex's own synapses (needs recall_importance); 0 is off
     "recall_match": 0.5,            # a cache's read: only slots alike the moment at this cosine or more
                                     # (0 to 1; needs recall_strength); 0 is off
-    "recall_kept": 8.0,             # the depth in tellings at or past which a slot stops fading (needs recall_strength;
-                                    # 8 is cadence's own); retuned live too, the page's "kept"
+    "recall_kept": 32.0,            # the depth in tellings at or past which a slot stops fading (needs recall_strength;
+                                    # 8 is cadence's own, and the founder's until 2026-12-19; 32 since, the owner's
+                                    # choice, unmeasured); retuned live too, the page's "kept". Cadence 1.0.0rc1 fixes
+                                    # it at 8 and refuses another
     "recall_sense": 8,              # neurons that hold the read's match as a sense (needs recall_strength); 0 is off
     "history_decays": None,         # none since 2026-12-16. A list of decays composes the heard history: the senses
                                     # again per block as a fading trace of
@@ -214,7 +217,11 @@ FOUNDER: dict[str, Any] = {
                                     # 2026-11-17 to 2026-12-13 (0 before, 0.5 for part of 2026-11-17);
                                     # measured in the README's "The founder's lateral and entropy"
                                     # (the founder's for part of 2026-11-15, unmeasured either way: above)
-    "maturity": False,              # the slow use of plasticity that lowers the actor's step as it is spent
+    "maturity": True,               # the slow use of plasticity that lowers the actor's step as it is spent, so
+                                    # that learning on erases less of a learned skill (cadence docs/reward.md). The
+                                    # founder's since 2026-12-19, the owner's choice without a nursery comparison (an
+                                    # exception to AGENTS.md's rule, named in the README's "Maturity in the founder");
+                                    # off until then, and maturity=false gives the brain without it
     "maturity_scale": 10.0,         # the use at which the step factor is 0.5 (with maturity only)
     "maturity_recovery": 200000,    # moments of the use's time constant (with maturity only)
     # how the brain reads its senses (cadence docs/senses.md), the founder reading the coded

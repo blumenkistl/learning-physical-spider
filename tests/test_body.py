@@ -177,7 +177,7 @@ def test_the_belly_on_the_floor_is_read():
 
 
 def test_the_flat_arena_is_the_plane_and_the_terrains_are_the_fixed_waves():
-    assert ARENAS == ("flat", "hills", "steep", "rocks")
+    assert ARENAS == ("flat", "hills", "steep", "rocks", "ledges")
     assert model_xml("flat") == MODEL_XML                      # the founder's world, bit for bit
     xs, ys = np.meshgrid(np.linspace(-5, 5, 41), np.linspace(-5, 5, 41))
     assert STEEP_FACTOR == 2.5
@@ -475,7 +475,7 @@ def test_a_bush_stands_in_the_way_and_is_felt():
     for amount in ("some", "none"):
         spider = Spider("flat", amount)
         x, y, size = next((x, y, size) for k, x, y, _, size, _ in Spider("flat", "some")._shrubs if k < 4 and math.hypot(x, y) < 8)
-        spider.data.qpos[0:2] = (x - 1.0, y)
+        spider.data.qpos[0:2] = (x - 0.8, y)     # 0.8 m short of it: the soles' 0.15 N (since 3fb856595553ae40) let the push carry the body about 0.66 m, 1 m before
         felt = False
         for _ in range(60):
             spider.data.qvel[0] = 0.8
@@ -496,3 +496,73 @@ def test_shrubs_laid_under_a_living_body_keep_clear_of_it():
     assert min(math.hypot(x - 4.0, y - 3.0) for _, x, y, *_ in spider._shrubs) > SHRUB_CLEAR
     spider.set_world("flat", "none")
     assert spider.model.ngeom == Spider().model.ngeom
+
+
+def _crag_height(b):
+    return sum(t["height"] for t in b["tiers"])
+
+
+def _steepest(b):
+    return max(90.0 if t["run"] == 0.0 else math.degrees(math.atan(t["height"] / t["run"])) for t in b["tiers"])
+
+
+def test_the_ledges_are_crags_that_grow_with_the_distance_and_the_field_holds_them():
+    from spider.body import LEDGE_CLEAR, LEDGE_HEIGHT, LEDGE_TIERS, ground_height, ledges_near, _samples
+    crags = ledges_near(-40.0, 40.0, -40.0, 40.0)
+    assert crags and all(math.hypot(b["cx"], b["cy"]) - b["reach"] >= LEDGE_CLEAR for b in crags)   # the birth place is clear
+    near = [b for b in crags if math.hypot(b["cx"], b["cy"]) < 8]
+    far = [b for b in crags if math.hypot(b["cx"], b["cy"]) > 30]
+    assert max(map(_crag_height, near)) < 0.45 and max(map(_steepest, near)) < 60 and all(len(b["tiers"]) == 1 for b in near)
+    assert max(map(_crag_height, far)) > 1.0 and max(map(_steepest, far)) == 90.0
+    assert any(len(b["tiers"]) == LEDGE_TIERS for b in far)                                  # terraced out there
+    assert all(LEDGE_HEIGHT[0] - 1e-9 <= _crag_height(b) <= LEDGE_HEIGHT[1] + 1e-9 for b in crags)
+    b = max(far, key=lambda b: len(b["tiers"]))
+    top = b["tiers"][-1]["poly"].mean(axis=0)
+    assert ground_height("ledges", top[0], top[1]) == pytest.approx(_crag_height(b))        # on the highest terrace
+    assert [(b["cx"], b["cy"]) for b in ledges_near(-40.0, 40.0, -40.0, 40.0)] == [(b["cx"], b["cy"]) for b in crags]   # a fixed world
+    spider = Spider("ledges")
+    assert spider.z > 0.05 and spider.pose()["ledges"] and Spider().pose()["ledges"] == []
+    n = _samples("ledges")
+    size = spider.model.hfield_size[0, 2]
+    field = spider.model.hfield_data.reshape(n, n) * size - size / 2
+    axis = np.linspace(-12.0, 12.0, n)
+    pick = np.random.default_rng(0).integers(0, n, (500, 2))
+    assert np.allclose(field[pick[:, 0], pick[:, 1]], ground_height("ledges", axis[pick[:, 1]], axis[pick[:, 0]]), atol=1e-6)
+
+
+def test_a_ledge_wall_is_seen_and_felt():
+    from spider.body import ledges_near
+    crag = next(b for b in ledges_near(-40.0, 40.0, -40.0, 40.0) if b["tiers"][0]["run"] == 0.0 and b["tiers"][0]["height"] > 0.3)
+    spider = Spider("ledges")
+    # the body 0.9 m off the foot's wall at its first corner's side, facing the crag, the world laid there as a recentre lays it
+    corner = crag["tiers"][0]["poly"][0]
+    away = np.array([corner[0] - crag["cx"], corner[1] - crag["cy"]])
+    away /= np.linalg.norm(away)
+    x, y = corner + 0.9 * away
+    spider.offset = (round(x / 0.01) * 0.01, round(y / 0.01) * 0.01)
+    spider._relay_world()
+    spider.data.qpos[0:2] = (x - spider.offset[0], y - spider.offset[1])
+    yaw = math.atan2(-away[1], -away[0])                   # toward the crag
+    spider.data.qpos[3:7] = (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2))
+    mujoco.mj_forward(spider.model, spider.data)
+    spider._settle()
+    assert spider.sight()[0] < 1.2                         # ahead: the wall, within reach of the sight
+    felt = False
+    for _ in range(60):
+        spider.data.qvel[0:2] = -0.8 * away                # pushed at the wall
+        spider.step([1] * JOINTS)
+        felt = felt or bool(spider.touches().any())
+    assert felt
+
+
+def test_save_and_restore_continue_on_the_ledges_bit_for_bit():
+    rng = np.random.default_rng(3)
+    commands = rng.integers(0, 3, (40, JOINTS))
+    a = Spider("ledges")
+    for c in commands[:20]:
+        a.step(c)
+    b = Spider.restore(a.state_dict())
+    for c in commands[20:]:
+        a.step(c)
+        b.step(c)
+    assert np.array_equal(a.data.qpos, b.data.qpos) and np.array_equal(a.data.qvel, b.data.qvel)

@@ -264,6 +264,82 @@ function drawArena(name, terrains, at) {               // the ground, its grid a
 }
 drawArena('flat');
 
+// --- the ledges: body.py's crags, drawn where the pose says they stand: per crag a tone for its stone and its tiers
+// from the foot up, each its base, height, walls' run (how far a wall's foot lies out from the top's edge, 0 upright)
+// and outline's corners, as the height field has them: a level top and walls down to the tier below, their foot's
+// corners rounded as the field's are. The page has none of its own.
+const ledges = new THREE.Group();
+scene.add(ledges);
+const LEDGE_ARC = 4;                                  // points on each rounded corner of a wall's foot
+let ledgesDrawn = '';
+function tierGeometry([base, profile, flat]) {
+  const poly = [];
+  for (let i = 0; i < flat.length; i += 2) poly.push([flat[i], flat[i + 1]]);
+  const n = poly.length, rings = [];
+  for (let p = 0; p < profile.length; p += 2) {       // a ring of the outline per point of the profile: drawn in on the top, out beyond it
+    const d = profile[p], z = base + profile[p + 1], ring = [];
+    for (let i = 0; i < n; i++) {
+      const [px, py] = poly[(i + n - 1) % n], [x, y] = poly[i], [qx, qy] = poly[(i + 1) % n];
+      const l0 = Math.hypot(x - px, y - py), l1 = Math.hypot(qx - x, qy - y);
+      const n0 = [(y - py) / l0, -(x - px) / l0], n1 = [(qy - y) / l1, -(qx - x) / l1];   // outward: right of a counter-clockwise edge
+      let a0 = Math.atan2(n0[1], n0[0]), a1 = Math.atan2(n1[1], n1[0]);
+      while (a1 < a0) a1 += 2 * Math.PI;
+      const miter = 1 + n0[0] * n1[0] + n0[1] * n1[1];
+      for (let k = 0; k <= LEDGE_ARC; k++) {
+        if (d > 0) {                                  // beyond the edge: round the corner
+          const a = a0 + (a1 - a0) * k / LEDGE_ARC;
+          ring.push([x + d * Math.cos(a), y + d * Math.sin(a), z]);
+        } else ring.push([x + d * (n0[0] + n1[0]) / miter, y + d * (n0[1] + n1[1]) / miter, z]);   // on the top: the edges drawn in
+      }
+    }
+    rings.push(ring);
+  }
+  const m = rings[0].length, position = [], index = [];
+  for (const ring of rings)
+    for (const [x, y, z] of ring) {                    // cut at the ground's rim: beyond it the page draws no ground, nor rock on it
+      const r = Math.hypot(x, y), k = r > GROUND_RADIUS ? GROUND_RADIUS / r : 1;
+      position.push(x * k, y * k, z);
+    }
+  for (let r = 0; r + 1 < rings.length; r++)          // the wall, ring to ring from the top's edge down to its foot
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m, a = r * m, b = (r + 1) * m;
+      index.push(b + i, b + j, a + j, b + i, a + j, a + i);
+    }
+  const c = position.length / 3, cx = poly.reduce((v, p) => v + p[0], 0) / n, cy = poly.reduce((v, p) => v + p[1], 0) / n;
+  position.push(cx, cy, base + profile[1]);            // the top: a fan about its middle (the outline is convex)
+  for (let i = 0; i < m; i++) index.push(c, i, (i + 1) % m);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.setIndex(index);
+  return g;
+}
+function drawLedges(list) {
+  const key = JSON.stringify(list);
+  if (key === ledgesDrawn) return;
+  ledgesDrawn = key;
+  for (const m of ledges.children) m.geometry.dispose();
+  for (const m of new Set(ledges.children.map(m => m.material))) m.dispose();
+  ledges.clear();
+  for (const [tone, tiers] of list) {
+    const corners = tiers[0][2], run = tiers[0][1][tiers[0][1].length - 2], n = corners.length;   // the foot's reach beyond the outline
+    let near = Infinity;                               // the foot's outline's nearest point to the arena's middle
+    for (let i = 0; i < n; i += 2) {
+      const ax = corners[i], ay = corners[i + 1], ex = corners[(i + 2) % n] - ax, ey = corners[(i + 3) % n] - ay;
+      const t = Math.min(1, Math.max(0, -(ax * ex + ay * ey) / (ex * ex + ey * ey)));
+      near = Math.min(near, Math.hypot(ax + t * ex, ay + t * ey));
+    }
+    if (near - run >= GROUND_RADIUS) continue;          // wholly beyond the ground drawn
+    const material = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.07 + 0.06 * tone, 0.08, 0.3 + 0.22 * tone), roughness: 0.95 });   // smooth shaded: the edges are round
+    for (const tier of tiers) {
+      const g = tierGeometry(tier);
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      ledges.add(mesh);
+    }
+  }
+}
+
 // --- the shrubs (shrubs.js): the world's, drawn where the pose says they stand (none from a server older than they are)
 const shrubs = new Shrubs();
 scene.add(shrubs.group);
@@ -639,6 +715,7 @@ function draw(pose) {
   lastPose = pose;
   drawArena(pose.arena || 'flat', described && described.terrains, pose.offset);
   shrubs.draw(pose.shrubs || [], GROUND_RADIUS - 0.3);
+  drawLedges(pose.ledges || []);
   spider.position.set(pose.x, pose.y, pose.z);
   const [w, x, y, z] = pose.quat;                    // MuJoCo's order; three.js takes x, y, z, w
   spider.quaternion.set(x, y, z, w);
@@ -997,7 +1074,7 @@ function describedBy(d) {
   stanceSum();
   worstSum();
   $('arena').value = r.arena || 'flat';
-  $('shrubs').value = r.shrubs || 'none';
+  $('shrubs').value = r.shrubs || 'some';
   if (lastPose) drawArena(r.arena || 'flat', d.terrains, lastPose.offset);
   $('birth-seed').value = d.seed;
   $('birth-layout').value = d.layout || 'leg';
@@ -1083,8 +1160,8 @@ function law(m) {
   if (!r) return '—';
   const parts = [r.window > 1 ? `window ${r.window}` : 'progress'];
   if (r.course !== null && r.course !== undefined) parts.push(`course ${fmt(r.course, 2)} rad${r.strict ? ', strict' : ''} · along it ${fmt(m.distance_course)} m`);
-  if (r.pay_per_metre !== 40) parts.push(`${r.pay_per_metre}/m`);
-  if (r.backward_pay) parts.push(`backward ${r.backward_pay}`);
+  if (r.pay_per_metre !== 20) parts.push(`${r.pay_per_metre}/m`);                 // life.py's defaults since 2026-12-19: 20 a metre,
+  if (r.backward_pay !== 1) parts.push(r.backward_pay ? `backward ${r.backward_pay}` : 'backward free');   // backward charged in full
   if (r.high_water) parts.push(`high-water${r.old_ground ? ' leaking ' + r.old_ground : ''} · mark ${fmt(m.mark)} m`);
   // the charge a foot and the floor it is short of, both named: "stance 0.1 of 1" read as a share
   if (r.stance_pay) { const floor = r.stance_floor || 4;
@@ -1095,13 +1172,13 @@ function law(m) {
   if (r.rear_pay) parts.push(`rear ${r.rear_pay}`);
   if (r.head_pay) parts.push(`head ${r.head_pay}`);
   if (r.touchdown_pay) parts.push(`touchdown ${r.touchdown_pay}`);
-  if (r.sway_pay) parts.push(`sway ${r.sway_pay}${r.sway_moments && r.sway_moments !== 20 ? ' over ' + r.sway_moments : ''}`);
-  if (r.idle_leg_pay) parts.push(`idle leg ${r.idle_leg_pay}${r.idle_moments && r.idle_moments !== 20 ? ' after ' + r.idle_moments : ''}`);
+  if (r.sway_pay) parts.push(`sway ${r.sway_pay}${r.sway_moments && r.sway_moments !== 10 ? ' over ' + r.sway_moments : ''}`);
+  if (r.idle_leg_pay) parts.push(`idle leg ${r.idle_leg_pay}${r.idle_moments && r.idle_moments !== 10 ? ' after ' + r.idle_moments : ''}`);
   if (r.upright_pay) parts.push(`upright ${r.upright_pay}`);
   if (r.torque_pay) parts.push(`torque ${r.torque_pay}`);
   if (r.yaw_pay) parts.push(`yaw ${r.yaw_pay}`);
   if (r.arena && r.arena !== 'flat') parts.push(r.arena);
-  if (r.shrubs && r.shrubs !== 'none') parts.push(`${r.shrubs} shrubs`);
+  if (r.shrubs && r.shrubs !== 'some') parts.push(r.shrubs === 'none' ? 'no shrubs' : `${r.shrubs} shrubs`);   // some: the default since 2026-12-19
   const changes = described.law_changes ? described.law_changes.length : 0;
   if (changes) parts.push(`a schedule: changed ${changes}×`);
   return parts.join(' · ');
@@ -1444,7 +1521,7 @@ $('apply-law').addEventListener('click', applyLaw);
 $('apply-law-progress').addEventListener('click', applyLaw);
 // The arena and the shrubs: the ground and what stands on it are the world's law, unlike the colours
 // below them, so a change is a law change on the living brain and makes the life a schedule.
-for (const [name, founder] of [['arena', 'flat'], ['shrubs', 'none']]) {
+for (const [name, founder] of [['arena', 'flat'], ['shrubs', 'some']]) {
   $(name).addEventListener('change', async (e) => {
     const was = (described && described.reward && described.reward[name]) || founder;
     if (await control({ op: 'law', value: { [name]: e.target.value } })) refreshDescription();

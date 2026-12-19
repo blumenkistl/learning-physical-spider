@@ -58,14 +58,20 @@ under Linux (WSL2); other versions and systems are untried.
 ## How to get your spider running
 
 ```sh
-.venv/bin/python3 server.py --pay-per-metre 20 --backward-pay 1
+.venv/bin/python3 server.py
 ```
+
+Since 2026-12-19 a fresh start takes the owner's settings of that day: 20 a metre, backward charged in full
+(`backward_pay` 1), some shrubs on the plane, every hint off, the life at the page's `max` pace (as fast as the
+machine runs it; `--pace 20` is the world's own time), and a founder with maturity and with the recall memory
+keeping a moment for good from 32 tellings. Until then it was 40 a metre, backward free, no shrubs, 20 moments a
+second and `recall_kept` 8.
 
 A newborn gets a slot per leg, the founder's layout since 2026-12-19. In the measurement below a slot per pair
 went further (`--layout pair`).
 
 1. **Let it learn to walk.** Flat ground, no course, every hint at 0: the law the measurement below was
-   made under. In the first 20,000 moments little shows; from about 30,000 the body speeds up.
+   made under, but for the shrubs, which it had none of (`--shrubs none` gives that). In the first 20,000 moments little shows; from about 30,000 the body speeds up.
 2. **Lower `pay per metre` to 10** on the page once it runs about 40 cm/s (the two measured lives: moment
    40,000), so that the cap does not hide further speed.
 3. **Then give it more to learn**: a course, `hills`, `steep`. Unmeasured with this founder.
@@ -130,7 +136,8 @@ founder before.
 ### The recall memory in the founder
 
 From 2026-12-19 the founder is born with Cadence's recall memory (`recall=true`) and its options: `recall_strength`,
-`recall_importance`, `recall_consolidation` 0.1, `recall_match` 0.5, `recall_kept` 8 and `recall_sense` 8. It is the
+`recall_importance`, `recall_consolidation` 0.1, `recall_match` 0.5, `recall_kept` 32 (8 until the same evening, Cadence's own;
+the owner's choice, unmeasured) and `recall_sense` 8. It is the
 owner's choice, made without a nursery comparison against `recall=false` at matched moments and seeds: an exception
 to this project's rule for founder genes, named here as one. Nothing in this README says the memory helps this body
 walk. The memory was the founder's once before, from 2026-12-12, and was taken out on 2026-12-13.
@@ -140,9 +147,20 @@ What is counted: a newborn with every sense has 2,203 neurons with the memory an
 its genes, so one made with `recall=false` says so. A life saved under the founder of 2026-12-16 goes on without the
 memory; a load names `recall=False` in its genes. `--gene recall=false` gives that founder's newborn.
 
+### Maturity in the founder
+
+From 2026-12-19 the founder is also born with Cadence's maturity (`maturity=true`, `maturity_scale` 10,
+`maturity_recovery` 200,000). The brain counts how much it has changed its actor's synapses; the more it has, the
+smaller its steps (half at the scale), and a brain that learns nothing for long grows young again over about
+200,000 moments. Cadence's docs give it for a brain that keeps learning after it has a skill this learning should
+not erase. It is the owner's choice, made without a nursery comparison against `maturity=false`: another
+exception to the rule for founder genes, named here as one. Not measured on this body: whether a walk is kept
+better, or learned slower. `--gene maturity=false` gives the brain without it. Every save of the founder of that
+day without maturity is of body `999824f0c662c374`, which no later body continues.
+
 ## The body (`spider/model.py`)
 
-Body `999824f0c662c374`. The numbers are chosen, not measured; the proportions are by eye after a photograph
+Body `3fb856595553ae40` since 2026-12-19, the body before (`999824f0c662c374`) with a stronger adhesion. The numbers are chosen, not measured; the proportions are by eye after a photograph
 of a red-knee tarantula. `MODEL_DIGEST` names the body, and a save continues only in the body it was made in.
 The page draws the body as a robot on a first visit and can draw it as the tarantula (`look` in the body panel,
 kept in the browser): only the drawing changes, not the model, its digest or the life.
@@ -159,7 +177,7 @@ kept in the browser): only the drawing changes, not the model, its digest or the
 
 - **Muscles** are MuJoCo position servos, one per joint. Damping is torque over speed, so a stronger muscle is
   not a faster one: `RATE_SCALE` sets the speed.
-- **Feet:** a 16 mm sphere (friction 0.5) that a 0.1 N adhesion draws to the floor, and a folding claw
+- **Feet:** a 16 mm sphere (friction 0.5) that a 0.15 N adhesion draws to the floor, and a folding claw
   (friction 1.8) that holds against slipping back and gives way forward.
 - **Physics:** 1 ms steps, 50 per moment, `implicitfast`, elliptic friction cones, stiff contacts, 20 `noslip`
   passes so a standing foot does not creep.
@@ -167,7 +185,24 @@ kept in the browser): only the drawing changes, not the model, its digest or the
 **What this body can do.** A scripted alternating tetrapod outside any life (6,000 moments, one run each, the
 best of half-cycles 3, 4 and 6; 2026-12-14) went 128.7 cm/s on `flat` and 62.2 cm/s on `steep`. With the hips
 of the body before (0.02 N·m, half the speed) it went 38.8 and 23.6, and 5.4 where `steep` rises more than 10
-degrees. A gait that never steers can wedge itself: some half-cycles stalled on `steep`.
+degrees. A gait that never steers can wedge itself: some half-cycles stalled on `steep`. Measured on body
+`999824f0c662c374`, with 0.1 N of adhesion; not repeated on this body.
+
+**Climbing and the adhesion.** A probe outside any life (2026-12-19, MuJoCo 4.2.0, one run each): every muscle
+holds its setpoint, the slope is gravity tilted by its angle on the plane, and the adhesion is set at run time.
+Standing on all eight feet for 10 s, the body slid at 30 to 60 degrees with no adhesion, and held at 90 degrees
+in every direction with 0.1 N or more. Lifting a foot on the level, every leg lifted its foot clear at up to
+0.15 N; at 0.18 the hind legs did for 95 % of a second, at 0.2 for 35 %, and at 0.3 no leg did. With legs
+raised on the slope, head uphill (sideways at 0.15 N it held throughout):
+
+| adhesion | one leg raised | four legs raised (L1 R2 L3 R4) |
+| --- | --- | --- |
+| 0.1 N | held to 60 degrees, fell from 75 | held to 45 degrees, fell from 60 |
+| 0.15 N | held to 90 degrees | held to 60 degrees, fell from 75 |
+
+So at 0.15 N a body that raises one leg at a time holds on a wall, and a tetrapod gait holds to 60 degrees. That
+it can climb is not measured: no arena has a wall yet, the step from the floor onto a wall is untried, and no
+brain has learned it. Chosen by the owner on this probe.
 
 ## A moment (`spider/body.py`)
 
@@ -205,8 +240,9 @@ rate, roll and pitch; and one contact flag per foot. Six options, all on unless 
 
 ## The reward (`spider/life.py`)
 
-Progress along the body's own heading pays `pay_per_metre` (40 as shipped; start at 20, above), at most 0.5 a
-moment either way. Backward and standing still pay nothing unless `backward_pay` charges them.
+Progress along the body's own heading pays `pay_per_metre` (20 as shipped since 2026-12-19, 40 before), at most
+0.5 a moment either way. Standing still pays nothing; backward costs `backward_pay`'s share of a metre forward
+(1 as shipped since 2026-12-19, 0 before: free).
 
 | setting | what it changes in the outcome |
 | --- | --- |
@@ -243,11 +279,31 @@ reach the cap every act pays the same: in both the brain learns little. The page
 - `hills`: four cosine waves, about ±6 cm, half of it steeper than 3.5 degrees, at most 8.
 - `steep`: the same waves at 2.5 times the height, about ±15 cm, half of it steeper than 9 degrees, at most 20.
 - `rocks`: rolling ground with angular rocks, boulders and level plateaus, the same in every life.
+- `ledges` (since 2026-12-19, to climb on): level ground with crags standing on it, in six of ten cells of a 6 m
+  lattice. A crag is one to three terraces stacked, each of an irregular convex outline (nine corners drawn in and
+  out round a stretched round, the foot 2 to 5.5 m long) with a level top and walls of one steepness all round; the
+  terrace above is smaller and set off to one side, so a crag can be climbed step by step. Every edge is rounded: a terrace's top edge by 8 cm (at most
+  half its height), a wall's foot hollowed by 4 cm. Near the terrain's
+  origin, where a life on it was born, the crags are single, low and gentle; with the distance from it they grow
+  higher, steeper and terraced, up to 1.2 m (more than twice the legs' length) with upright walls, so a body that
+  walks meets harder ones as it goes:
 
-All but `flat` are MuJoCo height fields sampled every 5 cm, with libccd for their contacts: MuJoCo's own
-convex collision pressed the claws sideways where no ledge was. A recentre moves the ground with the body.
+  | distance from the origin | heights | terraces | steepest wall |
+  | --- | --- | --- | --- |
+  | 4 m | 17 to 20 cm | 1 | about 37 degrees |
+  | 12 m | 22 to 53 cm | 1 to 2 | 42 to 61 degrees |
+  | 20 m | 41 to 83 cm | 1 to 2 | 47 to 82 degrees |
+  | 30 m and on | 57 cm to 1.2 m | 1 to 3 | 59 to 90 degrees |
 
-Shrubs (`--shrubs none|some|many`, or the page's select; none unless asked for) stand on any arena: bushes,
+  No crag reaches within 1.5 m of the origin, and no shrub stands on a crag or against its wall. Chosen, not
+  measured: whether a body climbs them, on the adhesion of body `3fb856595553ae40` ("Climbing and the adhesion"),
+  is untried. Physics alone took about 25 ms a moment there under random commands, against 3 to 4 on `flat`.
+
+All but `flat` are MuJoCo height fields, sampled every 5 cm (every 1 cm on `rocks` and `ledges`, so that edges and
+walls stay sharp), with libccd for their contacts: MuJoCo's own convex collision pressed the claws sideways where
+no ledge was. A recentre moves the ground with the body.
+
+Shrubs (`--shrubs none|some|many`, or the page's select; some as shipped since 2026-12-19, none before) stand on any arena: bushes,
 ferns and tufts of grass at fixed places, about 100 or 240 of them on the plane's 23 m square. They are solid and
 in the way, and belong to the law as the arena does. A bush is solid but for its outer leaves; of a fern or a tuft
 only the stock is. None is laid within 70 cm of the body.
@@ -267,7 +323,7 @@ reset starts the newborn's genes again.
 | `need` | 0.2 | the reward a moment below which the brain wants more; at threshold 0 it is awake anyway |
 | `entropy` | 0 | pulls toward an even policy |
 | `consolidation` | 0.1 | the rate at which the recall memory teaches the cortex the paid acts it needed the memory's read for (Cadence's `recall_consolidation`); not there for a brain born with `recall=false` |
-| `kept` | 8 | the depth, in tellings, from which the recall memory keeps a moment for good (Cadence's `recall_kept`); not there with `recall=false`; unmeasured here |
+| `kept` | 32 | the depth, in tellings, from which the recall memory keeps a moment for good (Cadence's `recall_kept`, 8 its own and the founder's until 2026-12-19); not there with `recall=false`; unmeasured here. Cadence 1.0.0rc1 fixes it at 8 |
 
 `fallen temperature` is help from outside, not the brain's: the application watches the body and retunes the
 temperature. What is tried and learned stays the brain's, and nothing puts the body on its feet. It was added on the
@@ -283,7 +339,7 @@ the heard history (`history_decays`), `hold`, `apical` and the observation codes
 ```sh
 .venv/bin/python3 -m pytest                                        # the tests
 .venv/bin/python3 -m spider.nursery --moments 3000 --policy brain  # a headless life, measured
-.venv/bin/python3 server.py                                        # the page, at http://127.0.0.1:8080
+.venv/bin/python3 server.py                                        # the page, at http://127.0.0.1:8080, as fast as it runs
 .venv/bin/python3 server.py --port 8081 --runs runs/try            # a second life beside it
 ```
 

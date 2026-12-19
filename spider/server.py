@@ -7,9 +7,9 @@ WebSocket at the life's pace (at most 30 frames a second) and takes controls as 
 
 The flags are the nursery's (``python server.py --help``). Each has an environment variable
 of the same meaning that sets its default: HOST (127.0.0.1), PORT (8080), POLICY (brain),
-SEED (0), PACE (20 moments/s), BACKEND (cpu, the only one), RUNS (runs), AUTOSAVE_MINUTES (5),
+SEED (0), PACE (0: as fast as possible; 20 moments/s until 2026-12-19), BACKEND (cpu, the only one), RUNS (runs), AUTOSAVE_MINUTES (5),
 the law's STANCE_PAY (0), YAW_PAY (0), PROGRESS_WINDOW (1), HIGH_WATER (0), OLD_GROUND (0),
-PAY_PER_METRE (40), BACKWARD_PAY (0), COURSE (off) and STRICT (0), and for a newborn LAYOUT
+PAY_PER_METRE (20), BACKWARD_PAY (1), COURSE (off) and STRICT (0), and for a newborn LAYOUT
 (joint), COMPASS (1), GROUND (1) and UP (1). There is one body (``MODEL_DIGEST``): no flag chooses
 muscles, friction or support, the physics owns them. A saved life in RUNS is continued, with
 its own genes, seed, senses, layout and law; shutdown saves it. The page's settings change the
@@ -135,8 +135,8 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=int(env("PORT", "8080")))
     parser.add_argument("--policy", choices=("brain", "random", "frozen"), default=env("POLICY", "brain"))
     parser.add_argument("--seed", type=int, default=int(env("SEED", "0")))
-    parser.add_argument("--pace", type=float, default=float(env("PACE", "20")),
-                        help="moments a second (default 20; 0 = as fast as possible)")
+    parser.add_argument("--pace", type=float, default=float(env("PACE", "0")),
+                        help="moments a second (default 0 = as fast as possible; 20 is the world's own time)")
     parser.add_argument("--runs", type=Path, default=Path(env("RUNS", "runs")), help="where the life is saved and continued from")
     parser.add_argument("--autosave-minutes", type=float, default=float(env("AUTOSAVE_MINUTES", "5")),
                         help="minutes between autosaves (default 5; 0 = off)")

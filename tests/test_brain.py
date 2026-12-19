@@ -225,7 +225,7 @@ def test_the_reward_learners_options_are_genes():
     import numpy as np
     from spider.brain import compose, genes_from_text
     founder = compose(0, None, inputs=20, backend="cpu")
-    same = compose(0, genes_from_text("hold=none entropy=0 maturity=false"), inputs=20, backend="cpu")
+    same = compose(0, genes_from_text("hold=none entropy=0 maturity=true"), inputs=20, backend="cpu")   # maturity: the founder's since 2026-12-19
     assert founder.basal_ganglia.config.hold is None and founder.basal_ganglia.config.entropy == 0.0
     held = compose(0, genes_from_text("hold=0.9"), inputs=20, backend="cpu")
     assert held.basal_ganglia.config.hold == 0.9
@@ -233,7 +233,9 @@ def test_the_reward_learners_options_are_genes():
     tuned = compose(0, genes_from_text("hold=0.97 entropy=0.2 maturity=true maturity_scale=20"), inputs=20, backend="cpu")
     config = tuned.basal_ganglia.config
     assert config.hold == 0.97 and config.entropy == 0.2
-    assert tuned.basal_ganglia.maturity is not None and founder.basal_ganglia.maturity is None
+    plain = compose(0, genes_from_text("maturity=false"), inputs=20, backend="cpu")
+    assert tuned.basal_ganglia.maturity is not None and founder.basal_ganglia.maturity is not None
+    assert plain.basal_ganglia.maturity is None
     rng = np.random.default_rng(0)
     tuned.live([rng.random(20)])
     for _ in range(5):
