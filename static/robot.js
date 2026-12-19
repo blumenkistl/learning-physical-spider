@@ -11,6 +11,8 @@ import * as THREE from 'three';
 export const ROBOT_OWN = { prosoma: 0xd9dee4, abdomen: 0x4b5664, legs: 0xa3adb8, knees: 0x004257 };
 
 const TIBIA = 0.016, TARSUS = 0.0085, HIP = 0.024, KNEE = 0.023, ANKLE = 0.0135;   // drawn half-widths, m
+const GIRTH = 1.35;   // the legs' segments and joints drawn this much thicker across, not longer; only the drawing:
+                      // the body's capsules, its contacts and the feet (drawn at their own radius) are unchanged
 const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 // Something for metal to mirror: a dark room with a bright ceiling and two strips of light.
@@ -48,6 +50,8 @@ export class Robot {
     this.lampOff = new THREE.MeshBasicMaterial({ color: 0x20303a });   // an ankle's lamp while its foot is in the air
     this.hullParts = [];
     this.legs = [];
+    this.name = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      roughness: 0.5, metalness: 0.3, envMap, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   }
 
   paint(skin) {
@@ -152,6 +156,11 @@ export class Robot {
     slice(-0.97, 0.99, 0.92, this.dark, 16);
     shells.forEach(([from, to], i) => slice(from, to, 1.0, i % 2 ? this.armour : this.hull));
     for (const x of [-0.475, 0.025, 0.525]) slice(x - 0.012, x + 0.012, 0.955, this.glow, 1, false);
+    const name = decal(a, b, c, -0.45, 0.0, 3, -0.43, -0.02, Math.PI / 3);   // the name across the light shell's back
+    if (this.name.map) this.name.map.dispose();
+    this.name.map = lettering('cadence', name.userData.aspect);
+    this.name.needsUpdate = true;
+    this.mesh(name, this.name, g, false);
     const vent = this.mesh(new THREE.TorusGeometry(0.036, 0.006, 8, 24).rotateY(Math.PI / 2), this.frame, g);
     vent.position.x = -0.93 * a;
     const fire = this.mesh(new THREE.CircleGeometry(0.031, 24).rotateY(-Math.PI / 2), this.glow, g, false);
@@ -237,13 +246,14 @@ export class Robot {
     for (const part of leg.parts) part.visible = true;
     _out.subVectors(ankle, hip).setZ(0);                 // the leg's plane stands on the torso; the hinges lie across it
     if (_out.lengthSq() > 1e-6) leg.axis.crossVectors(_out.normalize(), Z);
-    stretch(leg.coxa, root, hip, leg.axis);
-    stretch(leg.femur, hip, knee, leg.axis);
-    stretch(leg.tibia, knee, ankle, leg.axis);
-    stretch(leg.tarsus, ankle, foot, leg.axis);
+    stretch(leg.coxa, root, hip, leg.axis, GIRTH);
+    stretch(leg.femur, hip, knee, leg.axis, GIRTH);
+    stretch(leg.tibia, knee, ankle, leg.axis, GIRTH);
+    stretch(leg.tarsus, ankle, foot, leg.axis, GIRTH);
     for (const [servo, at, along] of [[leg.hip, hip, leg.femur], [leg.knee, knee, leg.tibia], [leg.ankle, ankle, leg.tarsus]]) {
       servo.position.copy(at);
       servo.quaternion.copy(along.quaternion);
+      servo.scale.setScalar(GIRTH);
     }
     leg.foot.position.copy(foot);
     leg.lamp.material = planted ? this.glow : this.lampOff;
@@ -252,8 +262,76 @@ export class Robot {
   }
 }
 
+// A word drawn on a canvas of this width to height, dark on clear, as large as it fits; the canvas's top is the
+// texture's top.
+function lettering(word, aspect) {
+  const canvas = document.createElement('canvas');
+  canvas.height = 256;
+  canvas.width = Math.min(4096, Math.round(256 * aspect));
+  const ctx = canvas.getContext('2d');
+  let size = canvas.height * 0.9;
+  ctx.font = `700 ${size}px system-ui, sans-serif`;
+  size *= Math.min(1, canvas.width * 0.92 / ctx.measureText(word).width);
+  ctx.font = `700 ${size}px system-ui, sans-serif`;
+  ctx.fillStyle = '#1a1e24';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(word, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+// A patch lying on a shell that rear()'s slice() turns (twelve flat sides, the profile in `steps` straight pieces
+// from x = from to x = to, in shares of the semi-axis a): x from x0 to x1, and round the back from -spread to
+// +spread about the top. The word runs round the body and reads from left to right seen from behind, its letters
+// standing toward the head: u grows toward -y, v toward +x. userData.aspect is the patch's length round to its width.
+function decal(a, b, c, from, to, steps, x0, x1, spread) {
+  const xs = Array.from({ length: steps + 1 }, (_, i) => from + (to - from) * i / steps);
+  const radius = x => {                                 // the profile's radius at x: straight between its points
+    const j = Math.min(steps - 1, Math.max(0, Math.floor((x - from) / (to - from) * steps)));
+    const t = (x - xs[j]) / (xs[j + 1] - xs[j]);
+    const r = k => Math.sqrt(Math.max(0, 1 - xs[k] * xs[k])) + 1e-4;
+    return r(j) + (r(j + 1) - r(j)) * t;
+  };
+  const SIDE = Math.PI / 6, START = Math.PI / 12;       // the lathe's corners lie at phi = START + k SIDE (y = -r sin phi, z = r cos phi)
+  const round = phi => {                                // the point of the twelve-sided ring at lathe angle phi, unscaled, radius 1
+    const k = Math.floor((phi - START) / SIDE), p0 = START + k * SIDE, t = (phi - p0) / SIDE;
+    return [-Math.sin(p0) * (1 - t) - Math.sin(p0 + SIDE) * t, Math.cos(p0) * (1 - t) + Math.cos(p0 + SIDE) * t];
+  };
+  const nphi = 48, nx = 12;
+  const phis = Array.from({ length: nphi + 1 }, (_, i) => -spread + 2 * spread * i / nphi);
+  const along = [0];                                    // the length round the back at the patch's middle, for u
+  const rm = radius((x0 + x1) / 2);
+  for (let i = 1; i <= nphi; i++) {
+    const [y0, z0] = round(phis[i - 1]), [y1, z1] = round(phis[i]);
+    along.push(along[i - 1] + Math.hypot((y1 - y0) * b * rm, (z1 - z0) * c * rm));
+  }
+  const position = [], uv = [], index = [];
+  for (let j = 0; j <= nx; j++) {
+    const x = x0 + (x1 - x0) * j / nx, r = radius(x) * 1.003;
+    for (let i = 0; i <= nphi; i++) {
+      const [y, z] = round(phis[i]);
+      position.push(x * a, y * r * b, z * r * c);
+      uv.push(along[i] / along[nphi], j / nx);
+    }
+  }
+  for (let j = 0; j < nx; j++) for (let i = 0; i < nphi; i++) {
+    const p = j * (nphi + 1) + i, q = p + nphi + 1;
+    index.push(p, p + 1, q, q, p + 1, q + 1);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  geometry.userData.aspect = along[nphi] / ((x1 - x0) * a);
+  return geometry;
+}
+
 const _out = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4();
-function stretch(part, from, to, axis) {                 // y from one point to the other, x as near the hinge's axis as it goes
+function stretch(part, from, to, axis, girth = 1) {      // y from one point to the other, x as near the hinge's axis as it goes; girth across
   _y.subVectors(to, from);
   const length = Math.max(_y.length(), 1e-6);
   _y.divideScalar(length);
@@ -263,5 +341,5 @@ function stretch(part, from, to, axis) {                 // y from one point to 
   _z.crossVectors(_x, _y);
   part.position.copy(from);
   part.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
-  part.scale.set(1, length, 1);
+  part.scale.set(girth, length, girth);
 }
