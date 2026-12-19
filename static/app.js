@@ -411,9 +411,9 @@ scene.add(spider);
 const tarantula = new THREE.Group();
 const robot = new Robot(renderer);
 spider.add(tarantula, robot.group);
-let look = 'tarantula';
+let look = 'robot';                                  // the page's first look; a choice in the body panel is kept in this browser
 function setLook(name) {
-  look = name === 'robot' ? 'robot' : 'tarantula';
+  look = name === 'tarantula' ? 'tarantula' : 'robot';
   tarantula.visible = look === 'tarantula';
   robot.group.visible = look === 'robot';
   if (lastPose) draw(lastPose);                      // a paused life sends no new pose: dress the last one
@@ -1543,10 +1543,10 @@ for (const name of Object.keys(SKIN_OWN)) {
 paintSkin();
 let keptLook = null;
 try { keptLook = localStorage.getItem('look'); } catch (e) { /* no storage */ }
-showLook(keptLook || 'tarantula');
+showLook(keptLook || 'robot');
 $('look').addEventListener('change', (e) => {
   showLook(e.target.value);
-  try { if (look === 'tarantula') localStorage.removeItem('look'); else localStorage.setItem('look', look); } catch (err) { /* no storage */ }
+  try { localStorage.setItem('look', look); } catch (err) { /* no storage */ }   // kept either way: an empty key is the first look
 });
 $('skin-default').addEventListener('click', () => {        // the shown look's colours only
   const { own, skin, key } = LOOKS[look];

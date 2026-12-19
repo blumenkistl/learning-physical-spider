@@ -133,8 +133,8 @@ memory; a load names `recall=False` in its genes. `--gene recall=false` gives th
 
 Body `999824f0c662c374`. The numbers are chosen, not measured; the proportions are by eye after a photograph
 of a red-knee tarantula. `MODEL_DIGEST` names the body, and a save continues only in the body it was made in.
-The page can draw the same body as a robot (`look` in the body panel): only the drawing changes, not the
-model, its digest or the life.
+The page draws the body as a robot on a first visit and can draw it as the tarantula (`look` in the body panel,
+kept in the browser): only the drawing changes, not the model, its digest or the life.
 
 - **Torso:** a free body of 22 g, 65 % in the prosoma and 35 % in the abdomen, with a head and a waist that
   touch the floor but carry no mass. With the legs 30 g.
