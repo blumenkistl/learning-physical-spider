@@ -982,6 +982,7 @@ function describedBy(d) {
   if (lastState) $('law').textContent = law(lastState);
   $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '') + (d.touch ? ', the touch sense' : '') + (d.sight ? ', the sight' : '');
   $('cadence-version').textContent = d.cadence || '—';
+  $('mujoco-version').textContent = d.mujoco || '—';
   const r = d.reward || {};
   // The fields are filled from the server's law only when that law is new to the page: a
   // description re-read for another reason (the socket reconnecting) leaves a half-made edit alone.
