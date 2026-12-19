@@ -43,8 +43,15 @@ command in this README names `.venv/bin/python3`. Whoever prefers it activates i
 `runs/`, where the server saves the life and continues it from.
 
 `requirements.txt` brings everything: `cadence-net[fast]==0.110.0` (the brain; `[fast]` is numba
-and scipy, the compiled CPU path), `mujoco==4.0.1` (the physics, a wheel that needs no system
+and scipy, the compiled CPU path), `mujoco==4.2.0` (the physics, a wheel that needs no system
 library and no display), numpy, aiohttp (the server) and pytest with its plugins (the tests).
+
+MuJoCo is 4.2.0 since 2026-12-19, and 4.0.1 before. Every reading in this README was made under 4.0.1. Under
+4.2.0 the same body moves the same within about 1e-9 at first; this grows to more than a millimetre after
+some 260 moments on `flat`, and is already 0.5 mm after the first moment on `rocks`. A life saved under 4.0.1
+loads and continues, and the load notes that the continuation is not bit-identical; under 4.2.0 itself
+continuation stays exact. Physics alone took 3.3 ms a moment on `flat` against 5.2 under 4.0.1, and 16.8
+against 18.7 on `rocks` (400 moments, random commands, this machine).
 CPU only: nothing installs torch or CUDA, and no graphics card is used. Developed on Python 3.12
 under Linux (WSL2); other versions and systems are untried.
 
