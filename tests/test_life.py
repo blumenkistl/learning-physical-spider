@@ -1606,7 +1606,7 @@ def test_a_life_saved_under_the_founder_before_names_its_genes(tmp_path):
         old.tick()
     old.save()
     sidecar = json.loads(old.sidecar.read_text())
-    assert sidecar["founder"] == "2026-12-16"
+    assert sidecar["founder"] == "2026-12-19"
     del sidecar["founder"]
     sidecar["genes"] = {}                                    # as a save made before the founder changed
     old.sidecar.write_text(json.dumps(sidecar))
@@ -1631,6 +1631,40 @@ def test_a_life_saved_under_the_founder_before_names_its_genes(tmp_path):
     dated.load()
     assert dated.genes == {**FOUNDER_2026_12_13, "gamma": 0.9}
     assert any("saved before the founder of 2026-12-16" in note for note in dated.notes)
+    assert not any("saved before the founder of 2026-12-19" in note for note in dated.notes)   # its brain holds the memory
+
+
+def test_a_life_saved_under_the_founder_of_2026_12_16_names_that_it_has_no_recall_memory(tmp_path):
+    """A save dated 2026-12-16 was born without the recall memory unless its genes named one: the load reads
+    that from the brain, names recall=False and continues the same brain."""
+    import json
+    old = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", genes={"recall": False, "gamma": 0.9})
+    for _ in range(8):
+        old.tick()
+    old.save()
+    sidecar = json.loads(old.sidecar.read_text())
+    sidecar["founder"] = "2026-12-16"                        # as that founder's lives were saved
+    sidecar["genes"] = {"gamma": 0.9}
+    old.sidecar.write_text(json.dumps(sidecar))
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again.load()
+    assert again.genes == {"gamma": 0.9, "recall": False} and again.kept() is None
+    assert any("saved before the founder of 2026-12-19" in note for note in again.notes)
+    assert not any("saved before the founder of 2026-12-16" in note for note in again.notes)
+    for _ in range(4):
+        a, b = old.tick(), again.tick()
+        assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
+    again.save()
+    assert json.loads(again.sidecar.read_text())["founder"] == "2026-12-19"   # dated anew, its genes naming its own
+    with_memory = Life("brain", seed=0, pace=0, runs=tmp_path / "with", backend="cpu", genes={"recall": True})
+    with_memory.tick()
+    with_memory.save()
+    sidecar = json.loads(with_memory.sidecar.read_text())
+    sidecar["founder"] = "2026-12-16"
+    with_memory.sidecar.write_text(json.dumps(sidecar))
+    kept = Life("brain", seed=0, pace=0, runs=tmp_path / "with", backend="cpu")
+    kept.load()
+    assert kept.genes == {"recall": True} and kept.kept() == 8.0
 
 
 def test_a_life_saved_under_the_founder_before_with_its_entropy_retuned(tmp_path):

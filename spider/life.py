@@ -41,7 +41,7 @@ from .body import ARENAS, SHRUBS, TERRAINS, Spider
 from . import body as _body
 from .model import (ABDOMEN, ABDOMEN_POS, BODY, CLAW_RADIUS, DT, FOOT_RADIUS, HEAD_RADIUS, HEAD_X, HEIGHT, HIP_X, HIP_Y, JOINTS, FEMUR_RADIUS, TIBIA_RADIUS, TARSUS_RADIUS, LEGS, LEG_NAMES,
                     MODEL_DIGEST, PER_SIDE, SIDE, WAIST, WAIST_RADIUS)
-from .brain import (DEFAULT_LAYOUT, FOUNDER_2026_12_13, FOUNDER_SINCE, LAYOUTS, OLD_FOUNDER, FrozenPolicy, RandomPolicy, SpiderBrain, backend_of, fitted, gene_words,
+from .brain import (DEFAULT_LAYOUT, FOUNDER_2026_12_13, FOUNDER_2026_12_16, FOUNDER_SINCE, LAYOUTS, OLD_FOUNDER, FrozenPolicy, RandomPolicy, SpiderBrain, backend_of, fitted, gene_words,
                     genes_from_text, genes_of, make_policy)
 from .senses import DEFAULT as DEFAULT_SENSES, Senses
 
@@ -1456,6 +1456,15 @@ class Life:
         self.genes = {**{k: v for k, v in FOUNDER_2026_12_13.items() if k != "arousal"}, **own, "arousal": arousal}
         self.notes.append(f"saved before the founder of 2026-12-16: the saved life keeps its own, {gene_words(self.genes)}")
 
+    def _founder_of_2026_12_16(self, brain: SpiderBrain) -> None:
+        """A life saved before the founder of 2026-12-19 was born without the recall memory unless its genes
+        named one: its genes name that, read from the brain itself (the memory is composed in: there or not), so
+        the same birth again is the same brain."""
+        own = dict(self.genes or {})
+        if "recall" not in own and getattr(brain.brain, "recall", None) is None:
+            self.genes = {**own, **FOUNDER_2026_12_16}
+            self.notes.append("saved before the founder of 2026-12-19: the saved life keeps its own, recall=False")
+
     def load(self) -> dict[str, Any]:
         """The same brain again, with its pending outcome, and the world it left."""
         if not self.brain_file.exists():
@@ -1525,8 +1534,10 @@ class Life:
                 self._standing_temperature = state.get("standing_temperature")
                 if state.get("founder") is None:
                     self._old_founder(brain)                 # saved before the founder was dated
-                if state.get("founder") != FOUNDER_SINCE:
+                if state.get("founder") not in ("2026-12-16", FOUNDER_SINCE):
                     self._founder_of_2026_12_13()
+                if state.get("founder") != FOUNDER_SINCE:
+                    self._founder_of_2026_12_16(brain)
                 self.turned = float(state["turned"])
                 self.upright_moments = int(state["upright_moments"])
                 self.falls = int(state["falls"])

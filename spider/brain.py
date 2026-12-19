@@ -120,9 +120,9 @@ def joint_commands(answer: Any, layout: str) -> list[int]:
     raise ValueError(f"layout must be one of {LAYOUTS}, not {layout!r}")
 
 # the founder is dated: a save names the founder its brain was born under, and a save without that
-# name was born under the one before (lateral -0.5, entropy 0.1, the recall memory), which a load
-# names in its genes
-FOUNDER_SINCE = "2026-12-16"
+# name was born under the one before 2026-12-13 (lateral -0.5, entropy 0.1, the recall memory), which a load
+# names in its genes; a save of an earlier date names what its founder had and this one has not
+FOUNDER_SINCE = "2026-12-19"
 OLD_FOUNDER = {"lateral": -0.5, "entropy": 0.1, "recall": True}   # what the founder before 2026-12-13 had and the later ones have not
 # what the founder of 2026-12-13 had where this one differs; its heard history (0, 0.8, 0.97, 0.99) is read from the
 # saved brain itself on a load. All of it as genes gives that founder's newborn (README, "Cadence 0.110.0")
@@ -130,6 +130,10 @@ FOUNDER_2026_12_13: dict[str, Any] = {
     "sensory_scale": 4.0, "apical": 0.0, "temperature": 0.3, "eta": 0.03, "eta_bias": 0.003, "eta_critic": 5.0,
     "hold": 0.9, "arousal": {"threshold": 0.2},
 }
+
+# what the founder of 2026-12-16 had where this one differs: no recall memory. A load reads it from the saved brain
+# itself (the memory is there or not); as a gene it gives that founder's newborn, to the bit
+FOUNDER_2026_12_16: dict[str, Any] = {"recall": False}
 
 FOUNDER: dict[str, Any] = {
     # Spider Arena's founder (its nursery grids of 2026-10-08/09), copied:
@@ -171,16 +175,17 @@ FOUNDER: dict[str, Any] = {
     # choice, also unmeasured
     # chosen here, unmeasured against the arena's values:
     "modules": [64, 32],            # the arena: [48, 24] on 32 inputs; chosen for 152 coded inputs, here 424
-    # the recall memory and its options (cadence docs/memory.md, 0.107.0): the founder's since
+    # the recall memory and its options (cadence docs/memory.md, 0.107.0): the founder's for a day from
     # 2026-12-12, the owner's choice on a live life's look (seed 2, flat, about 120,000 moments, its
-    # journal of paid acts growing), not on a nursery comparison (an exception to AGENTS.md's rule,
-    # named in the README); off until then, for cost. Measured only for the cost: 14.0 ms a newborn's
-    # moment as the founder was, 18.4 with these. recall=false gives the founder before, to the bit
+    # journal of paid acts growing), and again since 2026-12-19 (below). recall=false gives the founder without, to the bit
     # (the options are passed only with the memory); each option off gives the brain without it.
-    "recall": False,                # off since 2026-12-13, the owner's choice on the measurement in the README's
-                                    # "The founder's lateral and entropy" (newborns without it stood as well,
-                                    # its read moved no choice, a moment cost about a third more); the options
-                                    # below are what recall=true composes
+    "recall": True,                 # on again since 2026-12-19, the owner's choice without a nursery comparison
+                                    # (an exception to AGENTS.md's rule, named in the README's "The recall memory
+                                    # in the founder"); off from 2026-12-13 until then
+                                    # (the owner's choice on a measurement of that day: newborns without it stood
+                                    # as well, its read moved no choice, a moment cost about a third more); the
+                                    # options below are what it composes, and recall=false gives the founder of
+                                    # 2026-12-16
     "recall_strength": True,        # every slot keeps a depth; a full bank gives up its weakest, not its oldest
     "recall_importance": True,      # the memory learns from what its reads were paid which moments matter
                                     # and writes them deeper (needs recall_strength)

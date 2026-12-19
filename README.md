@@ -114,7 +114,20 @@ at 20.
 
 **Lives saved before.** Such a life goes on with its genes, which a load names, and with the step it was
 born with: Cadence keeps the old rule for a brain saved by 0.109.0 or earlier. Only a newborn gets the
-new one. `FOUNDER_2026_12_13` with `history_decays=0,0.8,0.97,0.99` as genes gives the founder before.
+new one. `FOUNDER_2026_12_13` with `history_decays=0,0.8,0.97,0.99` and `recall=false` as genes gives the
+founder before.
+
+### The recall memory in the founder
+
+From 2026-12-19 the founder is born with Cadence's recall memory (`recall=true`) and its options: `recall_strength`,
+`recall_importance`, `recall_consolidation` 0.1, `recall_match` 0.5, `recall_kept` 8 and `recall_sense` 8. It is the
+owner's choice, made without a nursery comparison against `recall=false` at matched moments and seeds: an exception
+to this project's rule for founder genes, named here as one. Nothing in this README says the memory helps this body
+walk. The memory was the founder's once before, from 2026-12-12, and was taken out on 2026-12-13.
+
+What is counted: a newborn `pair` brain has 2,059 neurons with the memory and 817 without. A reading of a life names
+its genes, so one made with `recall=false` says so. A life saved under the founder of 2026-12-16 goes on without the
+memory; a load names `recall=False` in its genes. `--gene recall=false` gives that founder's newborn.
 
 ## The body (`spider/model.py`)
 
@@ -242,8 +255,8 @@ reset starts the newborn's genes again.
 | `heat` | 2 | one slot at a time samples at `1 + heat * drop` times the temperature, the drop being the reward's fall below the usual |
 | `need` | 0.2 | the reward a moment below which the brain wants more; at threshold 0 it is awake anyway |
 | `entropy` | 0 | pulls toward an even policy |
-| `consolidation` | — | only for a brain born with `recall=true`, which the founder is not |
-| `kept` | — | with `recall=true`: the depth, in tellings, from which the memory keeps a moment for good (Cadence's `recall_kept`, 8); unmeasured here |
+| `consolidation` | 0.1 | the rate at which the recall memory teaches the cortex the paid acts it needed the memory's read for (Cadence's `recall_consolidation`); not there for a brain born with `recall=false` |
+| `kept` | 8 | the depth, in tellings, from which the recall memory keeps a moment for good (Cadence's `recall_kept`); not there with `recall=false`; unmeasured here |
 
 `fallen temperature` is help from outside, not the brain's: the application watches the body and retunes the
 temperature. What is tried and learned stays the brain's, and nothing puts the body on its feet. It was added on the
@@ -251,7 +264,7 @@ owner's choice after a live body (2026-12-17, `recall=true`, temperature 0.2) la
 was up within about 900 once its temperature was set to 1 by hand: one life, one fall, and no comparison. A reading of
 a life with it names it.
 
-Other genes are birth options (`--gene name=value`, or the page's birth field), among them the recall memory,
+Other genes are birth options (`--gene name=value`, or the page's birth field), among them `recall=false` (no recall memory),
 the heard history (`history_decays`), `hold`, `apical` and the observation codes.
 
 ## Running

@@ -45,8 +45,8 @@ def test_newborn_first_moments():
     assert life.has_pending()
     assert life.moments == 5 and life.refusals == 0
     d = life.describe()
-    # 817: the sight's 64 inputs (since 2026-12-17), the touch sense's nine flags (since 2026-12-16), no heard history (none since 2026-12-16) and no recall memory (off since 2026-12-13)
-    assert d["neurons"] == 817 and d["pending"] and d["placement"]["backend"] == "cpu"
+    # 2059: the sight's 64 inputs (since 2026-12-17), the touch sense's nine flags (since 2026-12-16), no heard history (none since 2026-12-16) and the recall memory (since 2026-12-19; 817 without)
+    assert d["neurons"] == 2059 and d["pending"] and d["placement"]["backend"] == "cpu"
 
 
 class StubBrain:
@@ -192,7 +192,7 @@ def test_the_founder_has_no_motor_inhibition_and_no_entropy():
     neurons) and entropy 0; lateral=-0.5 entropy=0.1 gives the founder before."""
     import numpy as np
     from spider.brain import FOUNDER, OLD_FOUNDER, compose
-    assert FOUNDER["lateral"] == 0.0 and FOUNDER["entropy"] == 0.0 and FOUNDER["recall"] is False
+    assert FOUNDER["lateral"] == 0.0 and FOUNDER["entropy"] == 0.0
     def within_motor(brain):
         c = brain.connectome
         motor = np.asarray(c.populations["motor"])
@@ -407,8 +407,12 @@ def test_the_memory_reading_names_what_the_recall_memory_holds():
     assert set(plain["slots"]) <= {0.0, 1.0}
 
 
-def test_the_founder_has_no_recall_memory_and_recall_true_holds_its_options():
-    assert compose(0, inputs=40).recall is None
-    founder = compose(0, {"recall": True}, inputs=40).recall
+def test_the_founder_has_the_recall_memory_with_its_options_and_recall_false_has_none():
+    """Since 2026-12-19 the founder is born with the recall memory; recall=false gives the founder of 2026-12-16."""
+    from spider.brain import FOUNDER, FOUNDER_2026_12_16
+    assert FOUNDER["recall"] is True and FOUNDER_2026_12_16 == {"recall": False}
+    assert compose(0, dict(FOUNDER_2026_12_16), inputs=40).recall is None
+    assert compose(0, {"recall": True}, inputs=40).recall is not None      # named or not, the same memory
+    founder = compose(0, inputs=40).recall
     assert founder is not None and founder.strength and founder.importance
     assert founder.consolidation == 0.1 and founder.match == 0.5 and founder.sense == 8
