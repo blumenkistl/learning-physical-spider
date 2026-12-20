@@ -126,12 +126,15 @@ export class Grasshopper {
     const round = prey[4] ?? 0;
     if (this.round !== null) this.walked += Math.max(0, round - this.round) * CIRCLE / SIZE;
     this.round = round;
+    this.caught = !!prey[5];                           // caught: held where it was, struggling, eaten away
+    this.group.scale.setScalar(SIZE * (0.35 + 0.65 * (prey[6] ?? 1)));   // smaller as it is eaten
   }
 
   update(seconds) {
     if (!this.group.visible) return;
     const t = seconds;
-    if (!this.act && t >= this.next) {               // now and then it sings or hops
+    if (this.caught) this.act = null;                 // caught: no song, no hop
+    if (!this.act && !this.caught && t >= this.next) {   // now and then it sings or hops
       const kind = this.rnd() < 0.3 ? 'sing' : 'hop';   // mostly a hop
       this.act = { kind, start: t, length: kind === 'sing' ? 1.6 : 0.6 };
     }
@@ -172,6 +175,11 @@ export class Grasshopper {
         else foot.z = Math.max(down, -0.012);
       }
       if (hind && sing) foot.z = down + 0.012 * (1 + sing);          // the song: the hind legs rubbed up and down on the wings
+      if (this.caught) {                               // struggling: every leg kicks, the hind ones hardest
+        const kick = Math.sin(2 * Math.PI * 6 * t + 1.7 * n);
+        foot.z = down + (hind ? 0.02 : 0.01) * (1 + kick);
+        foot.x += (hind ? -0.015 : 0.006) * kick;
+      }
       const k = knee(leg.hipV, foot, leg.a, leg.b, leg.poleV);
       Grasshopper.lay(leg.thigh, leg.hipV, k);
       Grasshopper.lay(leg.shin, k, foot);

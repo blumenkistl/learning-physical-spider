@@ -257,13 +257,15 @@ Progress along the body's own heading pays `pay_per_metre` (20 as shipped since 
 | `strict` | under a course, pays the lesser of the course and the body's own heading |
 | `window` | pays the mean progress of this many moments |
 | `carry`, `carry_back` | forward pays only with the belly off the floor; backward on the belly is then free |
-| `meal_pay` | given at once, beside the cap, per grasshopper the head touches and eats (1 as shipped since 2026-12-20; 0 unpaid) |
+| `meal_pay` | given beside the cap each moment the head eats a grasshopper it caught (1 as shipped since 2026-12-20; 0 unpaid) |
 
 Food is an outcome of the world's, not a hint about walking: it is paid only where you have placed grasshoppers
-(the food panel). A meal is paid in the moment it is eaten and beside the cap, so that a moment can bring up to
-1.5: 1 is where Cadence's actor saturates (its `dopamine_cap`), the strongest a moment can be felt, twice the best
-moment of walking. More would not be felt, and paid later it would fall on acts the brain cannot tie to the meal,
-for it does not sense what is still owed. Unmeasured. The brain has no sense of them yet, so a grasshopper is found by chance; unmeasured.
+(the food panel). The head or a front foot touching a grasshopper catches it: it walks no more and struggles where
+it was held. Each moment the head stays at it (within 5 cm more) it is eaten and pays `meal_pay`, beside the cap,
+so that such a moment can bring up to 1.5; after 40 moments of eating, 2 s of the body's world, it is gone and
+counted eaten. A body that walks off leaves it lying and eats on when it comes back. 1 is where Cadence's actor
+saturates (its `dopamine_cap`), the strongest a moment can be felt, and it falls on the moments the head stays at
+its prey, which the vibration sense feels struggling. Unmeasured. The brain has no sense of them yet, so a grasshopper is found by chance; unmeasured.
 
 The hints are shaping, not outcomes: all off as shipped, and none measured with today's founder.
 
@@ -328,8 +330,8 @@ direction drawn from the meal's number (the switch is the world's and saved with
 recentre puts the body back in the middle (the ground under them moves with the body, so they sit on new ground). Each, about
 40 cm long, walks round a circle of 30 cm about its place, breathes, sways its antennae, and now and then stops to sing with its
 hind legs or to hop straight up. Where on its circle one is goes by the world's clock and is the server's: the
-spider's head or a front foot (L1, R1: a spider pins its prey with its front legs) touching it eats it, and
-`meal_pay` pays for it ("The reward"). They have no geom, so the physics is
+spider's head or a front foot (L1, R1: a spider pins its prey with its front legs) touching it catches it, the
+head held at it eats it over 40 moments, and `meal_pay` pays each of them ("The reward"). They have no geom, so the physics is
 unchanged, and no sense reads them yet.
 
 ## The brain, live (`spider/life.py`)

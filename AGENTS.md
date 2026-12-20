@@ -33,7 +33,7 @@ window on that one life.
   inverse kinematics, balance controller or smoothing. Joint ranges, collisions between legs,
   gravity and friction are the world's.
 - **The world supplies problems, never answers.** The reward is the torso's forward progress
-  along its own heading, capped, and food: a grasshopper the head touches pays `meal_pay` at once, beside the cap (an outcome, on since
+  along its own heading, capped, and food: each moment the head eats a grasshopper it caught pays `meal_pay`, beside the cap (an outcome, on since
   2026-12-20 by the owner's choice, paid only where the owner placed food; unmeasured). Being upright is not paid by default: a
   fallen body earns nothing because it makes no progress, and that is the whole lesson. The one
   exception is `upright_pay`, a shaping hint that takes reward for the torso's tilt from level,

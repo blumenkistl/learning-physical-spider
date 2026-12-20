@@ -1782,13 +1782,13 @@ def test_the_shrubs_are_the_laws_and_saved_with_the_life(tmp_path):
     assert life.law()["shrubs"] == "many" and life.body.shrubs == "many"   # the world stays the law's
 
 
-def test_eating_a_grasshopper_pays_the_meal_at_once_beside_the_cap(tmp_path):
-    from spider.body import PREY_CIRCLE, PREY_PACE
+def test_eating_a_grasshopper_pays_each_moment_the_head_stays_at_it(tmp_path):
+    from spider.body import PREY_CIRCLE, PREY_MEAL, PREY_PACE
     from spider.life import TERMS, capped, pay_terms
     from spider.model import DT
     life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
     assert life.law()["meal_pay"] == 1.0
-    terms = pay_terms(1.0, 4, eaten=1)                        # a metre in a moment: the walk at the cap, the meal beside it
+    terms = pay_terms(1.0, 4, eating=1)                       # a metre in a moment: the walk at the cap, the meal beside it
     assert terms["eat"] == 1.0 and capped(terms) == pytest.approx(1.5) and "eat" in TERMS
     body = life.body
     head = body.data.geom_xpos[body._head].copy()
@@ -1796,8 +1796,11 @@ def test_eating_a_grasshopper_pays_the_meal_at_once_beside_the_cap(tmp_path):
     body.prey = [(float(head[0] - PREY_CIRCLE * math.cos(a)), float(head[1] - PREY_CIRCLE * math.sin(a)), 0.0)]
     body._draw_prey()
     life.tick()
-    assert life.eaten == 1 and life.body.prey == [] and "grasshopper eaten" in life.notes[-1]
-    assert life._block[-1]["terms"]["eat"] == 1.0 and life.reward > 0.5
+    assert life._block[-1]["terms"]["eat"] == 1.0 and life.reward > 0.5 and life.body.prey[0][3] is not None
+    life.body.prey = [life.body.prey[0][:4] + (PREY_MEAL - 1,)]   # all but the last moment eaten
+    life.tick()
+    assert life._block[-1]["terms"]["eat"] == 1.0                 # the head stayed at it, within the slack
+    assert life.eaten == 1 and life.body.prey == [] and "grasshopper eaten" in life.notes[-1] and life.last_eaten == life.moments
     life.tick()
     assert life._block[-1]["terms"]["eat"] == 0.0
     with pytest.raises(ValueError):

@@ -568,8 +568,8 @@ def test_save_and_restore_continue_on_the_ledges_bit_for_bit():
     assert np.array_equal(a.data.qpos, b.data.qpos) and np.array_equal(a.data.qvel, b.data.qvel)
 
 
-def test_a_grasshopper_walks_its_circle_and_the_head_touching_it_eats_it():
-    from spider.body import PREY_CIRCLE
+def test_a_grasshopper_is_caught_held_and_eaten_over_a_meals_moments():
+    from spider.body import PREY_CIRCLE, PREY_MEAL
     spider = Spider()
     head = spider.data.geom_xpos[spider._head].copy()
     turn = 1.0
@@ -578,8 +578,17 @@ def test_a_grasshopper_walks_its_circle_and_the_head_touching_it_eats_it():
     spider.prey = [(float(head[0] - PREY_CIRCLE * math.cos(a)), float(head[1] - PREY_CIRCLE * math.sin(a)), turn),
                    (5.0, 5.0, 0.0)]
     spider._draw_prey()
-    assert spider.eat() == 1 and spider.prey == [(5.0, 5.0, 0.0)] and len(spider.pose()["prey"]) == 1
-    assert spider.eat() == 0                                   # the far one stays
+    assert spider.eat() == (1, 0)                              # caught, and a first moment eaten
+    held = spider.prey[0]
+    assert held[3] == pytest.approx(a) and held[4] == 1 and spider.prey[1] == (5.0, 5.0, 0.0)
+    spider.moments += 100                                      # the world goes on: the held one walks no more
+    assert spider._prey_now()[0][:2] == pytest.approx((float(head[0]), float(head[1])))
+    drawn = spider.pose()["prey"][0]
+    assert drawn[5] == 1 and drawn[6] == pytest.approx(1 - 1 / PREY_MEAL, abs=1e-3)
+    for _ in range(PREY_MEAL - 2):
+        assert spider.eat() == (1, 0)
+    assert spider.eat() == (1, 1) and spider.prey == [(5.0, 5.0, 0.0)] and spider.meals == 1   # finished
+    assert spider.eat() == (0, 0)                              # the far one stays free
     before = spider.pose()["prey"][0][4]
     spider.step([1] * JOINTS)
     assert spider.pose()["prey"][0][4] > before                # it walks on by the world's clock
@@ -599,16 +608,18 @@ def test_placed_grasshoppers_are_saved_and_stay_on_the_arena_through_a_recentre(
 
 
 def test_under_refill_a_grasshopper_eaten_comes_back_near_the_body():
-    from spider.body import ARENA_RADIUS, PREY_CIRCLE, PREY_REFILL
+    from spider.body import ARENA_RADIUS, PREY_CIRCLE, PREY_MEAL, PREY_REFILL
     spider = Spider()
     head = spider.data.geom_xpos[spider._head].copy()
     a = spider._prey_round(1.0)
     under = (float(head[0] - PREY_CIRCLE * math.cos(a)), float(head[1] - PREY_CIRCLE * math.sin(a)), 1.0)
+    def meal():
+        return [spider.eat()[1] for _ in range(PREY_MEAL)][-1]
     spider.prey = [under]
-    assert spider.eat() == 1 and spider.prey == [] and spider.meals == 1        # off: gone
+    assert meal() == 1 and spider.prey == [] and spider.meals == 1          # off: gone
     spider.set_refill(True)
     spider.prey = [under]
-    assert spider.eat() == 1 and len(spider.prey) == 1 and spider.meals == 2
+    assert meal() == 1 and len(spider.prey) == 1 and spider.meals == 2
     x, y, _ = spider.prey[0]
     away = math.hypot(x - spider.x, y - spider.y)
     assert PREY_REFILL[0] - 1e-6 <= away <= PREY_REFILL[1] + 1e-6 and math.hypot(x, y) <= ARENA_RADIUS
@@ -625,6 +636,8 @@ def test_a_front_foot_catches_a_grasshopper_and_a_hind_foot_does_not():
         return [(float(at[0] - PREY_CIRCLE * math.cos(a)), float(at[1] - PREY_CIRCLE * math.sin(a)), 0.0)]
     for leg in spider._front:
         spider.prey = under(spider._feet[leg])
-        assert spider.eat() == 1
+        assert spider.eat() == (0, 0) and spider.prey[0][3] is not None   # caught by the foot; the head is not at it
     spider.prey = under(spider._feet[3])                       # L4: a hind foot, far from the head
-    assert spider.eat() == 0
+    assert spider.eat() == (0, 0) and len(spider.prey[0]) == 3            # not caught
+    saved = Spider.restore({**Spider().state_dict(), "prey": [[1.0, 2.0, 0.5, 0.25, 7]]})
+    assert saved.prey == [(1.0, 2.0, 0.5, 0.25, 7)]

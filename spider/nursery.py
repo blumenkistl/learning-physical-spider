@@ -83,8 +83,8 @@ def law_arguments(parser: argparse.ArgumentParser, default=lambda name, value: v
                         help=f"shaping: reward taken each moment the head touches the floor "
                              f"(default {HEAD_PAY}; 0 = off)")
     parser.add_argument("--meal-pay", type=float, default=float(default("MEAL_PAY", MEAL_PAY)),
-                        help=f"an outcome: reward given at once, beside the cap, per grasshopper the head touches and eats "
-                             f"(0 to 1; default {MEAL_PAY}; 0 = unpaid)")
+                        help=f"an outcome: reward given each moment the head eats a grasshopper it caught (40 moments a meal), "
+                             f"beside the cap (0 to 1; default {MEAL_PAY}; 0 = unpaid)")
     parser.add_argument("--touchdown-pay", type=float, default=float(default("TOUCHDOWN_PAY", TOUCHDOWN_PAY)),
                         help=f"shaping: reward given per leg whose foot comes down after more than the idle "
                              f"moments off the floor, while upright (default {TOUCHDOWN_PAY}; 0 = off)")
