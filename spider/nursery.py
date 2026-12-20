@@ -28,7 +28,7 @@ from typing import Any
 from .brain import DEFAULT_LAYOUT, LAYOUTS
 from .brain import genes_from, parse_gene  # noqa: F401  (the server imports them from here too)
 from .life import (BACKWARD_PAY, BLOCK, COURSE, HIGH_WATER, OLD_GROUND, PROGRESS_PAY, PROGRESS_WINDOW, STANCE_PAY,
-                   STANCE_UPRIGHT, TORQUE_PAY, SHRUBS_LAID, UPRIGHT_PAY, STANCE_FLOOR, STAND_PAY, CARRY, CARRY_BACK, IDLE_LEG_PAY, IDLE_MOMENTS, IDLE_HEIGHT, LOW_PAY, REAR_PAY, HEAD_PAY, EAT_PAY, TOUCHDOWN_PAY, SWAY_PAY, SWAY_MOMENTS, ARENA,
+                   STANCE_UPRIGHT, TORQUE_PAY, SHRUBS_LAID, UPRIGHT_PAY, STANCE_FLOOR, STAND_PAY, CARRY, CARRY_BACK, IDLE_LEG_PAY, IDLE_MOMENTS, IDLE_HEIGHT, LOW_PAY, REAR_PAY, HEAD_PAY, MEAL_PAY, TOUCHDOWN_PAY, SWAY_PAY, SWAY_MOMENTS, ARENA,
                    STRICT, UPRIGHT, YAW_PAY, Life, checked_course)
 from .body import ARENAS, SHRUBS
 from .model import LEGS, MODEL_DIGEST
@@ -82,8 +82,9 @@ def law_arguments(parser: argparse.ArgumentParser, default=lambda name, value: v
     parser.add_argument("--head-pay", type=float, default=float(default("HEAD_PAY", HEAD_PAY)),
                         help=f"shaping: reward taken each moment the head touches the floor "
                              f"(default {HEAD_PAY}; 0 = off)")
-    parser.add_argument("--eat-pay", type=float, default=float(default("EAT_PAY", EAT_PAY)),
-                        help=f"an outcome: reward given per grasshopper the head touches, eaten (default {EAT_PAY}; 0 = unpaid)")
+    parser.add_argument("--meal-pay", type=float, default=float(default("MEAL_PAY", MEAL_PAY)),
+                        help=f"an outcome: reward given at once, beside the cap, per grasshopper the head touches and eats "
+                             f"(0 to 1; default {MEAL_PAY}; 0 = unpaid)")
     parser.add_argument("--touchdown-pay", type=float, default=float(default("TOUCHDOWN_PAY", TOUCHDOWN_PAY)),
                         help=f"shaping: reward given per leg whose foot comes down after more than the idle "
                              f"moments off the floor, while upright (default {TOUCHDOWN_PAY}; 0 = off)")
@@ -173,7 +174,7 @@ def life_kwargs(args: argparse.Namespace) -> dict[str, Any]:
         stance_floor=args.stance_floor, stand_pay=args.stand_pay, carry=args.carry, carry_back=args.carry_back,
         idle_leg_pay=args.idle_leg_pay, idle_moments=args.idle_moments,
         idle_height=args.idle_height, low_pay=args.low_pay, rear_pay=args.rear_pay,
-        head_pay=args.head_pay, touchdown_pay=args.touchdown_pay, eat_pay=args.eat_pay,
+        head_pay=args.head_pay, touchdown_pay=args.touchdown_pay, meal_pay=args.meal_pay,
         sway_pay=args.sway_pay, sway_moments=args.sway_moments, arena=args.arena, shrubs=args.shrubs,
     )
 

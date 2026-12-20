@@ -257,10 +257,13 @@ Progress along the body's own heading pays `pay_per_metre` (20 as shipped since 
 | `strict` | under a course, pays the lesser of the course and the body's own heading |
 | `window` | pays the mean progress of this many moments |
 | `carry`, `carry_back` | forward pays only with the belly off the floor; backward on the belly is then free |
-| `eat_pay` | given per grasshopper the head touches, which eats it (0.5, the cap, as shipped since 2026-12-20; 0 unpaid) |
+| `meal_pay` | given at once, beside the cap, per grasshopper the head touches and eats (1 as shipped since 2026-12-20; 0 unpaid) |
 
 Food is an outcome of the world's, not a hint about walking: it is paid only where you have placed grasshoppers
-(the food panel), once each. The brain has no sense of them yet, so a grasshopper is found by chance; unmeasured.
+(the food panel). A meal is paid in the moment it is eaten and beside the cap, so that a moment can bring up to
+1.5: 1 is where Cadence's actor saturates (its `dopamine_cap`), the strongest a moment can be felt, twice the best
+moment of walking. More would not be felt, and paid later it would fall on acts the brain cannot tie to the meal,
+for it does not sense what is still owed. Unmeasured. The brain has no sense of them yet, so a grasshopper is found by chance; unmeasured.
 
 The hints are shaping, not outcomes: all off as shipped, and none measured with today's founder.
 
@@ -277,7 +280,7 @@ The hints are shaping, not outcomes: all off as shipped, and none measured with 
 | `sway_pay`, `sway_moments` | motion back and forth that nets nothing |
 | `torque_pay` | the muscles' effort |
 
-The terms are summed and held within ±0.5. Where the charges outweigh the progress no act pays, and where they
+The terms are summed and held within ±0.5, all but the meal, which is paid beside the cap. Where the charges outweigh the progress no act pays, and where they
 reach the cap every act pays the same: in both the brain learns little. The page shows each term, `given` and
 `taken`, and the worst charge the hints can make. A law changed live is noted and counted: the life is a schedule.
 
@@ -324,7 +327,7 @@ away, 50 at most. Their places are the world's, on the arena: saved with the lif
 recentre puts the body back in the middle (the ground under them moves with the body, so they sit on new ground). Each, about
 40 cm long, walks round a circle of 30 cm about its place, breathes, sways its antennae, and now and then stops to sing with its
 hind legs or to hop straight up. Where on its circle one is goes by the world's clock and is the server's: the
-spider's head touching it eats it, and `eat_pay` pays for it ("The reward"). They have no geom, so the physics is
+spider's head touching it eats it, and `meal_pay` pays for it ("The reward"). They have no geom, so the physics is
 unchanged, and no sense reads them yet.
 
 ## The brain, live (`spider/life.py`)

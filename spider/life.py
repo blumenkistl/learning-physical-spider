@@ -107,10 +107,13 @@ SWAY_PAY = 0.0          # taken for motion that nets nothing: over the last sway
                         # unmeasured; --sway-pay
 SWAY_MOMENTS = 10       # moments the sway is read over (half a second at DT 0.05; 20 until 2026-12-19, the owner's
                         # choice); chosen, not measured; --sway-moments
-EAT_PAY = 0.5           # given per grasshopper the head touches, eaten (spider/body.py's eat): food, an outcome of the
-                        # world's and not a hint about walking, added on the owner's choice (2026-12-20); on by
-                        # default at the cap, a moment's most, and paid only where the owner has placed food;
-                        # unmeasured; --eat-pay
+MEAL_PAY = 1.0          # given at once, in the moment the head touches a grasshopper and eats it (spider/body.py's
+                        # eat), beside the cap and not within it: 1 is where Cadence's actor saturates (its
+                        # dopamine_cap), the strongest a moment can be felt, and later pay would fall on acts the
+                        # brain cannot tie to the meal (it does not sense what is still owed). Food, an outcome of
+                        # the world's and not a hint about walking, added on the owner's choice (2026-12-20; earlier
+                        # that day eat_pay, 0.5 once within the cap); on by default, paid only where the owner has
+                        # placed food; unmeasured; --meal-pay
 HEAD_PAY = 0.0          # taken each moment the head sphere touches the floor: a body leaning on its nose stands on
                         # its head and two or three feet and frees the other legs (seen live 2026-11-15: pitch
                         # 0.25-0.33 rad nose down, head down in a quarter of the moments, 1.6 feet planted after
@@ -206,7 +209,7 @@ def pay_terms(progress: float, stance: int = STANCE_FLOOR, stance_pay: float = S
         head: bool = False, head_pay: float = HEAD_PAY,
         touchdowns: int = 0, touchdown_pay: float = TOUCHDOWN_PAY,
         carry_back: bool = CARRY_BACK, sway: float = 0.0, sway_pay: float = SWAY_PAY,
-        eaten: int = 0, eat_pay: float = EAT_PAY) -> dict[str, float]:
+        eaten: int = 0, meal_pay: float = MEAL_PAY) -> dict[str, float]:
     """The moment's reward term by term, before the cap (``pay`` sums and caps them; ``TERMS`` names
     them, charges as negative numbers; ``progress`` is forward progress paid, ``backward`` backward progress
     charged). Forward progress pays; backward and standing still pay zero (``backward_pay`` charges
@@ -224,7 +227,8 @@ def pay_terms(progress: float, stance: int = STANCE_FLOOR, stance_pay: float = S
     on the floor takes ``head_pay``; each of ``touchdowns`` (legs set down after the idle moments
     aloft, counted by the life) is given ``touchdown_pay``; ``sway`` (metres gone back and forth for
     nothing over the sway moments, a moment's mean, counted by the life) takes ``sway_pay`` of the pay
-    per metre, held within the cap; each of ``eaten`` (grasshoppers the head touched) is given ``eat_pay``. The
+    per metre, held within the cap; each of ``eaten`` (grasshoppers the head touched) is given ``meal_pay``, beside
+    the cap (``capped``). The
     progress term is the outcome, and so is the eat term: food the world has. The stance, yaw, upright and torque terms are hints the world gives about posture and course (reward shaping): the stance term was
     chosen after the learner under progress alone walked on ever fewer feet, the yaw term
     because progress along the body's own heading pays a circle as well as a line (README,
@@ -245,7 +249,7 @@ def pay_terms(progress: float, stance: int = STANCE_FLOOR, stance_pay: float = S
     head_term = head_pay if head else 0.0
     touchdown_term = touchdown_pay * int(touchdowns)
     sway_term = sway_pay * min(per_metre * max(float(sway), 0.0), PROGRESS_CAP)
-    eat_term = eat_pay * int(eaten)
+    eat_term = meal_pay * int(eaten)
     # forward and backward apart, so a reading shows what backward costs: one of the two is 0, and
     # progress + backward is the progress term bit for bit
     return {"progress": max(progress_term, 0.0), "backward": min(progress_term, 0.0), "eat": eat_term, "stand": stand_term, "touchdown": touchdown_term, "idle": -idle_term, "low": -low_term, "rear": -rear_term,
@@ -257,11 +261,13 @@ TERMS = ("progress", "backward", "eat", "stand", "touchdown", "idle", "low", "re
 
 
 def capped(terms: dict[str, float]) -> float:
-    """The terms summed in ``TERMS``'s order and held within ``PROGRESS_CAP``: the reward."""
+    """The terms summed in ``TERMS``'s order and held within ``PROGRESS_CAP``, and the meal's beside the cap: the
+    reward."""
     total = 0.0
     for name in TERMS:
-        total += terms[name]
-    return float(np.clip(total, -PROGRESS_CAP, PROGRESS_CAP))
+        if name != "eat":
+            total += terms[name]
+    return float(np.clip(total, -PROGRESS_CAP, PROGRESS_CAP)) + float(terms["eat"])
 
 
 def pay(*args, **kwargs) -> float:
@@ -307,7 +313,7 @@ def _replace(path: Path, write) -> None:
 
 LAW_KEYS = ("stance_pay", "yaw_pay", "window", "high_water", "old_ground", "pay_per_metre", "backward_pay", "course",
             "strict", "upright_pay", "stance_upright", "torque_pay", "stance_floor", "stand_pay", "carry", "carry_back", "idle_leg_pay", "idle_moments", "idle_height",
-            "low_pay", "rear_pay", "head_pay", "touchdown_pay", "sway_pay", "sway_moments", "eat_pay", "arena", "shrubs")
+            "low_pay", "rear_pay", "head_pay", "touchdown_pay", "sway_pay", "sway_moments", "meal_pay", "arena", "shrubs")
 
 
 def checked_course(course: Any) -> float | None:
@@ -339,7 +345,7 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
                 idle_moments: Any = IDLE_MOMENTS, idle_height: Any = IDLE_HEIGHT,
                 low_pay: Any = LOW_PAY, rear_pay: Any = REAR_PAY, head_pay: Any = HEAD_PAY,
                 touchdown_pay: Any = TOUCHDOWN_PAY, sway_pay: Any = SWAY_PAY, sway_moments: Any = SWAY_MOMENTS,
-                eat_pay: Any = EAT_PAY, arena: Any = ARENA, shrubs: Any = SHRUBS_LAID) -> dict[str, Any]:
+                meal_pay: Any = MEAL_PAY, arena: Any = ARENA, shrubs: Any = SHRUBS_LAID) -> dict[str, Any]:
     """The law's twenty-eight settings, typed and checked; a ValueError names what is wrong."""
     if arena not in ARENAS:
         raise ValueError(f"the arena is one of {', '.join(ARENAS)}, not {arena!r}")
@@ -368,8 +374,8 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
         raise ValueError(f"sway pay is taken, not given: 0 or more, not {sway_pay}")
     if float(sway_moments) != int(float(sway_moments)) or int(float(sway_moments)) < 2:
         raise ValueError(f"sway moments is a whole number of moments, 2 or more, not {sway_moments}")
-    if not 0.0 <= float(eat_pay) <= PROGRESS_CAP:
-        raise ValueError(f"eat pay is given per grasshopper eaten, 0 to {PROGRESS_CAP}, not {eat_pay}")
+    if not 0.0 <= float(meal_pay) <= 1.0:
+        raise ValueError(f"meal pay is given per grasshopper eaten, 0 to 1 (where the actor saturates), not {meal_pay}")
     if not 0.0 <= float(head_pay) <= PROGRESS_CAP:
         raise ValueError(f"head pay is taken, not given: 0 to {PROGRESS_CAP}, not {head_pay}")
     if not 0.0 <= float(low_pay) < math.inf:
@@ -397,7 +403,7 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
             "carry_back": bool(carry_back), "idle_leg_pay": float(idle_leg_pay), "idle_moments": int(float(idle_moments)),
             "idle_height": float(idle_height), "low_pay": float(low_pay), "rear_pay": float(rear_pay),
             "head_pay": float(head_pay), "touchdown_pay": float(touchdown_pay),
-            "sway_pay": float(sway_pay), "sway_moments": int(float(sway_moments)), "eat_pay": float(eat_pay), "arena": str(arena),
+            "sway_pay": float(sway_pay), "sway_moments": int(float(sway_moments)), "meal_pay": float(meal_pay), "arena": str(arena),
             "shrubs": str(shrubs)}
 
 
@@ -427,8 +433,8 @@ def law_text(law: dict[str, Any]) -> str:
                         f" to {law['idle_height']:g} m" if law["idle_height"] != IDLE_HEIGHT else ""))
     if law.get("head_pay"):
         parts.append(f"head {law['head_pay']:g}")
-    if law.get("eat_pay", EAT_PAY) != EAT_PAY:           # named where it is not the shipped law's
-        parts.append(f"eat {law['eat_pay']:g}" if law["eat_pay"] else "food unpaid")
+    if law.get("meal_pay", MEAL_PAY) != MEAL_PAY:       # named where it is not the shipped law's
+        parts.append(f"meal {law['meal_pay']:g}" if law["meal_pay"] else "food unpaid")
     if law.get("touchdown_pay"):
         parts.append(f"touchdown {law['touchdown_pay']:g}")
     if law.get("sway_pay"):
@@ -589,7 +595,7 @@ class Life:
         touchdown_pay: float = TOUCHDOWN_PAY,
         sway_pay: float = SWAY_PAY,
         sway_moments: int = SWAY_MOMENTS,
-        eat_pay: float = EAT_PAY,
+        meal_pay: float = MEAL_PAY,
         arena: str = ARENA,
         shrubs: str = SHRUBS_LAID,
     ) -> None:
@@ -602,7 +608,7 @@ class Life:
                                    carry_back=carry_back, idle_leg_pay=idle_leg_pay, idle_moments=idle_moments,
                                    idle_height=idle_height, low_pay=low_pay, rear_pay=rear_pay,
                                    head_pay=head_pay, touchdown_pay=touchdown_pay,
-                                   sway_pay=sway_pay, sway_moments=sway_moments, eat_pay=eat_pay, arena=arena, shrubs=shrubs))
+                                   sway_pay=sway_pay, sway_moments=sway_moments, meal_pay=meal_pay, arena=arena, shrubs=shrubs))
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
         self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation, kept or eta, moment and value
@@ -678,7 +684,7 @@ class Life:
         self.rear_pay = law["rear_pay"]       # 0 switches the abdomen's ride-height hint off
         self.sway_pay = law["sway_pay"]       # 0 switches the sway hint off
         self.sway_moments = law["sway_moments"]   # moments the sway is read over
-        self.eat_pay = law["eat_pay"]         # given per grasshopper eaten; 0 leaves food unpaid
+        self.meal_pay = law["meal_pay"]       # given at once per grasshopper eaten, beside the cap; 0 leaves food unpaid
         swayed = list(getattr(self, "_sway", []))[-self.sway_moments:]
         self._sway: deque[float] = deque(swayed, maxlen=self.sway_moments)   # the last sway moments' paid motion
         self.arena = law["arena"]               # the ground: flat, hills, steep or rocks; laid under the living body
@@ -703,7 +709,7 @@ class Life:
                 "idle_leg_pay": self.idle_leg_pay, "idle_moments": self.idle_moments,
                 "idle_height": self.idle_height, "low_pay": self.low_pay, "rear_pay": self.rear_pay,
                 "head_pay": self.head_pay, "touchdown_pay": self.touchdown_pay,
-                "sway_pay": self.sway_pay, "sway_moments": self.sway_moments, "eat_pay": self.eat_pay,
+                "sway_pay": self.sway_pay, "sway_moments": self.sway_moments, "meal_pay": self.meal_pay,
                 "arena": self.arena, "shrubs": self.shrubs}
 
     def _paid_distance(self) -> float:
@@ -1120,7 +1126,7 @@ class Life:
                               outcome["belly"], self.stand_pay, self.carry, idle, self.idle_leg_pay,
                               low_share(self.body.height), self.low_pay, rear_share(self.body.abdomen_height), self.rear_pay,
                               outcome["head"], self.head_pay, touchdowns, self.touchdown_pay, self.carry_back,
-                              sway, self.sway_pay, outcome["eaten"], self.eat_pay)
+                              sway, self.sway_pay, outcome["eaten"], self.meal_pay)
             self.reward = capped(terms)
             self.eaten += outcome["eaten"]
             if outcome["eaten"]:
@@ -1590,7 +1596,8 @@ class Life:
                 # a life saved before the stance needed an upright torso was paid with every foot counted
                 # one saved before the idle height charged every held-up leg in full
                 # one saved before carry_back charged backward progress on the belly under carry
-                saved = checked_law(**{"stance_upright": False, "idle_height": 0.0, "carry_back": False, **state["law"]})
+                law = {k: v for k, v in state["law"].items() if k != "eat_pay"}   # a meal paid within the cap, earlier on 2026-12-20
+                saved = checked_law(**{"stance_upright": False, "idle_height": 0.0, "carry_back": False, **law})
                 if saved != self.law():
                     self.notes.append(f"saved under the law {law_text(saved)}, asked for {law_text(self.law())}: the saved life keeps its own")
                     self._take_law(saved)

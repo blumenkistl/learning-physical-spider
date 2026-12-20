@@ -1782,21 +1782,25 @@ def test_the_shrubs_are_the_laws_and_saved_with_the_life(tmp_path):
     assert life.law()["shrubs"] == "many" and life.body.shrubs == "many"   # the world stays the law's
 
 
-def test_eating_a_grasshopper_pays_eat_pay_once(tmp_path):
+def test_eating_a_grasshopper_pays_the_meal_at_once_beside_the_cap(tmp_path):
     from spider.body import PREY_CIRCLE, PREY_PACE
-    from spider.life import pay_terms
+    from spider.life import TERMS, capped, pay_terms
     from spider.model import DT
     life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
-    assert life.law()["eat_pay"] == 0.5 and pay_terms(0.0, 4, eaten=1)["eat"] == 0.5
+    assert life.law()["meal_pay"] == 1.0
+    terms = pay_terms(1.0, 4, eaten=1)                        # a metre in a moment: the walk at the cap, the meal beside it
+    assert terms["eat"] == 1.0 and capped(terms) == pytest.approx(1.5) and "eat" in TERMS
     body = life.body
     head = body.data.geom_xpos[body._head].copy()
     a = body._prey_round(0.0) + PREY_PACE / PREY_CIRCLE * DT   # where it will be a moment on, under the head
     body.prey = [(float(head[0] - PREY_CIRCLE * math.cos(a)), float(head[1] - PREY_CIRCLE * math.sin(a)), 0.0)]
     body._draw_prey()
     life.tick()
-    assert life.eaten == 1 and life.body.prey == [] and life._block[-1]["terms"]["eat"] == 0.5
-    assert "grasshopper eaten" in life.notes[-1]
+    assert life.eaten == 1 and life.body.prey == [] and "grasshopper eaten" in life.notes[-1]
+    assert life._block[-1]["terms"]["eat"] == 1.0 and life.reward > 0.5
     life.tick()
     assert life._block[-1]["terms"]["eat"] == 0.0
-    life.control("law", {"eat_pay": 0})
+    with pytest.raises(ValueError):
+        life.control("law", {"meal_pay": 1.5})
+    life.control("law", {"meal_pay": 0})
     assert "food unpaid" in law_text(life.law())
