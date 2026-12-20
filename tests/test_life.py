@@ -690,7 +690,7 @@ def test_the_ground_sense_is_a_birth_option_saved_with_the_life(tmp_path):
     assert life.senses.ground is False and life.senses.compass is True and life.policy.brain.inputs == 8 * 54 + 8
     assert "a compass" in life.notes[0] and "ground" not in life.notes[0]
     life.control("reset", {"ground": True, "compass": False})
-    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False, "touch": False, "sight": False}
+    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False, "touch": False, "sight": False, "vibration": False}
     assert "the ground sense" in life.notes[0] and life.policy.brain.inputs == 8 * 54 + 8
 
 
@@ -1780,3 +1780,23 @@ def test_the_shrubs_are_the_laws_and_saved_with_the_life(tmp_path):
         assert life.tick()["pose"] == again.tick()["pose"]
     life.control("reset", {"seed": 1})
     assert life.law()["shrubs"] == "many" and life.body.shrubs == "many"   # the world stays the law's
+
+
+def test_eating_a_grasshopper_pays_eat_pay_once(tmp_path):
+    from spider.body import PREY_CIRCLE, PREY_PACE
+    from spider.life import pay_terms
+    from spider.model import DT
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    assert life.law()["eat_pay"] == 0.5 and pay_terms(0.0, 4, eaten=1)["eat"] == 0.5
+    body = life.body
+    head = body.data.geom_xpos[body._head].copy()
+    a = body._prey_round(0.0) + PREY_PACE / PREY_CIRCLE * DT   # where it will be a moment on, under the head
+    body.prey = [(float(head[0] - PREY_CIRCLE * math.cos(a)), float(head[1] - PREY_CIRCLE * math.sin(a)), 0.0)]
+    body._draw_prey()
+    life.tick()
+    assert life.eaten == 1 and life.body.prey == [] and life._block[-1]["terms"]["eat"] == 0.5
+    assert "grasshopper eaten" in life.notes[-1]
+    life.tick()
+    assert life._block[-1]["terms"]["eat"] == 0.0
+    life.control("law", {"eat_pay": 0})
+    assert "food unpaid" in law_text(life.law())

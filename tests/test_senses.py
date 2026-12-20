@@ -180,3 +180,23 @@ def test_the_sight_sees_a_high_rock_and_overlooks_the_low():
         seen = spider.sight()
         assert seen[0] == pytest.approx(ahead, abs=0.07) and seen[4] == seen[0], (height, seen)
         assert seen[3] == seen[7] == SIGHT_RANGE
+
+
+def test_the_vibration_sense_feels_a_grasshopper_through_the_feet_on_the_floor():
+    from spider.body import VIBRATION_RANGE
+    spider = Spider()
+    for _ in range(10):
+        spider.step([1] * JOINTS)
+    plain, felt = Senses(), Senses(vibration=True)
+    assert felt.inputs == plain.inputs + 8 * PER and len(felt.input_names()) == felt.inputs
+    assert not spider.vibrations().any()                       # no grasshopper: quiet
+    spider.place_prey(1.0, 0.0)
+    v = spider.vibrations()
+    planted = spider.planted()
+    assert (v[~planted] == 0).all() and (v[planted] > 0).all() and v.max() <= 1.0
+    front, rear = v[0], v[3]                                     # L1 nearer the grasshopper ahead than L4
+    assert planted[0] and planted[3] and front > rear
+    spider.clear_prey()
+    spider.place_prey(VIBRATION_RANGE + 2.0, 0.0)               # beyond the range: nothing
+    assert not spider.vibrations().any()
+    assert felt.observe(spider).shape == (1, felt.inputs)

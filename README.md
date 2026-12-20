@@ -142,8 +142,8 @@ owner's choice, made without a nursery comparison against `recall=false` at matc
 to this project's rule for founder genes, named here as one. Nothing in this README says the memory helps this body
 walk. The memory was the founder's once before, from 2026-12-12, and was taken out on 2026-12-13.
 
-What is counted: a newborn with every sense has 2,203 neurons with the memory and 961 without under a slot per leg,
-2,095 and 853 under a slot per pair. A reading of a life names
+What is counted: a newborn with every sense has 2,395 neurons with the memory and 1,025 without under a slot per leg,
+2,287 and 917 under a slot per pair (2,203, 961, 2,095 and 853 before the vibration sense of 2026-12-20). A reading of a life names
 its genes, so one made with `recall=false` says so. A life saved under the founder of 2026-12-16 goes on without the
 memory; a load names `recall=False` in its genes. `--gene recall=false` gives that founder's newborn.
 
@@ -221,8 +221,9 @@ the same machine and MuJoCo version (tested).
 ## The senses (`spider/senses.py`)
 
 Through a population code of 8 inputs a reading: the 24 joint angles, the 24 setpoints, forward speed, yaw
-rate, roll and pitch; and one contact flag per foot. Six options, all on unless the birth says otherwise
-(`--no-compass` and so on, or the page's birth boxes, which `touch` and `sight` have none of), make it 617 inputs:
+rate, roll and pitch; and one contact flag per foot. Seven options, all on unless the birth says otherwise
+(`--no-compass` and so on, or the page's birth boxes, which `touch`, `sight` and `vibration` have none of), make it
+681 inputs:
 
 - `compass`: the heading, which a course needs;
 - `ground`: the body's motion over the ground;
@@ -237,6 +238,11 @@ rate, roll and pitch; and one contact flag per foot. Six options, all on unless 
   or ground that rises 5 cm within 6, as a high rock's side does; low rocks are overlooked. It tells a distance,
   not a way round: going round is the brain's to learn. The founder's since 2026-12-17, the owner's choice and
   unmeasured like `touch`. A saved life without it continues without it.
+- `vibration`: a spider's slit sensilla feeling prey, how strongly each foot on the floor feels the grasshoppers'
+  steps, each giving `(1 - distance / 4 m)` squared (faint far off, rising ever faster as it nears: 0.56 at 1 m, 0.25
+  at 2 m, 0.06 at 3 m), summed to at most 1; a lifted foot feels nothing. Eight readings more.
+  It tells no way: that lies in the differences between the legs. Without grasshoppers it is quiet. The founder's
+  since 2026-12-20, the owner's choice and unmeasured; a saved life without it continues without it.
 
 ## The reward (`spider/life.py`)
 
@@ -251,6 +257,10 @@ Progress along the body's own heading pays `pay_per_metre` (20 as shipped since 
 | `strict` | under a course, pays the lesser of the course and the body's own heading |
 | `window` | pays the mean progress of this many moments |
 | `carry`, `carry_back` | forward pays only with the belly off the floor; backward on the belly is then free |
+| `eat_pay` | given per grasshopper the head touches, which eats it (0.5, the cap, as shipped since 2026-12-20; 0 unpaid) |
+
+Food is an outcome of the world's, not a hint about walking: it is paid only where you have placed grasshoppers
+(the food panel), once each. The brain has no sense of them yet, so a grasshopper is found by chance; unmeasured.
 
 The hints are shaping, not outcomes: all off as shipped, and none measured with today's founder.
 
@@ -307,6 +317,15 @@ Shrubs (`--shrubs none|some|many`, or the page's select; some as shipped since 2
 ferns and tufts of grass at fixed places, about 100 or 240 of them on the plane's 23 m square. They are solid and
 in the way, and belong to the law as the arena does. A bush is solid but for its outer leaves; of a fern or a tuft
 only the stock is. None is laid within 70 cm of the body.
+
+Grasshoppers (since 2026-12-20, to be the spider's food later) are placed by you: in the page's food panel choose
+the grasshopper, press place and click on the ground (a drag still turns the view, Esc stops); clear takes them all
+away, 50 at most. Their places are the world's, on the arena: saved with the life, and kept where they are when a
+recentre puts the body back in the middle (the ground under them moves with the body, so they sit on new ground). Each, about
+40 cm long, walks round a circle of 30 cm about its place, breathes, sways its antennae, and now and then stops to sing with its
+hind legs or to hop straight up. Where on its circle one is goes by the world's clock and is the server's: the
+spider's head touching it eats it, and `eat_pay` pays for it ("The reward"). They have no geom, so the physics is
+unchanged, and no sense reads them yet.
 
 ## The brain, live (`spider/life.py`)
 

@@ -579,6 +579,22 @@ SHRUB_SOLID = {"bush": (0.27, 0.15, 0.22), "fern": (0.03, 0.1, 0.1), "tuft": (0.
 #                                         # m at scale 1: the solid's radius, its centre's height and its half height
 SHRUB_CLEAR = 0.7                         # m: none stands nearer than this to where the body was when they were laid
 
+# The grasshoppers (2026-12-20, the owner's choice): to be the spider's food later. The owner places them, one at a
+# time, on a point of the arena (the page's food panel); their places are the world's, saved with it, and stay where they
+# are on the arena when a recentre moves the body and the ground under them; each walks round its place only, by the
+# world's clock (the body's moments), so that where it is is the world's too. The spider's head touching one eats it
+# (``eat``): it is gone, and the life's law may pay for it. They have no geom, so
+# the physics is the same bit for bit, no sense reads them yet. Chosen, not measured.
+PREY_MOST = 50                            # grasshoppers placed at most
+PREY_CIRCLE = 0.3                         # m: the radius of the circle each walks round its place, counter-clockwise
+PREY_PACE = 0.06                          # m/s of the world's time along it: once round in about half a minute
+PREY_LENGTH = (0.15, 0.23)                # m: from its middle to its head and to its tail (the page draws it about 40 cm long)
+PREY_HEIGHT = 0.05                        # m: its body's middle above the ground
+PREY_GIRTH = 0.04                         # m: its body's radius; the spider's head touching within this eats it
+VIBRATION_RANGE = 4.0                     # m: how far a foot feels a grasshopper's steps through the ground, chosen
+                                          # (2 m, falling straight, until the owner's choice later on 2026-12-20)
+PREY_LAYER = 5                            # their headings' draws lie apart from the rocks', the shrubs' and the ledges'
+
 
 def shrubs_at(arena: str, amount: str, offset: tuple[float, float], clearing: tuple[float, float]) -> list[tuple]:
     """The shrubs of the field around ``offset``, each ``(kind, x, y, z, size, turn)`` with its
@@ -666,13 +682,15 @@ class Spider:
     """The body: a MuJoCo model and its data, and the moment's bookkeeping a life needs."""
 
     def __init__(self, arena: str = "flat", shrubs: str = "none") -> None:
-        self._build(arena, (0.0, 0.0), shrubs, (0.0, 0.0))
+        self._build(arena, (0.0, 0.0), shrubs, (0.0, 0.0), [])
         if arena != "flat":
             self._settle()                        # the newborn stands on the ground under it, not in it
         self.planted_before = self.planted()
 
-    def _build(self, arena: str, offset: tuple[float, float], shrubs: str, clearing: tuple[float, float]) -> None:
+    def _build(self, arena: str, offset: tuple[float, float], shrubs: str, clearing: tuple[float, float],
+               prey: list) -> None:
         self.arena = arena
+        self.prey = [tuple(float(v) for v in p) for p in prey]   # the grasshoppers placed: terrain x, y and heading
         self.offset = offset                      # the terrain's point under the field's centre (and the origin)
         self.shrubs = shrubs                      # none, some or many
         self.clearing = clearing                  # the terrain's point the body was at when they were laid
@@ -701,6 +719,7 @@ class Spider:
                                                       for t in b["tiers"]]]
                                for b in ledges_near(ox - TERRAIN_HALF, ox + TERRAIN_HALF, oy - TERRAIN_HALF, oy + TERRAIN_HALF)]
                               if self.arena in LEDGY else [])
+        self._draw_prey()
         self.model = mujoco.MjModel.from_xml_string(model_xml(self.arena, self._shrubs))
         self.data = mujoco.MjData(self.model)
         self._lay_terrain()
@@ -1025,6 +1044,7 @@ class Spider:
         head = self.head_down()                   # before a recentre, which moves the body but not its contacts
         belly = self.belly_down()
         self.moments += 1
+        eaten = self.eat()
         recentred = math.hypot(self.x, self.y) > ARENA_RADIUS
         if recentred:
             self.recentre()
@@ -1038,12 +1058,15 @@ class Spider:
             "belly": belly,
             "effort": effort / SUBSTEPS,
             "recentred": recentred,
+            "eaten": eaten,                        # grasshoppers the head touched this moment: eaten, gone
         }
 
     def recentre(self) -> None:
         """Move the body back over the origin, keeping its height, pose, velocity and heading. On a
         terrain the ground moves with it, by whole grid steps, so the body stands on the same
-        ground as before (within half a step of the origin). The shrubs move with it, on the plane too."""
+        ground as before (within half a step of the origin). The shrubs move with it, on the plane too; the grasshoppers
+        stay where they are on the arena, on the ground now under them."""
+        was = self.offset
         if self.arena == "flat":
             if self.shrubs != "none":
                 self.offset = (self.offset[0] + self.x, self.offset[1] + self.y)
@@ -1057,8 +1080,91 @@ class Spider:
                 self._lay_terrain()
         if self.shrubs != "none":
             self._relay_world()
+        moved = (self.offset[0] - was[0], self.offset[1] - was[1])   # the grasshoppers stay where they are on the arena
+        self.prey = [(round(x + moved[0], 4), round(y + moved[1], 4), turn) for x, y, turn in self.prey]
+        self._draw_prey()
         mujoco.mj_forward(self.model, self.data)
         self.recentres += 1
+
+    # --- the grasshoppers: placed by the owner, drawn only ----------------------------------------
+
+    def _draw_prey(self) -> None:
+        ox, oy = self.offset
+        self._prey_drawn = [[round(x - ox, 4), round(y - oy, 4), round(float(ground_height(self.arena, x, y)), 4), round(turn, 4)]
+                            for x, y, turn in self.prey]
+
+    def _prey_round(self, turn: float) -> float:
+        """Where on its circle a grasshopper is now: radians round its place, by the world's clock."""
+        return turn + PREY_PACE / PREY_CIRCLE * self.moments * DT
+
+    def _prey_now(self) -> list[tuple]:
+        """Every grasshopper where it is now, in the body's frame of place: its middle ``x, y, z``, its heading's
+        ``hx, hy`` and its place, the stored one."""
+        ox, oy = self.offset
+        out = []
+        for x, y, turn in self.prey:
+            a = self._prey_round(turn)
+            out.append((x - ox + PREY_CIRCLE * math.cos(a), y - oy + PREY_CIRCLE * math.sin(a),
+                        float(ground_height(self.arena, x, y)) + PREY_HEIGHT, -math.sin(a), math.cos(a), (x, y, turn)))
+        return out
+
+    def vibrations(self) -> np.ndarray:
+        """``(8,)``: how strongly each foot feels the grasshoppers' steps through the ground, 0 to 1: each
+        grasshopper gives ``(1 - its distance / VIBRATION_RANGE)`` squared (0 beyond): faint far off and rising ever
+        faster as it nears, so that near the legs tell the way more sharply; summed and held at 1, and only a foot on
+        the floor feels any. A spider's slit sensilla, coarsely: a strength per leg, not where nor what; nothing here
+        chooses with it."""
+        out = np.zeros(LEGS)
+        if not self.prey:
+            return out
+        feet = self.data.geom_xpos[self._feet]
+        for cx, cy, _, _, _, _ in self._prey_now():
+            out += np.maximum(0.0, 1.0 - np.hypot(feet[:, 0] - cx, feet[:, 1] - cy) / VIBRATION_RANGE) ** 2
+        return np.minimum(out, 1.0) * self.planted()
+
+    def eat(self) -> int:
+        """Eat every grasshopper the head touches now, its body taken as a rod along its heading at
+        ``PREY_HEIGHT`` above the ground with ``PREY_GIRTH`` round it; how many were eaten. Nothing of the
+        physics changes: they are no geoms."""
+        if not self.prey:
+            return 0
+        head = self.data.geom_xpos[self._head]
+        reach = float(self.model.geom_size[self._head, 0]) + PREY_GIRTH
+        kept = []
+        for cx, cy, z, hx, hy, place in self._prey_now():
+            along = float(np.clip((head[0] - cx) * hx + (head[1] - cy) * hy, -PREY_LENGTH[1], PREY_LENGTH[0]))
+            near = math.dist((float(head[0]), float(head[1]), float(head[2])), (cx + along * hx, cy + along * hy, z))
+            if near > reach:
+                kept.append(place)
+        eaten = len(self.prey) - len(kept)
+        if eaten:
+            self.prey = kept
+            self._draw_prey()
+        return eaten
+
+    def place_prey(self, x: float, y: float) -> tuple[float, float, float]:
+        """Place a grasshopper at ``x``, ``y`` of the body's frame of place, on the field; its heading is drawn
+        from the point. Nothing of the physics changes."""
+        try:
+            x, y = float(x), float(y)
+        except (TypeError, ValueError):
+            raise ValueError("a grasshopper's place is two numbers, x and y in metres") from None
+        if not (math.isfinite(x) and math.isfinite(y)) or max(abs(x), abs(y)) > TERRAIN_HALF - 0.5:
+            raise ValueError(f"a grasshopper is placed within {TERRAIN_HALF - 0.5:g} m of the field's centre")
+        if len(self.prey) >= PREY_MOST:
+            raise ValueError(f"at most {PREY_MOST} grasshoppers")
+        at = (self.offset[0] + x, self.offset[1] + y)
+        turn = float(np.pi * (_grain(round(at[0] * 1000), round(at[1] * 1000) + PREY_LAYER * GIANT_ROW) + 1.0))
+        self.prey.append((round(at[0], 4), round(at[1], 4), round(turn, 4)))
+        self._draw_prey()
+        return self.prey[-1]
+
+    def clear_prey(self) -> int:
+        """Take every grasshopper away; how many there were."""
+        gone = len(self.prey)
+        self.prey = []
+        self._draw_prey()
+        return gone
 
     # --- continuation -------------------------------------------------------------------------
 
@@ -1072,6 +1178,7 @@ class Spider:
             "planted_before": [bool(p) for p in self.planted_before],
             "arena": self.arena, "offset": list(self.offset),
             "shrubs": self.shrubs, "clearing": list(self.clearing),
+            "prey": [list(p) for p in self.prey],
         }
 
     @classmethod
@@ -1081,7 +1188,8 @@ class Spider:
                              "a life continues only in the body it was made in")
         spider = cls.__new__(cls)                # no settling: the saved state is the world as it was
         spider._build(str(saved.get("arena", "flat")), tuple(float(v) for v in saved.get("offset", (0.0, 0.0))),
-                      str(saved.get("shrubs", "none")), tuple(float(v) for v in saved.get("clearing", (0.0, 0.0))))
+                      str(saved.get("shrubs", "none")), tuple(float(v) for v in saved.get("clearing", (0.0, 0.0))),
+                      saved.get("prey", []))             # saved before the grasshoppers: none
         mujoco.mj_setState(spider.model, spider.data, np.asarray(saved["state"], dtype=float), STATE)
         mujoco.mj_forward(spider.model, spider.data)
         spider.moments = int(saved["moments"])
@@ -1113,6 +1221,7 @@ class Spider:
             "planted": [bool(p) for p in self.planted()],
             "touches": [bool(t) for t in self.touches()],
             "sight": self.sight().round(3).tolist(),
+            "vibration": self.vibrations().round(3).tolist(),
             "head": self.head_down(),
             "belly": self.belly_down(),
             "joints": self.joints.reshape(-1).round(4).tolist(),
@@ -1122,4 +1231,6 @@ class Spider:
             # (signed distance from the top's edge and height, d, h, ...) and its outline's corners (x, y, ...), in the
             # body's frame of place, as the height field has them
             "ledges": self._ledges_drawn,
+            # each grasshopper's place, ground height, heading and where on its circle it is now (radians)
+            "prey": [p + [round(self._prey_round(p[3]), 4)] for p in self._prey_drawn],
         }

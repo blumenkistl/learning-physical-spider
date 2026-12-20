@@ -33,7 +33,8 @@ window on that one life.
   inverse kinematics, balance controller or smoothing. Joint ranges, collisions between legs,
   gravity and friction are the world's.
 - **The world supplies problems, never answers.** The reward is the torso's forward progress
-  along its own heading, capped. Being upright is not paid by default: a
+  along its own heading, capped, and food: `eat_pay` per grasshopper the head touches (an outcome, on since
+  2026-12-20 by the owner's choice, paid only where the owner placed food; unmeasured). Being upright is not paid by default: a
   fallen body earns nothing because it makes no progress, and that is the whole lesson. The one
   exception is `upright_pay`, a shaping hint that takes reward for the torso's tilt from level,
   added on the owner's choice after a live body lay on its back for 239,000 moments; it is off
@@ -64,7 +65,8 @@ window on that one life.
   roll and pitch through the population code, and one floor-contact flag per foot (the options
   `compass`, `ground`, `up` and `load`, each foot's contact force, read the same way; and `touch`, a flag per leg and one
   for the front against an obstacle, on since 2026-12-16, and `sight`, the distance of the nearest obstacle in eight
-  sectors, on since 2026-12-17, both by the owner's choice; all unmeasured). A new sense
+  sectors, on since 2026-12-17, and `vibration`, how strongly each foot on the floor feels the grasshoppers' steps,
+  on since 2026-12-20, all three by the owner's choice; all unmeasured). A new sense
   is a birth option named in every reading.
 - **Every outcome is delivered exactly once.** `Life.reward` is the last executed command's
   outcome not yet delivered. A refusal keeps it in the policy's `owed`; a policy switch moves it
@@ -97,7 +99,7 @@ window on that one life.
 | The life: reward, blocks, custody, save/load, the loop thread | `spider/life.py` |
 | Headless measurement (`--moments`, the law and birth flags, upright share and falls) | `spider/nursery.py` |
 | The web server (the nursery's flags) | `spider/server.py`, `server.py` |
-| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/shrubs.js` (the shrubs' look, at the places the pose gives), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
+| The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/shrubs.js` (the shrubs' look, at the places the pose gives), `static/grasshopper.js` (the grasshoppers, at the places the pose gives, each walking round its own), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
 | Tests | `tests/` |
 
 ## Checks before a change lands

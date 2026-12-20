@@ -9,6 +9,7 @@ import { OrbitControls } from '/static/vendor/three/jsm/controls/OrbitControls.j
 import { BrainView } from '/static/vendor/brain_view.js';
 import { Robot, ROBOT_OWN } from '/static/robot.js';
 import { Shrubs } from '/static/shrubs.js';
+import { Grasshoppers } from '/static/grasshopper.js';
 
 // --- scene ---------------------------------------------------------------------------------
 const canvas = document.getElementById('world');
@@ -339,6 +340,33 @@ function drawLedges(list) {
     }
   }
 }
+
+// --- the grasshoppers (grasshopper.js): their places the world's, from the pose; their moving on the spot the page's
+const grasshopper = new Grasshoppers();
+scene.add(grasshopper.group);
+
+// Placing food: the food panel's place button, then a click on the ground (not a drag, which turns the view) sends
+// the point to the server, which keeps it as the world's. The page places nothing itself.
+let placing = false;
+const pointer = { x: 0, y: 0 }, raycaster = new THREE.Raycaster();
+function setPlacing(on) {
+  placing = on;
+  canvas.classList.toggle('placing', on);
+  document.getElementById('food-place').classList.toggle('on', on);
+}
+canvas.addEventListener('pointerdown', e => { pointer.x = e.clientX; pointer.y = e.clientY; });
+canvas.addEventListener('pointerup', async e => {
+  if (!placing || e.button !== 0 || Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 5) return;
+  const box = canvas.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2((e.clientX - box.left) / box.width * 2 - 1, -(e.clientY - box.top) / box.height * 2 + 1), camera);
+  const hit = raycaster.intersectObjects([ground, ledges, rocks], true)[0];
+  if (!hit) return;
+  setPlacing(false);
+  await control({ op: 'prey', value: { x: hit.point.x, y: hit.point.y } });
+});
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });
+document.getElementById('food-place').addEventListener('click', () => setPlacing(!placing));
+document.getElementById('food-clear').addEventListener('click', () => control({ op: 'prey_clear' }));
 
 // --- the shrubs (shrubs.js): the world's, drawn where the pose says they stand (none from a server older than they are)
 const shrubs = new Shrubs();
@@ -716,6 +744,10 @@ function draw(pose) {
   drawArena(pose.arena || 'flat', described && described.terrains, pose.offset);
   shrubs.draw(pose.shrubs || [], GROUND_RADIUS - 0.3);
   drawLedges(pose.ledges || []);
+  grasshopper.draw(pose.prey, GROUND_RADIUS - 0.3);
+  const fed = (pose.prey || []).length;
+  $('food-line').textContent = (fed ? `${fed} grasshopper${fed === 1 ? '' : 's'} placed` : 'none placed')
+    + (lastEaten ? ` · ${lastEaten} eaten` : '');
   spider.position.set(pose.x, pose.y, pose.z);
   const [w, x, y, z] = pose.quat;                    // MuJoCo's order; three.js takes x, y, z, w
   spider.quaternion.set(x, y, z, w);
@@ -774,6 +806,7 @@ window.addEventListener('resize', resize);
 resize();
 (function frame() {
   controls.update();
+  grasshopper.update(performance.now() / 1000);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 })();
@@ -1057,7 +1090,7 @@ let etaFilled = UNFILLED;                                          // the living
 function describedBy(d) {
   described = d;
   if (lastState) $('law').textContent = law(lastState);
-  $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '') + (d.touch ? ', the touch sense' : '') + (d.sight ? ', the sight' : '');
+  $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '') + (d.touch ? ', the touch sense' : '') + (d.sight ? ', the sight' : '') + (d.vibration ? ', the vibration sense' : '');
   $('cadence-version').textContent = d.cadence || '—';
   $('mujoco-version').textContent = d.mujoco || '—';
   const r = d.reward || {};
@@ -1141,7 +1174,7 @@ function describedBy(d) {
 // high_water and old_ground stay law settings (the nursery's --high-water and --old-ground) but are
 // not on the page: unmeasured on this body and off; a life born with them still shows its mark.
 const FOUNDER_ENTROPY = 0.0;   // spider/brain.py's founder gene (tests/test_server.py holds them equal)
-const LAW_KEYS = ['stance_pay', 'yaw_pay', 'window', 'pay_per_metre', 'backward_pay', 'course', 'strict', 'upright_pay', 'stance_upright', 'torque_pay', 'stance_floor', 'stand_pay', 'carry', 'carry_back', 'idle_leg_pay', 'idle_moments', 'idle_height', 'low_pay', 'rear_pay', 'head_pay', 'touchdown_pay', 'sway_pay', 'sway_moments'];
+const LAW_KEYS = ['stance_pay', 'yaw_pay', 'window', 'pay_per_metre', 'backward_pay', 'course', 'strict', 'upright_pay', 'stance_upright', 'torque_pay', 'stance_floor', 'stand_pay', 'carry', 'carry_back', 'idle_leg_pay', 'idle_moments', 'idle_height', 'low_pay', 'rear_pay', 'head_pay', 'touchdown_pay', 'sway_pay', 'sway_moments', 'eat_pay'];
 // The nursery's words for a brain's gene overrides: {gamma: 0.99, arousal: {need: 0}} → "gamma=0.99 arousal.need=0".
 function geneWords(genes, prefix = '') {
   return Object.entries(genes || {}).map(([k, v]) =>
@@ -1172,6 +1205,7 @@ function law(m) {
   if (r.rear_pay) parts.push(`rear ${r.rear_pay}`);
   if (r.head_pay) parts.push(`head ${r.head_pay}`);
   if (r.touchdown_pay) parts.push(`touchdown ${r.touchdown_pay}`);
+  if (r.eat_pay !== undefined && r.eat_pay !== 0.5) parts.push(r.eat_pay ? `eat ${r.eat_pay}` : 'food unpaid');   // life.py's EAT_PAY
   if (r.sway_pay) parts.push(`sway ${r.sway_pay}${r.sway_moments && r.sway_moments !== 10 ? ' over ' + r.sway_moments : ''}`);
   if (r.idle_leg_pay) parts.push(`idle leg ${r.idle_leg_pay}${r.idle_moments && r.idle_moments !== 10 ? ' after ' + r.idle_moments : ''}`);
   if (r.upright_pay) parts.push(`upright ${r.upright_pay}`);
@@ -1263,8 +1297,10 @@ function settled(m) {
   else if (m.moments > initFrom) initializing(false);
 }
 
+let lastEaten = 0;                                    // grasshoppers eaten in this life, from the moment's reading
 function update(m) {
   settled(m);
+  lastEaten = m.eaten || 0;
   draw(m.pose);
   $('policy').textContent = m.policy;
   $('moments').textContent = m.moments;
@@ -1307,6 +1343,10 @@ function update(m) {
   $('sight').textContent = !sight ? '—' : sight[nearest] >= 1.5 ? 'nothing near'
     : sight[nearest].toFixed(2) + ' m ' + ['ahead', 'front', 'side', 'behind'][nearest % 4] + (nearest < 4 ? ' left' : ' right');
   $('touching').textContent = m.pose.touches ? touching.join(' ') || 'nothing' : '—';
+  // the vibration: the leg that feels the grasshoppers most, and how strongly (0 to 1)
+  const shaking = m.pose.vibration, most = shaking ? shaking.indexOf(Math.max(...shaking)) : -1;
+  $('vibration').textContent = !shaking ? '—' : shaking[most] <= 0 ? 'nothing'
+    : ['L1', 'L2', 'L3', 'L4', 'R1', 'R2', 'R3', 'R4'][most] + ' ' + shaking[most].toFixed(2);
   $('stance').textContent = m.pose.planted.filter(Boolean).length + ' / ' + m.pose.planted.length
     + (last10.length ? ` · ⌀ ${fmt(last10.reduce((a, b) => a + b.mean_stance, 0) / last10.length, 2)}` : '');
   const paid = m.blocks.filter(b => b.reward_per_moment !== undefined && b.reward_per_moment !== null);
@@ -1321,7 +1361,7 @@ function update(m) {
   const recent = m.blocks.slice(-PAY_BLOCKS);
   const termed = recent.filter(b => b.terms);
   // the page's order, not the sum's (spider/life.py's TERMS): what is given first, then what is taken
-  const TERM_NAMES = ['progress', 'stand', 'touchdown', 'backward', 'idle', 'low', 'rear', 'head', 'sway', 'stance', 'yaw', 'upright', 'torque'];
+  const TERM_NAMES = ['progress', 'eat', 'stand', 'touchdown', 'backward', 'idle', 'low', 'rear', 'head', 'sway', 'stance', 'yaw', 'upright', 'torque'];
   const termMean = k => termed.reduce((a, b) => a + (b.terms[k] || 0), 0) / termed.length;
   // a term once shown stays shown (at 0 when it pays nothing now), so the rows below do not move
   for (const k of TERM_NAMES) if (termed.some(b => b.terms[k])) payShown.add(k);
@@ -1461,11 +1501,12 @@ function birth() {
            ...($('birth-load').checked || (described && described.load) ? { load: $('birth-load').checked } : {}),
            touch: true,                              // the founder's: every newborn of the page has it, also after a life without
            ...(described && 'sight' in described ? { sight: true } : {}),   // the founder's too; a server older than it refuses the word
+           ...(described && 'vibration' in described ? { vibration: true } : {}),   // the founder's since 2026-12-20, likewise
            genes: words.filter(Boolean).join(' ') };
 }
 function resetQuestion(b) {
   return 'Reset everything?\n\nA newborn brain replaces the live one: seed ' + b.seed + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[b.layout] || '')
-    + (b.compass ? ', a compass' : '') + (b.ground ? ', the ground sense' : '') + (b.up ? ', the up sense' : '') + (b.load ? ', the load sense' : '') + (b.touch ? ', the touch sense' : '') + (b.sight ? ', the sight' : '') + ', ' + (b.genes ? 'genes ' + b.genes : 'founder genes') + '.\n'
+    + (b.compass ? ', a compass' : '') + (b.ground ? ', the ground sense' : '') + (b.up ? ', the up sense' : '') + (b.load ? ', the load sense' : '') + (b.touch ? ', the touch sense' : '') + (b.sight ? ', the sight' : '') + (b.vibration ? ', the vibration sense' : '') + ', ' + (b.genes ? 'genes ' + b.genes : 'founder genes') + '.\n'
     + 'The world returns to the origin, every counter goes to zero and the saved life in runs/ is deleted.\n\n'
     + 'The brain that has lived until now is gone for good.';
 }

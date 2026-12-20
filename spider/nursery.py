@@ -28,7 +28,7 @@ from typing import Any
 from .brain import DEFAULT_LAYOUT, LAYOUTS
 from .brain import genes_from, parse_gene  # noqa: F401  (the server imports them from here too)
 from .life import (BACKWARD_PAY, BLOCK, COURSE, HIGH_WATER, OLD_GROUND, PROGRESS_PAY, PROGRESS_WINDOW, STANCE_PAY,
-                   STANCE_UPRIGHT, TORQUE_PAY, SHRUBS_LAID, UPRIGHT_PAY, STANCE_FLOOR, STAND_PAY, CARRY, CARRY_BACK, IDLE_LEG_PAY, IDLE_MOMENTS, IDLE_HEIGHT, LOW_PAY, REAR_PAY, HEAD_PAY, TOUCHDOWN_PAY, SWAY_PAY, SWAY_MOMENTS, ARENA,
+                   STANCE_UPRIGHT, TORQUE_PAY, SHRUBS_LAID, UPRIGHT_PAY, STANCE_FLOOR, STAND_PAY, CARRY, CARRY_BACK, IDLE_LEG_PAY, IDLE_MOMENTS, IDLE_HEIGHT, LOW_PAY, REAR_PAY, HEAD_PAY, EAT_PAY, TOUCHDOWN_PAY, SWAY_PAY, SWAY_MOMENTS, ARENA,
                    STRICT, UPRIGHT, YAW_PAY, Life, checked_course)
 from .body import ARENAS, SHRUBS
 from .model import LEGS, MODEL_DIGEST
@@ -82,6 +82,8 @@ def law_arguments(parser: argparse.ArgumentParser, default=lambda name, value: v
     parser.add_argument("--head-pay", type=float, default=float(default("HEAD_PAY", HEAD_PAY)),
                         help=f"shaping: reward taken each moment the head touches the floor "
                              f"(default {HEAD_PAY}; 0 = off)")
+    parser.add_argument("--eat-pay", type=float, default=float(default("EAT_PAY", EAT_PAY)),
+                        help=f"an outcome: reward given per grasshopper the head touches, eaten (default {EAT_PAY}; 0 = unpaid)")
     parser.add_argument("--touchdown-pay", type=float, default=float(default("TOUCHDOWN_PAY", TOUCHDOWN_PAY)),
                         help=f"shaping: reward given per leg whose foot comes down after more than the idle "
                              f"moments off the floor, while upright (default {TOUCHDOWN_PAY}; 0 = off)")
@@ -145,6 +147,10 @@ def birth_arguments(parser: argparse.ArgumentParser, default=lambda name, value:
                         help="sense obstacles before the body is at them too: how far the nearest shrub or high rock's side is, "
                              "up to 1.5 m, in eight sectors round the heading (eight readings more) "
                              "(default on; --no-sight; unmeasured)")
+    parser.add_argument("--vibration", action=argparse.BooleanOptionalAction, default=default("VIBRATION", DEFAULT_SENSES.vibration),
+                        help="sense prey too: how strongly each foot on the floor feels the grasshoppers' steps, within 4 m, "
+                             "rising as it nears "
+                             "(eight readings more) (default on; --no-vibration; unmeasured)")
     parser.add_argument("--layout", choices=LAYOUTS, default=default("LAYOUT", DEFAULT_LAYOUT),
                         help=f"how a newborn brain's answer is read: a slot per joint (three answers), per leg "
                              f"(twenty-seven, the triples of its three joints' answers) or per diagonal pair of legs (twenty-seven, both "
@@ -158,7 +164,8 @@ def life_kwargs(args: argparse.Namespace) -> dict[str, Any]:
     """The Life arguments the shared flags name."""
     return dict(
         genes=genes_from(args.gene) or None, backend=args.backend,
-        senses=Senses(per=args.per or PER, compass=args.compass, ground=args.ground, up=args.up, load=args.load, touch=args.touch, sight=args.sight),
+        senses=Senses(per=args.per or PER, compass=args.compass, ground=args.ground, up=args.up, load=args.load, touch=args.touch, sight=args.sight,
+                      vibration=args.vibration),
         stance_pay=args.stance_pay, yaw_pay=args.yaw_pay, window=args.window, high_water=args.high_water,
         old_ground=args.old_ground, pay_per_metre=args.pay_per_metre, backward_pay=args.backward_pay,
         course=args.course, strict=args.strict, layout=args.layout,
@@ -166,7 +173,7 @@ def life_kwargs(args: argparse.Namespace) -> dict[str, Any]:
         stance_floor=args.stance_floor, stand_pay=args.stand_pay, carry=args.carry, carry_back=args.carry_back,
         idle_leg_pay=args.idle_leg_pay, idle_moments=args.idle_moments,
         idle_height=args.idle_height, low_pay=args.low_pay, rear_pay=args.rear_pay,
-        head_pay=args.head_pay, touchdown_pay=args.touchdown_pay,
+        head_pay=args.head_pay, touchdown_pay=args.touchdown_pay, eat_pay=args.eat_pay,
         sway_pay=args.sway_pay, sway_moments=args.sway_moments, arena=args.arena, shrubs=args.shrubs,
     )
 
@@ -195,6 +202,7 @@ def fallen_readings(life: Life, before: dict[str, Any], counted: int, upright: i
                                if upright else None,
         # the share of an upright moment's legs held up past the idle moments: a leg parked aloft
         # legs set down after more than the idle moments aloft, while upright, per 1000 moments
+        "eaten": now["eaten"] - before["eaten"],
         "touchdowns_per_1000": round(1000.0 * (now["touchdowns"] - before["touchdowns"]) / counted, 2) if counted else None,
         "idle_leg_share": round((now["idle_leg_moments"] - before["idle_leg_moments"]) / (upright * LEGS), 3)
                           if upright else None,
@@ -313,6 +321,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "load": life.senses.load,
         "touch": life.senses.touch,
         "sight": life.senses.sight,
+        "vibration": life.senses.vibration,
         "blocks": rows,
     }
     if args.save and life.brain is not None:

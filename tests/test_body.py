@@ -566,3 +566,33 @@ def test_save_and_restore_continue_on_the_ledges_bit_for_bit():
         a.step(c)
         b.step(c)
     assert np.array_equal(a.data.qpos, b.data.qpos) and np.array_equal(a.data.qvel, b.data.qvel)
+
+
+def test_a_grasshopper_walks_its_circle_and_the_head_touching_it_eats_it():
+    from spider.body import PREY_CIRCLE
+    spider = Spider()
+    head = spider.data.geom_xpos[spider._head].copy()
+    turn = 1.0
+    a = spider._prey_round(turn)
+    # its middle under the head, now: its place a circle's radius back from there
+    spider.prey = [(float(head[0] - PREY_CIRCLE * math.cos(a)), float(head[1] - PREY_CIRCLE * math.sin(a)), turn),
+                   (5.0, 5.0, 0.0)]
+    spider._draw_prey()
+    assert spider.eat() == 1 and spider.prey == [(5.0, 5.0, 0.0)] and len(spider.pose()["prey"]) == 1
+    assert spider.eat() == 0                                   # the far one stays
+    before = spider.pose()["prey"][0][4]
+    spider.step([1] * JOINTS)
+    assert spider.pose()["prey"][0][4] > before                # it walks on by the world's clock
+
+
+def test_placed_grasshoppers_are_saved_and_stay_on_the_arena_through_a_recentre():
+    spider = Spider("hills", shrubs="some")
+    spider.place_prey(3.0, 0.5)
+    again = Spider.restore(spider.state_dict())
+    assert again.prey == spider.prey
+    spider.data.qpos[0] = 10.5
+    spider.recentre()
+    assert spider.pose()["prey"][0][:2] == [3.0, 0.5]
+    with pytest.raises(ValueError):
+        spider.place_prey(None, 1.0)
+    assert spider.clear_prey() == 1 and spider.pose()["prey"] == []
