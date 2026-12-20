@@ -591,6 +591,7 @@ PREY_PACE = 0.06                          # m/s of the world's time along it: on
 PREY_LENGTH = (0.15, 0.23)                # m: from its middle to its head and to its tail (the page draws it about 40 cm long)
 PREY_HEIGHT = 0.05                        # m: its body's middle above the ground
 PREY_GIRTH = 0.04                         # m: its body's radius; the spider's head touching within this eats it
+PREY_REFILL = (1.0, 3.0)                  # m from the spider: where a grasshopper eaten under refill comes back
 VIBRATION_RANGE = 4.0                     # m: how far a foot feels a grasshopper's steps through the ground, chosen
                                           # (2 m, falling straight, until the owner's choice later on 2026-12-20)
 PREY_LAYER = 5                            # their headings' draws lie apart from the rocks', the shrubs' and the ledges'
@@ -691,6 +692,8 @@ class Spider:
                prey: list) -> None:
         self.arena = arena
         self.prey = [tuple(float(v) for v in p) for p in prey]   # the grasshoppers placed: terrain x, y and heading
+        self.refill = False                       # the owner's switch: every grasshopper eaten comes back elsewhere
+        self.meals = 0                            # grasshoppers eaten in this world: the refill's draws
         self.offset = offset                      # the terrain's point under the field's centre (and the origin)
         self.shrubs = shrubs                      # none, some or many
         self.clearing = clearing                  # the terrain's point the body was at when they were laid
@@ -731,6 +734,7 @@ class Spider:
         self._leg_of.update({g: i for i, g in enumerate(claws) if g >= 0})   # and its claw, if the body has one
         self._claws = np.array(claws) if all(g >= 0 for g in claws) else None
         self._head = mujoco.mj_name2id(self.model, geom, "head")
+        self._front = [LEG_NAMES.index(n) for n in ("L1", "R1")]          # the front legs, whose feet catch prey too
         # the touch of every geom: a leg's shaft, tarsus, sole and claw are the leg's, the head and the prosoma the front
         self._touch_of = {mujoco.mj_name2id(self.model, geom, f"{n}_{part}"): i for i, n in enumerate(LEG_NAMES)
                           for part in ("femur", "tibia", "tarsus", "foot", "claw")}
@@ -1123,24 +1127,48 @@ class Spider:
         return np.minimum(out, 1.0) * self.planted()
 
     def eat(self) -> int:
-        """Eat every grasshopper the head touches now, its body taken as a rod along its heading at
-        ``PREY_HEIGHT`` above the ground with ``PREY_GIRTH`` round it; how many were eaten. Nothing of the
-        physics changes: they are no geoms."""
+        """Eat every grasshopper the head or a front foot (L1, R1, its sphere or its claw) touches now, its body
+        taken as a rod along its heading at ``PREY_HEIGHT`` above the ground with ``PREY_GIRTH`` round it: a spider
+        pins its prey with its front legs as it bites (the front feet since 2026-12-20, the owner's choice; the head
+        alone before). How many were eaten. Nothing of the physics changes: they are no geoms."""
         if not self.prey:
             return 0
-        head = self.data.geom_xpos[self._head]
-        reach = float(self.model.geom_size[self._head, 0]) + PREY_GIRTH
+        grips = [self._head] + [int(self._feet[i]) for i in self._front]
+        if self._claws is not None:
+            grips += [int(self._claws[i]) for i in self._front]
+        points = [(self.data.geom_xpos[g], float(self.model.geom_size[g, 0]) + PREY_GIRTH) for g in grips]
         kept = []
         for cx, cy, z, hx, hy, place in self._prey_now():
-            along = float(np.clip((head[0] - cx) * hx + (head[1] - cy) * hy, -PREY_LENGTH[1], PREY_LENGTH[0]))
-            near = math.dist((float(head[0]), float(head[1]), float(head[2])), (cx + along * hx, cy + along * hy, z))
-            if near > reach:
+            for at, reach in points:
+                along = float(np.clip((at[0] - cx) * hx + (at[1] - cy) * hy, -PREY_LENGTH[1], PREY_LENGTH[0]))
+                if math.dist((float(at[0]), float(at[1]), float(at[2])), (cx + along * hx, cy + along * hy, z)) <= reach:
+                    break
+            else:
                 kept.append(place)
         eaten = len(self.prey) - len(kept)
         if eaten:
             self.prey = kept
+            for _ in range(eaten):
+                self.meals += 1
+                if self.refill:
+                    self._refill()
             self._draw_prey()
         return eaten
+
+    def _refill(self) -> None:
+        """A grasshopper eaten comes back: ``PREY_REFILL`` metres from the body, at a bearing drawn from the
+        meal's number, on the arena (turned toward its middle where it would lie beyond the rim)."""
+        u = [(float(_grain(8 * self.meals + k, PREY_LAYER * GIANT_ROW + 7)) + 1.0) / 2.0 for k in range(3)]
+        away = PREY_REFILL[0] + u[0] * (PREY_REFILL[1] - PREY_REFILL[0])
+        bearing = 2 * math.pi * u[1]
+        x, y = self.x + away * math.cos(bearing), self.y + away * math.sin(bearing)
+        if math.hypot(x, y) > ARENA_RADIUS - 0.5:                  # beyond the rim: the other way, toward the middle
+            x, y = self.x - away * math.cos(bearing), self.y - away * math.sin(bearing)
+        self.prey.append((round(self.offset[0] + x, 4), round(self.offset[1] + y, 4), round(2 * math.pi * u[2], 4)))
+
+    def set_refill(self, on: bool) -> None:
+        self.refill = bool(on)
+        self._draw_prey()
 
     def place_prey(self, x: float, y: float) -> tuple[float, float, float]:
         """Place a grasshopper at ``x``, ``y`` of the body's frame of place, on the field; its heading is drawn
@@ -1178,7 +1206,7 @@ class Spider:
             "planted_before": [bool(p) for p in self.planted_before],
             "arena": self.arena, "offset": list(self.offset),
             "shrubs": self.shrubs, "clearing": list(self.clearing),
-            "prey": [list(p) for p in self.prey],
+            "prey": [list(p) for p in self.prey], "refill": self.refill, "meals": self.meals,
         }
 
     @classmethod
@@ -1190,6 +1218,7 @@ class Spider:
         spider._build(str(saved.get("arena", "flat")), tuple(float(v) for v in saved.get("offset", (0.0, 0.0))),
                       str(saved.get("shrubs", "none")), tuple(float(v) for v in saved.get("clearing", (0.0, 0.0))),
                       saved.get("prey", []))             # saved before the grasshoppers: none
+        spider.refill, spider.meals = bool(saved.get("refill", False)), int(saved.get("meals", 0))   # saved before them: off, none
         mujoco.mj_setState(spider.model, spider.data, np.asarray(saved["state"], dtype=float), STATE)
         mujoco.mj_forward(spider.model, spider.data)
         spider.moments = int(saved["moments"])
@@ -1233,4 +1262,5 @@ class Spider:
             "ledges": self._ledges_drawn,
             # each grasshopper's place, ground height, heading and where on its circle it is now (radians)
             "prey": [p + [round(self._prey_round(p[3]), 4)] for p in self._prey_drawn],
+            "refill": self.refill,               # whether a grasshopper eaten comes back elsewhere
         }

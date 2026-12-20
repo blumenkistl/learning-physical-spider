@@ -323,11 +323,13 @@ only the stock is. None is laid within 70 cm of the body.
 
 Grasshoppers (since 2026-12-20, to be the spider's food later) are placed by you: in the page's food panel choose
 the grasshopper, press place and click on the ground (a drag still turns the view, Esc stops); clear takes them all
-away, 50 at most. Their places are the world's, on the arena: saved with the life, and kept where they are when a
+away, 50 at most; with refill ticked every grasshopper eaten comes back at once, 1 to 3 m from the spider in a
+direction drawn from the meal's number (the switch is the world's and saved with it). Their places are the world's, on the arena: saved with the life, and kept where they are when a
 recentre puts the body back in the middle (the ground under them moves with the body, so they sit on new ground). Each, about
 40 cm long, walks round a circle of 30 cm about its place, breathes, sways its antennae, and now and then stops to sing with its
 hind legs or to hop straight up. Where on its circle one is goes by the world's clock and is the server's: the
-spider's head touching it eats it, and `meal_pay` pays for it ("The reward"). They have no geom, so the physics is
+spider's head or a front foot (L1, R1: a spider pins its prey with its front legs) touching it eats it, and
+`meal_pay` pays for it ("The reward"). They have no geom, so the physics is
 unchanged, and no sense reads them yet.
 
 ## The brain, live (`spider/life.py`)

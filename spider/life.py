@@ -1130,6 +1130,7 @@ class Life:
             self.reward = capped(terms)
             self.eaten += outcome["eaten"]
             if outcome["eaten"]:
+                self.last_eaten = self.moments
                 self.notes.append(f"a grasshopper eaten at moment {self.moments}")
             self._count_fallen(outcome["upright"], was_upright, upright, outcome["progress"])
             self.head_moments += outcome["head"]
@@ -1161,7 +1162,7 @@ class Life:
     FALL_KEYS = ("rightings", "righted_after", "back_moments", "fallen_forward_m", "fallen_reward", "longest_fall", "fallen_for", "warmed",
                  "head_moments", "head_upright_moments", "effort_sum", "pitch_upright_sum", "head_pitch_sum",
                  "height_upright_sum", "belly_moments", "belly_upright_moments", "idle_leg_moments",
-                 "touchdowns", "eaten")
+                 "touchdowns", "eaten", "last_eaten")
 
     def _fallen_reset(self) -> None:
         self.rightings = 0                      # times the torso came back from not upright to upright, by its own legs
@@ -1183,6 +1184,7 @@ class Life:
         self.idle_leg_moments = 0               # legs held up past the idle moments while upright, summed over moments
         self.touchdowns = 0                     # legs set down after more than the idle moments aloft, while upright
         self.eaten = 0                          # grasshoppers the head touched, eaten
+        self.last_eaten = -1                    # the moment of the last of them (-1: none yet)
 
     def _count_fallen(self, upright_value: float, was_upright: bool, upright: bool, progress: float) -> None:
         if upright:
@@ -1261,6 +1263,7 @@ class Life:
             "displacement_m": round(self.displacement_m(), 4),
             "recentres": self.recentres,
             "eaten": self.eaten,                 # grasshoppers eaten in this life
+            "last_eaten": self.last_eaten,       # the moment the last was eaten (-1: none yet)
             "reward": None if self.reward is None else round(self.reward, 4),
             "owed": None if getattr(self.policy, "owed", None) is None else round(float(self.policy.owed), 4),
             "pending": bool(self.policy.has_pending()),
@@ -1372,6 +1375,11 @@ class Life:
                     raise ValueError("prey takes the place, {\"x\": metres, \"y\": metres}, in the pose's frame")
                 self.body.place_prey(value.get("x"), value.get("y"))
                 self.notes.append(f"a grasshopper placed at moment {self.moments} ({len(self.body.prey)} now)")
+            elif op == "prey_refill":            # the owner's switch: a grasshopper eaten comes back elsewhere
+                on = value is True or str(value).lower() in ("1", "true", "on")
+                if on != self.body.refill:
+                    self.body.set_refill(on)
+                    self.notes.append(f"refill {'on' if on else 'off'} at moment {self.moments}")
             elif op == "prey_clear":
                 gone = self.body.clear_prey()
                 self.notes.append(f"{gone} grasshoppers taken away at moment {self.moments}")

@@ -596,3 +596,35 @@ def test_placed_grasshoppers_are_saved_and_stay_on_the_arena_through_a_recentre(
     with pytest.raises(ValueError):
         spider.place_prey(None, 1.0)
     assert spider.clear_prey() == 1 and spider.pose()["prey"] == []
+
+
+def test_under_refill_a_grasshopper_eaten_comes_back_near_the_body():
+    from spider.body import ARENA_RADIUS, PREY_CIRCLE, PREY_REFILL
+    spider = Spider()
+    head = spider.data.geom_xpos[spider._head].copy()
+    a = spider._prey_round(1.0)
+    under = (float(head[0] - PREY_CIRCLE * math.cos(a)), float(head[1] - PREY_CIRCLE * math.sin(a)), 1.0)
+    spider.prey = [under]
+    assert spider.eat() == 1 and spider.prey == [] and spider.meals == 1        # off: gone
+    spider.set_refill(True)
+    spider.prey = [under]
+    assert spider.eat() == 1 and len(spider.prey) == 1 and spider.meals == 2
+    x, y, _ = spider.prey[0]
+    away = math.hypot(x - spider.x, y - spider.y)
+    assert PREY_REFILL[0] - 1e-6 <= away <= PREY_REFILL[1] + 1e-6 and math.hypot(x, y) <= ARENA_RADIUS
+    again = Spider.restore(spider.state_dict())
+    assert again.refill and again.meals == 2 and again.prey == spider.prey and spider.pose()["refill"] is True
+
+
+def test_a_front_foot_catches_a_grasshopper_and_a_hind_foot_does_not():
+    from spider.body import PREY_CIRCLE
+    spider = Spider()
+    a = spider._prey_round(0.0)
+    def under(geom):
+        at = spider.data.geom_xpos[geom].copy()
+        return [(float(at[0] - PREY_CIRCLE * math.cos(a)), float(at[1] - PREY_CIRCLE * math.sin(a)), 0.0)]
+    for leg in spider._front:
+        spider.prey = under(spider._feet[leg])
+        assert spider.eat() == 1
+    spider.prey = under(spider._feet[3])                       # L4: a hind foot, far from the head
+    assert spider.eat() == 0

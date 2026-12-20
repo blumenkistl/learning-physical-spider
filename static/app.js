@@ -367,6 +367,7 @@ canvas.addEventListener('pointerup', async e => {
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });
 document.getElementById('food-place').addEventListener('click', () => setPlacing(!placing));
 document.getElementById('food-clear').addEventListener('click', () => control({ op: 'prey_clear' }));
+document.getElementById('food-refill').addEventListener('change', e => control({ op: 'prey_refill', value: e.target.checked }));
 
 // --- the shrubs (shrubs.js): the world's, drawn where the pose says they stand (none from a server older than they are)
 const shrubs = new Shrubs();
@@ -746,6 +747,7 @@ function draw(pose) {
   drawLedges(pose.ledges || []);
   grasshopper.draw(pose.prey, GROUND_RADIUS - 0.3);
   const fed = (pose.prey || []).length;
+  if (pose.refill !== undefined && document.activeElement !== $('food-refill')) $('food-refill').checked = pose.refill;
   $('food-line').textContent = (fed ? `${fed} grasshopper${fed === 1 ? '' : 's'} placed` : 'none placed')
     + (lastEaten ? ` · ${lastEaten} eaten` : '');
   spider.position.set(pose.x, pose.y, pose.z);
@@ -1301,6 +1303,9 @@ let lastEaten = 0;                                    // grasshoppers eaten in t
 function update(m) {
   settled(m);
   lastEaten = m.eaten || 0;
+  // the meals: how many, and how long ago the last (in moments of the body's world)
+  $('eaten').textContent = m.eaten === undefined ? '—' : !m.eaten ? 'none yet'
+    : `${m.eaten}` + (m.last_eaten >= 0 ? ` · last ${(m.moments - m.last_eaten).toLocaleString('en')} moments ago` : '');   // a life saved before the count of the last: the number alone
   draw(m.pose);
   $('policy').textContent = m.policy;
   $('moments').textContent = m.moments;
