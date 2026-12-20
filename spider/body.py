@@ -604,6 +604,8 @@ PREY_REFILL = (1.0, 3.0)                  # m from the spider: where a grasshopp
 PREY_SIGHT_RANGE = 4.0                    # m from the torso's centre: how far the prey sight reaches, as far as the vibration; chosen
 VIBRATION_RANGE = 4.0                     # m: how far a foot feels a grasshopper's steps through the ground, chosen
                                           # (2 m, falling straight, until the owner's choice later on 2026-12-20)
+PREY_SCATTER = 20                         # pieces of food the food panel's scatter lays at once, grasshoppers and beetles in turn
+PREY_SCATTER_CLEAR = 1.0                  # m: none of them laid nearer the body than this
 PREY_LAYER = 5                            # their headings' draws lie apart from the rocks', the shrubs' and the ledges'
 
 
@@ -1277,6 +1279,23 @@ class Spider:
         self.prey.append(_prey_stored((round(at[0], 4), round(at[1], 4), round(turn, 4), None, 0, kind)))
         self._draw_prey()
         return self.prey[-1]
+
+    def scatter_prey(self, count: int = PREY_SCATTER) -> int:
+        """Lay ``count`` pieces of food spread over the arena, grasshoppers and beetles in turn, as many as fit under
+        ``PREY_MOST``: each at a place drawn evenly over the disc within ``ARENA_RADIUS`` less half a metre, and at least
+        ``PREY_SCATTER_CLEAR`` from the body. The draw is the world's state's (its moment, its meals, the food lying),
+        so a continued life lays the same. How many were laid."""
+        rng = np.random.default_rng([self.moments, self.meals, len(self.prey), PREY_LAYER])
+        laid = 0
+        while laid < int(count) and len(self.prey) < PREY_MOST:
+            away = (ARENA_RADIUS - 0.5) * math.sqrt(rng.random())
+            bearing = 2 * math.pi * rng.random()
+            x, y = away * math.cos(bearing), away * math.sin(bearing)
+            if math.hypot(x - self.x, y - self.y) < PREY_SCATTER_CLEAR:
+                continue
+            self.place_prey(round(x, 4), round(y, 4), ("grasshopper", "beetle")[laid % 2])
+            laid += 1
+        return laid
 
     def clear_prey(self) -> int:
         """Take every grasshopper away; how many there were."""

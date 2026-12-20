@@ -366,6 +366,7 @@ canvas.addEventListener('pointerup', async e => {
 });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });
 document.getElementById('food-place').addEventListener('click', () => setPlacing(!placing));
+document.getElementById('food-scatter').addEventListener('click', () => control({ op: 'prey_scatter' }));
 document.getElementById('food-clear').addEventListener('click', () => control({ op: 'prey_clear' }));
 document.getElementById('food-refill').addEventListener('change', e => control({ op: 'prey_refill', value: e.target.checked }));
 

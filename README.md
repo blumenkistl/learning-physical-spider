@@ -331,7 +331,8 @@ in the way, and belong to the law as the arena does. A bush is solid but for its
 only the stock is. None is laid within 70 cm of the body.
 
 Grasshoppers (since 2026-12-20, to be the spider's food later) are placed by you: in the page's food panel choose
-the grasshopper, press place and click on the ground (a drag still turns the view, Esc stops); clear takes them all
+the grasshopper, press place and click on the ground (a drag still turns the view, Esc stops); scatter 20 lays twenty spread
+evenly over the arena, grasshoppers and beetles in turn, none within 1 m of the spider; clear takes them all
 away, 50 at most. Beside the grasshopper the panel offers a beetle (since 2026-12-20, the owner's choice): small,
 broad and slow, about 14 cm long as drawn, walking a 15 cm circle, caught, eaten and paid the same way. With refill ticked every grasshopper eaten comes back at once, 1 to 3 m from the spider in a
 direction drawn from the meal's number (the switch is the world's and saved with it). Their places are the world's, on the arena: saved with the life, and kept where they are when a

@@ -1402,6 +1402,9 @@ class Life:
                 if on != self.body.refill:
                     self.body.set_refill(on)
                     self.notes.append(f"refill {'on' if on else 'off'} at moment {self.moments}")
+            elif op == "prey_scatter":           # the owner's: food spread over the arena at once
+                laid = self.body.scatter_prey()
+                self.notes.append(f"{laid} pieces of food scattered at moment {self.moments} ({len(self.body.prey)} food now)")
             elif op == "prey_clear":
                 gone = self.body.clear_prey()
                 self.notes.append(f"{gone} pieces of food taken away at moment {self.moments}")

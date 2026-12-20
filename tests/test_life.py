@@ -1838,3 +1838,18 @@ def test_closing_on_the_nearest_food_in_sight_is_given_the_approach_pay(tmp_path
     assert saved.save()["saved"]
     again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
     assert again.load()["loaded"] and again.law()["approach_pay"] == 0.5
+
+
+def test_the_food_panel_scatters_twenty_over_the_arena(tmp_path):
+    from spider.body import ARENA_RADIUS, PREY_MOST, _prey_entry
+    life = Life("random", seed=0, pace=0, runs=tmp_path)
+    assert life.control("prey_scatter", None)["ok"]
+    body = life.body
+    kinds = [_prey_entry(p)[5] for p in body.prey]
+    assert len(kinds) == 20 and kinds.count("grasshopper") == 10 and kinds.count("beetle") == 10
+    places = [(p[0] - body.offset[0], p[1] - body.offset[1]) for p in body.prey]
+    assert all(math.hypot(x, y) <= ARENA_RADIUS - 0.5 and math.hypot(x - body.x, y - body.y) >= 1.0 for x, y in places)
+    assert "20 pieces of food scattered" in life.notes[-1]
+    life.control("prey_scatter", None)
+    life.control("prey_scatter", None)
+    assert len(body.prey) == PREY_MOST and "10 pieces" in life.notes[-1]     # as many as fit
