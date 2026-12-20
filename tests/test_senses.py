@@ -200,3 +200,25 @@ def test_the_vibration_sense_feels_a_grasshopper_through_the_feet_on_the_floor()
     spider.place_prey(VIBRATION_RANGE + 2.0, 0.0)               # beyond the range: nothing
     assert not spider.vibrations().any()
     assert felt.observe(spider).shape == (1, felt.inputs)
+
+
+def test_the_prey_sight_tells_how_far_and_on_which_side_the_nearest_food_is():
+    from spider.body import PREY_SIGHT_RANGE, SIGHTS
+    plain, seeing = Senses(), Senses(prey_sight=True)
+    assert seeing.inputs == plain.inputs + SIGHTS * PER and len(seeing.input_names()) == seeing.inputs
+    spider = Spider()
+    assert (spider.prey_sight() == PREY_SIGHT_RANGE).all()                  # no food: nothing seen
+    spider.place_prey(2.0, 0.0, "beetle")
+    for sector, degrees in enumerate((8, 30, 70, 135, -8, -30, -70, -135)):  # the food's bearing off the heading
+        _placed(spider, 0.0, 0.0, -math.radians(degrees))
+        (cx, cy, *_), = spider._prey_now()
+        seen = spider.prey_sight()
+        assert seen[sector] == pytest.approx(math.hypot(cx, cy)) and (np.delete(seen, sector) == PREY_SIGHT_RANGE).all(), (degrees, seen)
+    row = seeing.observe(spider)
+    assert row.shape == (1, seeing.inputs) and (row[:, :plain.code.inputs] == plain.observe(spider)[:, :plain.code.inputs]).all()
+    spider.place_prey(-1.0, 0.0)                                             # a nearer one in the same sector wins
+    seen = spider.prey_sight()
+    assert seen.min() == pytest.approx(min(math.hypot(cx, cy) for cx, cy, *_ in spider._prey_now()))
+    spider.clear_prey()
+    spider.place_prey(PREY_SIGHT_RANGE + 1.0, 0.0)                           # beyond the range: nothing
+    assert (spider.prey_sight() == PREY_SIGHT_RANGE).all()

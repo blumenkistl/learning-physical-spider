@@ -107,6 +107,12 @@ SWAY_PAY = 0.0          # taken for motion that nets nothing: over the last sway
                         # unmeasured; --sway-pay
 SWAY_MOMENTS = 10       # moments the sway is read over (half a second at DT 0.05; 20 until 2026-12-19, the owner's
                         # choice); chosen, not measured; --sway-moments
+APPROACH_PAY = 0.0      # given per metre the torso closes on the nearest food in sight (within the prey sight's 4 m,
+                        # at the place the food stood at the moment's start), taken per metre it goes away from it,
+                        # within the cap: the turn toward food is paid at once, where the meal pays only when the head
+                        # reaches it seconds later. Added on the owner's choice (2026-12-20) after a walker with the
+                        # prey sight passed food by. A body may learn to near food and not eat it. Shaping, not an
+                        # outcome; off by default; unmeasured; --approach-pay
 MEAL_PAY = 1.0          # given each moment the head eats a grasshopper it has caught (spider/body.py's eat: 40
                         # moments a meal, 2 s of the world), beside the cap and not within it: 1 is where Cadence's
                         # actor saturates (its dopamine_cap), the strongest a moment can be felt, and it falls on
@@ -210,7 +216,8 @@ def pay_terms(progress: float, stance: int = STANCE_FLOOR, stance_pay: float = S
         head: bool = False, head_pay: float = HEAD_PAY,
         touchdowns: int = 0, touchdown_pay: float = TOUCHDOWN_PAY,
         carry_back: bool = CARRY_BACK, sway: float = 0.0, sway_pay: float = SWAY_PAY,
-        eating: int = 0, meal_pay: float = MEAL_PAY) -> dict[str, float]:
+        eating: int = 0, meal_pay: float = MEAL_PAY,
+        approach: float = 0.0, approach_pay: float = APPROACH_PAY) -> dict[str, float]:
     """The moment's reward term by term, before the cap (``pay`` sums and caps them; ``TERMS`` names
     them, charges as negative numbers; ``progress`` is forward progress paid, ``backward`` backward progress
     charged). Forward progress pays; backward and standing still pay zero (``backward_pay`` charges
@@ -228,7 +235,8 @@ def pay_terms(progress: float, stance: int = STANCE_FLOOR, stance_pay: float = S
     on the floor takes ``head_pay``; each of ``touchdowns`` (legs set down after the idle moments
     aloft, counted by the life) is given ``touchdown_pay``; ``sway`` (metres gone back and forth for
     nothing over the sway moments, a moment's mean, counted by the life) takes ``sway_pay`` of the pay
-    per metre, held within the cap; each of ``eating`` (grasshoppers the head eats this moment) is given ``meal_pay``, beside
+    per metre, held within the cap; ``approach`` (metres closed on the nearest food in sight, negative going away)
+    is given ``approach_pay`` per metre, within the cap; each of ``eating`` (grasshoppers the head eats this moment) is given ``meal_pay``, beside
     the cap (``capped``). The
     progress term is the outcome, and so is the eat term: food the world has. The stance, yaw, upright and torque terms are hints the world gives about posture and course (reward shaping): the stance term was
     chosen after the learner under progress alone walked on ever fewer feet, the yaw term
@@ -251,14 +259,15 @@ def pay_terms(progress: float, stance: int = STANCE_FLOOR, stance_pay: float = S
     touchdown_term = touchdown_pay * int(touchdowns)
     sway_term = sway_pay * min(per_metre * max(float(sway), 0.0), PROGRESS_CAP)
     eat_term = meal_pay * int(eating)
+    approach_term = float(np.clip(approach_pay * float(approach), -PROGRESS_CAP, PROGRESS_CAP))
     # forward and backward apart, so a reading shows what backward costs: one of the two is 0, and
     # progress + backward is the progress term bit for bit
-    return {"progress": max(progress_term, 0.0), "backward": min(progress_term, 0.0), "eat": eat_term, "stand": stand_term, "touchdown": touchdown_term, "idle": -idle_term, "low": -low_term, "rear": -rear_term,
+    return {"progress": max(progress_term, 0.0), "backward": min(progress_term, 0.0), "eat": eat_term, "approach": approach_term, "stand": stand_term, "touchdown": touchdown_term, "idle": -idle_term, "low": -low_term, "rear": -rear_term,
             "head": -head_term, "sway": -sway_term, "stance": -stance_term, "yaw": -yaw_term, "upright": -upright_term,
             "torque": -torque_term}
 
 
-TERMS = ("progress", "backward", "eat", "stand", "touchdown", "idle", "low", "rear", "head", "sway", "stance", "yaw", "upright", "torque")
+TERMS = ("progress", "backward", "eat", "approach", "stand", "touchdown", "idle", "low", "rear", "head", "sway", "stance", "yaw", "upright", "torque")
 
 
 def capped(terms: dict[str, float]) -> float:
@@ -314,7 +323,7 @@ def _replace(path: Path, write) -> None:
 
 LAW_KEYS = ("stance_pay", "yaw_pay", "window", "high_water", "old_ground", "pay_per_metre", "backward_pay", "course",
             "strict", "upright_pay", "stance_upright", "torque_pay", "stance_floor", "stand_pay", "carry", "carry_back", "idle_leg_pay", "idle_moments", "idle_height",
-            "low_pay", "rear_pay", "head_pay", "touchdown_pay", "sway_pay", "sway_moments", "meal_pay", "arena", "shrubs")
+            "low_pay", "rear_pay", "head_pay", "touchdown_pay", "sway_pay", "sway_moments", "meal_pay", "approach_pay", "arena", "shrubs")
 
 
 def checked_course(course: Any) -> float | None:
@@ -346,8 +355,9 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
                 idle_moments: Any = IDLE_MOMENTS, idle_height: Any = IDLE_HEIGHT,
                 low_pay: Any = LOW_PAY, rear_pay: Any = REAR_PAY, head_pay: Any = HEAD_PAY,
                 touchdown_pay: Any = TOUCHDOWN_PAY, sway_pay: Any = SWAY_PAY, sway_moments: Any = SWAY_MOMENTS,
-                meal_pay: Any = MEAL_PAY, arena: Any = ARENA, shrubs: Any = SHRUBS_LAID) -> dict[str, Any]:
-    """The law's twenty-eight settings, typed and checked; a ValueError names what is wrong."""
+                meal_pay: Any = MEAL_PAY, approach_pay: Any = APPROACH_PAY, arena: Any = ARENA,
+                shrubs: Any = SHRUBS_LAID) -> dict[str, Any]:
+    """The law's twenty-nine settings, typed and checked; a ValueError names what is wrong."""
     if arena not in ARENAS:
         raise ValueError(f"the arena is one of {', '.join(ARENAS)}, not {arena!r}")
     if shrubs not in SHRUBS:
@@ -377,6 +387,8 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
         raise ValueError(f"sway moments is a whole number of moments, 2 or more, not {sway_moments}")
     if not 0.0 <= float(meal_pay) <= 1.0:
         raise ValueError(f"meal pay is given each moment of eating, 0 to 1 (where the actor saturates), not {meal_pay}")
+    if not 0.0 <= float(approach_pay) < math.inf:
+        raise ValueError(f"approach pay is given per metre closed on food: 0 or more, not {approach_pay}")
     if not 0.0 <= float(head_pay) <= PROGRESS_CAP:
         raise ValueError(f"head pay is taken, not given: 0 to {PROGRESS_CAP}, not {head_pay}")
     if not 0.0 <= float(low_pay) < math.inf:
@@ -404,7 +416,8 @@ def checked_law(*, stance_pay: Any = STANCE_PAY, yaw_pay: Any = YAW_PAY, window:
             "carry_back": bool(carry_back), "idle_leg_pay": float(idle_leg_pay), "idle_moments": int(float(idle_moments)),
             "idle_height": float(idle_height), "low_pay": float(low_pay), "rear_pay": float(rear_pay),
             "head_pay": float(head_pay), "touchdown_pay": float(touchdown_pay),
-            "sway_pay": float(sway_pay), "sway_moments": int(float(sway_moments)), "meal_pay": float(meal_pay), "arena": str(arena),
+            "sway_pay": float(sway_pay), "sway_moments": int(float(sway_moments)), "meal_pay": float(meal_pay),
+            "approach_pay": float(approach_pay), "arena": str(arena),
             "shrubs": str(shrubs)}
 
 
@@ -436,6 +449,8 @@ def law_text(law: dict[str, Any]) -> str:
         parts.append(f"head {law['head_pay']:g}")
     if law.get("meal_pay", MEAL_PAY) != MEAL_PAY:       # named where it is not the shipped law's
         parts.append(f"meal {law['meal_pay']:g}" if law["meal_pay"] else "food unpaid")
+    if law.get("approach_pay"):
+        parts.append(f"approach {law['approach_pay']:g}/m")
     if law.get("touchdown_pay"):
         parts.append(f"touchdown {law['touchdown_pay']:g}")
     if law.get("sway_pay"):
@@ -597,6 +612,7 @@ class Life:
         sway_pay: float = SWAY_PAY,
         sway_moments: int = SWAY_MOMENTS,
         meal_pay: float = MEAL_PAY,
+        approach_pay: float = APPROACH_PAY,
         arena: str = ARENA,
         shrubs: str = SHRUBS_LAID,
     ) -> None:
@@ -609,7 +625,8 @@ class Life:
                                    carry_back=carry_back, idle_leg_pay=idle_leg_pay, idle_moments=idle_moments,
                                    idle_height=idle_height, low_pay=low_pay, rear_pay=rear_pay,
                                    head_pay=head_pay, touchdown_pay=touchdown_pay,
-                                   sway_pay=sway_pay, sway_moments=sway_moments, meal_pay=meal_pay, arena=arena, shrubs=shrubs))
+                                   sway_pay=sway_pay, sway_moments=sway_moments, meal_pay=meal_pay,
+                                   approach_pay=approach_pay, arena=arena, shrubs=shrubs))
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
         self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation, kept or eta, moment and value
@@ -686,6 +703,7 @@ class Life:
         self.sway_pay = law["sway_pay"]       # 0 switches the sway hint off
         self.sway_moments = law["sway_moments"]   # moments the sway is read over
         self.meal_pay = law["meal_pay"]       # given at once per grasshopper eaten, beside the cap; 0 leaves food unpaid
+        self.approach_pay = law["approach_pay"]   # 0 switches the hint toward food off
         swayed = list(getattr(self, "_sway", []))[-self.sway_moments:]
         self._sway: deque[float] = deque(swayed, maxlen=self.sway_moments)   # the last sway moments' paid motion
         self.arena = law["arena"]               # the ground: flat, hills, steep or rocks; laid under the living body
@@ -699,7 +717,7 @@ class Life:
         self._nose: deque[float] = deque(nose, maxlen=self.window)   # the same moments' progress along the nose (the strict course)
 
     def law(self) -> dict[str, Any]:
-        """The reward law this life is paid under, the twenty-seven settings the flags set (the
+        """The reward law this life is paid under, the twenty-nine settings the flags set (the
         arena among them: the world's ground, which the life is lived on and measured on)."""
         return {"stance_pay": self.stance_pay, "yaw_pay": self.yaw_pay, "window": self.window,
                 "high_water": self.high_water, "old_ground": self.old_ground,
@@ -711,7 +729,7 @@ class Life:
                 "idle_height": self.idle_height, "low_pay": self.low_pay, "rear_pay": self.rear_pay,
                 "head_pay": self.head_pay, "touchdown_pay": self.touchdown_pay,
                 "sway_pay": self.sway_pay, "sway_moments": self.sway_moments, "meal_pay": self.meal_pay,
-                "arena": self.arena, "shrubs": self.shrubs}
+                "approach_pay": self.approach_pay, "arena": self.arena, "shrubs": self.shrubs}
 
     def _paid_distance(self) -> float:
         """The distance the progress term is measured on: along the course under the course law,
@@ -1127,7 +1145,8 @@ class Life:
                               outcome["belly"], self.stand_pay, self.carry, idle, self.idle_leg_pay,
                               low_share(self.body.height), self.low_pay, rear_share(self.body.abdomen_height), self.rear_pay,
                               outcome["head"], self.head_pay, touchdowns, self.touchdown_pay, self.carry_back,
-                              sway, self.sway_pay, outcome["eating"], self.meal_pay)
+                              sway, self.sway_pay, outcome["eating"], self.meal_pay,
+                              outcome["approach"], self.approach_pay)
             self.reward = capped(terms)
             self.eaten += outcome["eaten"]
             if outcome["eaten"]:
@@ -1570,7 +1589,8 @@ class Life:
                                           load=bool(state["senses"].get("load", False)),   # and before the load sense
                                           touch=bool(state["senses"].get("touch", False)),   # and before the touch sense
                                           sight=bool(state["senses"].get("sight", False)),   # and before the sight
-                                          vibration=bool(state["senses"].get("vibration", False)))   # and before the vibration sense
+                                          vibration=bool(state["senses"].get("vibration", False)),   # and before the vibration sense
+                                          prey_sight=bool(state["senses"].get("prey_sight", False)))   # and before the prey sight
                     if saved_senses.options() != self.senses.options():
                         self.notes.append(f"saved with {saved_senses.inputs} inputs" + saved_senses.words()
                                           + f", asked for {self.senses.inputs}: the saved life keeps its own")
@@ -1667,14 +1687,14 @@ class Life:
         body is not a reason for it (the world is never reset to help).
 
         ``birth`` names the newborn: ``seed``, ``genes`` (overrides, a dict or the nursery's
-        ``name=value`` words in one string), ``layout``, ``compass``, ``ground``, ``up``, ``load``, ``touch``, ``sight`` and ``vibration``; what it
+        ``name=value`` words in one string), ``layout``, ``compass``, ``ground``, ``up``, ``load``, ``touch``, ``sight``, ``vibration`` and ``prey_sight``; what it
         leaves out stays as the life had it. Genes are composed once, at birth, which is why
         they are set here and nowhere else. The law is the life's and stays as it is; under
         the course law the distance along the course and the mark start at zero."""
         birth = dict(birth or {})
-        unknown = sorted(set(birth) - {"seed", "genes", "layout", "compass", "ground", "up", "load", "touch", "sight", "vibration"})
+        unknown = sorted(set(birth) - {"seed", "genes", "layout", "compass", "ground", "up", "load", "touch", "sight", "vibration", "prey_sight"})
         if unknown:
-            raise ValueError(f"a birth names seed, genes, layout, compass, ground, up, load, touch, sight and vibration, not {', '.join(unknown)}")
+            raise ValueError(f"a birth names seed, genes, layout, compass, ground, up, load, touch, sight, vibration and prey_sight, not {', '.join(unknown)}")
         seed = int(birth.get("seed", self.seed))
         genes = birth.get("genes", self.genes)
         if isinstance(genes, str):
@@ -1691,8 +1711,9 @@ class Life:
         touch = bool(birth.get("touch", self.senses.touch))
         sight = bool(birth.get("sight", self.senses.sight))
         vibration = bool(birth.get("vibration", self.senses.vibration))
+        prey_sight = bool(birth.get("prey_sight", self.senses.prey_sight))
         senses = Senses(per=self.senses.per, compass=compass, ground=ground, up=up, load=load, touch=touch, sight=sight,
-                        vibration=vibration)
+                        vibration=vibration, prey_sight=prey_sight)
         newborn = make_policy("brain", seed, None, genes, self.backend, inputs=senses.inputs, layout=layout)   # composed before the old life ends
         with self.lock:
             was = self.moments
@@ -1735,7 +1756,7 @@ class Life:
             self.latest = self.snapshot(None)
         return {"reset": True, "moments_before": was, "seed": self.seed, "genes": genes or {}, "layout": self.layout,
                 "compass": compass, "ground": ground, "up": up, "load": load, "touch": touch, "sight": sight,
-                "vibration": vibration}
+                "vibration": vibration, "prey_sight": prey_sight}
 
     def _maybe_autosave(self) -> None:
         if self.autosave_minutes <= 0 or not isinstance(self.policy, SpiderBrain):
@@ -1763,6 +1784,7 @@ class Life:
             "touch": self.senses.touch,
             "sight": self.senses.sight,
             "vibration": self.senses.vibration,
+            "prey_sight": self.senses.prey_sight,
             "input_names": self.senses.input_names(),
             "joints": JOINTS,
             "legs": LEGS,

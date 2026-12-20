@@ -601,6 +601,7 @@ PREY_KINDS = {
 PREY_MEAL = 40                            # moments of eating a grasshopper lasts: 2 s of the world, the head held at it
 PREY_SLACK = 0.05                         # m: how far the head may stray from a grasshopper it holds and still eat
 PREY_REFILL = (1.0, 3.0)                  # m from the spider: where a grasshopper eaten under refill comes back
+PREY_SIGHT_RANGE = 4.0                    # m from the torso's centre: how far the prey sight reaches, as far as the vibration; chosen
 VIBRATION_RANGE = 4.0                     # m: how far a foot feels a grasshopper's steps through the ground, chosen
                                           # (2 m, falling straight, until the owner's choice later on 2026-12-20)
 PREY_LAYER = 5                            # their headings' draws lie apart from the rocks', the shrubs' and the ledges'
@@ -1057,13 +1058,15 @@ class Spider:
         floor at the moment's end), ``belly`` (the prosoma, waist or abdomen on the floor at the
         moment's end), ``effort`` (the muscles' torque as a share of each one's most in
         the direction it pulls, over the twenty-four and the moment's steps: 0 slack, 1 every muscle
-        at full strength throughout) and ``recentred``."""
+        at full strength throughout), ``recentred`` and ``approach`` (metres the torso closed on the nearest food
+        in sight, at the place it stood at the moment's start)."""
         cmd = np.asarray(commands).reshape(-1)
         if cmd.shape != (JOINTS,) or not np.all(np.isin(cmd, (0, 1, 2))):
             raise ValueError("commands must be twenty-four of 0, 1 or 2")
         ctrl = self.data.ctrl[:JOINTS]
         ctrl[:] = np.where(cmd == 0, LOW, np.where(cmd == 2, HIGH, ctrl))
         x0, y0, h0 = self.x, self.y, self.heading
+        target = self.nearest_prey()              # where the nearest food lies at the moment's start, for approach
         effort = 0.0
         for _ in range(SUBSTEPS):                 # the same steps as one call of nstep=SUBSTEPS, read as they go
             mujoco.mj_step(self.model, self.data)
@@ -1078,6 +1081,9 @@ class Spider:
         stance = int((planted & self.planted_before).sum())
         self.planted_before = planted
         head = self.head_down()                   # before a recentre, which moves the body but not its contacts
+        # metres the torso closed on the food that was nearest at the moment's start, at the place it stood then:
+        # the body's own going, not the food's walking (negative going away; 0 with none in sight)
+        approach = 0.0 if target is None else math.hypot(target[0] - x0, target[1] - y0) - math.hypot(target[0] - self.x, target[1] - self.y)
         belly = self.belly_down()
         self.moments += 1
         eating, eaten = self.eat()
@@ -1094,6 +1100,7 @@ class Spider:
             "belly": belly,
             "effort": effort / SUBSTEPS,
             "recentred": recentred,
+            "approach": approach,                  # metres closed on the nearest food in sight
             "eating": eating,                      # grasshoppers the head ate at this moment
             "eaten": eaten,                        # grasshoppers finished at this moment: gone
         }
@@ -1147,6 +1154,34 @@ class Spider:
             out.append((x - ox + k["circle"] * math.cos(a), y - oy + k["circle"] * math.sin(a),
                         float(ground_height(self.arena, x, y)) + k["height"], -math.sin(a), math.cos(a), p))
         return out
+
+    def prey_sight(self) -> np.ndarray:
+        """``(8,)``: how far the nearest piece of food is in each sector round the body, metres from the torso's
+        centre to its body's middle along the level, ``PREY_SIGHT_RANGE`` where none is nearer. The sectors are the
+        sight's (``SIGHT_EDGES`` off the heading, the left four from ahead to behind, then the right four). One caught
+        and being eaten is seen where it lies. A hunting spider's eyes on its prey, coarsely: where the nearest is, not
+        what it is nor how to reach it; nothing here chooses with it."""
+        out = np.full(SIGHTS, PREY_SIGHT_RANGE)
+        for cx, cy, *_ in (self._prey_now() if self.prey else ()):
+            dx, dy = cx - self.x, cy - self.y
+            away = math.hypot(dx, dy)
+            if away >= PREY_SIGHT_RANGE:
+                continue
+            off = _wrap(math.atan2(dy, dx) - self.heading)          # + on the left
+            k = min(int(np.searchsorted(SIGHT_EDGES, math.degrees(abs(off)))) - 1, SIGHTS // 2 - 1)
+            k = max(k, 0) + (SIGHTS // 2 if off < 0 else 0)
+            out[k] = min(out[k], away)
+        return out
+
+    def nearest_prey(self) -> tuple[float, float] | None:
+        """Where the nearest piece of food within ``PREY_SIGHT_RANGE`` of the torso's centre is now (``x, y`` in the
+        body's frame of place, its body's middle), or None: the one the prey sight's nearest reading names."""
+        best, near = None, PREY_SIGHT_RANGE
+        for cx, cy, *_ in (self._prey_now() if self.prey else ()):
+            away = math.hypot(cx - self.x, cy - self.y)
+            if away < near:
+                best, near = (cx, cy), away
+        return best
 
     def vibrations(self) -> np.ndarray:
         """``(8,)``: how strongly each foot feels the grasshoppers' steps through the ground, 0 to 1: each
@@ -1307,6 +1342,7 @@ class Spider:
             "touches": [bool(t) for t in self.touches()],
             "sight": self.sight().round(3).tolist(),
             "vibration": self.vibrations().round(3).tolist(),
+            "prey_sight": self.prey_sight().round(3).tolist(),
             "head": self.head_down(),
             "belly": self.belly_down(),
             "joints": self.joints.reshape(-1).round(4).tolist(),

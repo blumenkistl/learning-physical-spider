@@ -142,8 +142,9 @@ owner's choice, made without a nursery comparison against `recall=false` at matc
 to this project's rule for founder genes, named here as one. Nothing in this README says the memory helps this body
 walk. The memory was the founder's once before, from 2026-12-12, and was taken out on 2026-12-13.
 
-What is counted: a newborn with every sense has 2,395 neurons with the memory and 1,025 without under a slot per leg,
-2,287 and 917 under a slot per pair (2,203, 961, 2,095 and 853 before the vibration sense of 2026-12-20). A reading of a life names
+What is counted: a newborn with every sense has 2,587 neurons with the memory and 1,089 without under a slot per leg,
+2,479 and 981 under a slot per pair (2,395, 1,025, 2,287 and 917 before the prey sight of 2026-12-20; 2,203, 961, 2,095
+and 853 before the vibration sense that day). A reading of a life names
 its genes, so one made with `recall=false` says so. A life saved under the founder of 2026-12-16 goes on without the
 memory; a load names `recall=False` in its genes. `--gene recall=false` gives that founder's newborn.
 
@@ -221,9 +222,9 @@ the same machine and MuJoCo version (tested).
 ## The senses (`spider/senses.py`)
 
 Through a population code of 8 inputs a reading: the 24 joint angles, the 24 setpoints, forward speed, yaw
-rate, roll and pitch; and one contact flag per foot. Seven options, all on unless the birth says otherwise
-(`--no-compass` and so on, or the page's birth boxes, which `touch`, `sight` and `vibration` have none of), make it
-681 inputs:
+rate, roll and pitch; and one contact flag per foot. Eight options, all on unless the birth says otherwise
+(`--no-compass` and so on, or the page's birth boxes, which `touch`, `sight`, `vibration` and `prey_sight` have none of), make it
+745 inputs:
 
 - `compass`: the heading, which a course needs;
 - `ground`: the body's motion over the ground;
@@ -243,6 +244,11 @@ rate, roll and pitch; and one contact flag per foot. Seven options, all on unles
   at 2 m, 0.06 at 3 m), summed to at most 1; a lifted foot feels nothing. Eight readings more.
   It tells no way: that lies in the differences between the legs. Without grasshoppers it is quiet. The founder's
   since 2026-12-20, the owner's choice and unmeasured; a saved life without it continues without it.
+- `prey_sight`: a hunting spider's eyes on its prey, how far the nearest grasshopper or beetle is in the sight's
+  eight sectors, up to 4 m from the torso's centre; one caught and being eaten is seen where it lies. It tells
+  where, not how to get there or to stay and eat: that is the brain's to learn. Added on the owner's choice after a
+  live body that walked well had eaten 24 in 371,000 moments, all found by chance as far as anyone can tell. The
+  founder's since 2026-12-20, unmeasured; a saved life without it continues without it.
 
 ## The reward (`spider/life.py`)
 
@@ -265,7 +271,7 @@ it was held. Each moment the head stays at it (within 5 cm more) it is eaten and
 so that such a moment can bring up to 1.5; after 40 moments of eating, 2 s of the body's world, it is gone and
 counted eaten. A body that walks off leaves it lying and eats on when it comes back. 1 is where Cadence's actor
 saturates (its `dopamine_cap`), the strongest a moment can be felt, and it falls on the moments the head stays at
-its prey, which the vibration sense feels struggling. Unmeasured. The brain has no sense of them yet, so a grasshopper is found by chance; unmeasured.
+its prey, which the vibration sense feels struggling. Unmeasured. The prey sight (since 2026-12-20) tells a newborn where the nearest is; whether it learns to go there is unmeasured. `approach_pay`, a hint below, pays the going there at once.
 
 The hints are shaping, not outcomes: all off as shipped, and none measured with today's founder.
 
@@ -274,6 +280,7 @@ The hints are shaping, not outcomes: all off as shipped, and none measured with 
 | `stance_pay`, `stance_floor`, `stance_upright` | each foot short of the floor (4); on its back a body's feet do not count |
 | `stand_pay` | given: upright, belly up, enough feet planted |
 | `touchdown_pay` | given: a foot set down after more than `idle_moments` aloft |
+| `approach_pay` | given per metre closed on the nearest food in sight (4 m), taken per metre gone away; since 2026-12-20 |
 | `idle_leg_pay`, `idle_moments`, `idle_height` | a leg held up too long, in full from `idle_height` metres |
 | `low_pay`, `rear_pay` | the prosoma, the abdomen below its ride height |
 | `head_pay` | the head on the floor |
@@ -333,7 +340,7 @@ recentre puts the body back in the middle (the ground under them moves with the 
 hind legs or to hop straight up. Where on its circle one is goes by the world's clock and is the server's: the
 spider's head or a front foot (L1, R1: a spider pins its prey with its front legs) touching it catches it, the
 head held at it eats it over 40 moments, and `meal_pay` pays each of them ("The reward"). They have no geom, so the physics is
-unchanged, and no sense reads them yet.
+unchanged; the vibration sense feels them and the prey sight sees them.
 
 ## The brain, live (`spider/life.py`)
 

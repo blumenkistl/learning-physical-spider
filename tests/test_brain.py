@@ -45,8 +45,8 @@ def test_newborn_first_moments():
     assert life.has_pending()
     assert life.moments == 5 and life.refusals == 0
     d = life.describe()
-    # 2251: the vibration sense's 64 inputs (since 2026-12-20), the sight's 64 (since 2026-12-17), the touch sense's nine flags (since 2026-12-16), no heard history (none since 2026-12-16) and the recall memory (since 2026-12-19)
-    assert d["neurons"] == 2251 and d["pending"] and d["placement"]["backend"] == "cpu"
+    # 2443: the prey sight's 64 inputs (since 2026-12-20), the vibration sense's 64 inputs (since 2026-12-20), the sight's 64 (since 2026-12-17), the touch sense's nine flags (since 2026-12-16), no heard history (none since 2026-12-16) and the recall memory (since 2026-12-19)
+    assert d["neurons"] == 2443 and d["pending"] and d["placement"]["backend"] == "cpu"
 
 
 class StubBrain:
@@ -257,7 +257,7 @@ def test_the_observation_codes_are_genes(tmp_path):
     fixed = compose(0, genes_from_text("code=64"), backend="cpu")
     assert fixed.describe()["layout"]["code"]["kind"] == "code"
     assert len(fixed.connectome.populations["sensory"]) == 64 and fixed.inputs == INPUTS
-    learned = compose(0, genes_from_text("learned_code=64 learned_code_fields=384,32,56,64,64,64,8,9"), backend="cpu")
+    learned = compose(0, genes_from_text("learned_code=64 learned_code_fields=384,32,56,64,64,64,64,8,9"), backend="cpu")
     assert learned.describe()["layout"]["code"]["kind"] == "learned"
     assert len(learned.connectome.populations["code"]) == 64
     assert learned.learned_code.field_units is not None and sum(learned.learned_code.field_units) == 64

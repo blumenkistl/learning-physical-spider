@@ -49,7 +49,8 @@ window on that one life.
   and `head_pay` (taken while the head touches the floor) after a body leant on its nose, and
   `touchdown_pay` (given per leg set down after `idle_moments` aloft) after legs held no preference
   under the held-up-leg charge, and `sway_pay` (taken for motion gone back and forth for nothing
-  over `sway_moments`) after a live body rocked; all are off by default and unmeasured until the README says otherwise. Shaping terms keep three rules:
+  over `sway_moments`) after a live body rocked, and `approach_pay` (given per metre the torso closes on the nearest
+  food in sight, taken per metre it goes away) after a walker with the prey sight passed food by; all are off by default and unmeasured until the README says otherwise. Shaping terms keep three rules:
   off by default, measured dose, labelled as shaping.
 - **The arena is the world's, not the body's.** `flat` (the plane, the founder), `hills` or
   `steep` (fixed rolling waves, steep at 2.5 times hills, as a MuJoCo height field, `spider/body.py`),
@@ -66,7 +67,8 @@ window on that one life.
   `compass`, `ground`, `up` and `load`, each foot's contact force, read the same way; and `touch`, a flag per leg and one
   for the front against an obstacle, on since 2026-12-16, and `sight`, the distance of the nearest obstacle in eight
   sectors, on since 2026-12-17, and `vibration`, how strongly each foot on the floor feels the grasshoppers' steps,
-  on since 2026-12-20, all three by the owner's choice; all unmeasured). A new sense
+  on since 2026-12-20, and `prey_sight`, the distance of the nearest food in the sight's eight sectors, on since
+  2026-12-20, all four by the owner's choice; all unmeasured). A new sense
   is a birth option named in every reading.
 - **Every outcome is delivered exactly once.** `Life.reward` is the last executed command's
   outcome not yet delivered. A refusal keeps it in the policy's `owed`; a policy switch moves it

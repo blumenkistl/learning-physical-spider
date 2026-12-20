@@ -690,7 +690,7 @@ def test_the_ground_sense_is_a_birth_option_saved_with_the_life(tmp_path):
     assert life.senses.ground is False and life.senses.compass is True and life.policy.brain.inputs == 8 * 54 + 8
     assert "a compass" in life.notes[0] and "ground" not in life.notes[0]
     life.control("reset", {"ground": True, "compass": False})
-    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False, "touch": False, "sight": False, "vibration": False}
+    assert life.senses.options() == {"per": 8, "compass": False, "ground": True, "up": False, "load": False, "touch": False, "sight": False, "vibration": False, "prey_sight": False}
     assert "the ground sense" in life.notes[0] and life.policy.brain.inputs == 8 * 54 + 8
 
 
@@ -1807,3 +1807,34 @@ def test_eating_a_grasshopper_pays_each_moment_the_head_stays_at_it(tmp_path):
         life.control("law", {"meal_pay": 1.5})
     life.control("law", {"meal_pay": 0})
     assert "food unpaid" in law_text(life.law())
+
+
+def test_closing_on_the_nearest_food_in_sight_is_given_the_approach_pay(tmp_path):
+    from spider.body import PREY_SIGHT_RANGE
+    from spider.life import TERMS, pay_terms
+    assert pay(0.0, approach=0.03, approach_pay=2.0) == pytest.approx(0.06)
+    assert pay(0.0, approach=-0.03, approach_pay=2.0) == pytest.approx(-0.06)   # going away is charged
+    assert pay(0.0, approach=1.0, approach_pay=2.0) == 0.5                      # within the cap
+    assert pay_terms(0.0, approach=0.03)["approach"] == 0.0 and "approach" in TERMS   # off as shipped
+    life = Life("random", seed=0, pace=0, runs=tmp_path, approach_pay=1.5)
+    assert life.law()["approach_pay"] == 1.5 and "approach 1.5/m" in law_text(life.law())
+    with pytest.raises(ValueError):
+        Life("random", seed=0, pace=0, runs=tmp_path, approach_pay=-0.1)
+    body = life.body
+    assert body.nearest_prey() is None
+    near, far = (body.x + 1.0, body.y), (body.x + PREY_SIGHT_RANGE + 1.0, body.y)
+    body.prey = [(far[0] + body.offset[0], far[1] + body.offset[1], 0.0), (near[0] + body.offset[0], near[1] + body.offset[1], 0.0)]
+    body._draw_prey()
+    fx, fy = body.nearest_prey()                              # the one in sight, where it walks round its place
+    assert math.hypot(fx - near[0], fy - near[1]) < 0.31
+    x0, y0 = body.x, body.y
+    outcome = body.step([1] * 24)
+    closed = math.hypot(fx - x0, fy - y0) - math.hypot(fx - body.x, fy - body.y)
+    assert outcome["approach"] == pytest.approx(closed)
+    body.prey = []
+    assert body.step([1] * 24)["approach"] == 0.0                # none in sight: nothing
+    saved = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu", approach_pay=0.5)   # a random life keeps no save
+    saved.tick()
+    assert saved.save()["saved"]
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    assert again.load()["loaded"] and again.law()["approach_pay"] == 0.5
