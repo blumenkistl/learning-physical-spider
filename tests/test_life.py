@@ -1431,7 +1431,7 @@ def test_the_fallen_temperature_stands_in_while_the_body_lies_and_no_longer(tmp_
     monkeypatch.setattr(module, "FALLEN_AFTER", 5)
     life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
     own = lambda l: l.brain.brain.learner.config.temperature
-    assert life.describe()["fallen_temperature"] == 1.0                                 # a newborn's, since 2026-12-20
+    assert life.describe()["fallen_temperature"] == 1.5                                 # a newborn's, since 2026-12-20
     assert life.control("fallen_temperature", "")["changed"] and life.fallen_temperature is None
     _lay(life)
     for _ in range(8):
@@ -1466,7 +1466,7 @@ def test_the_fallen_temperature_stands_in_while_the_body_lies_and_no_longer(tmp_
         with pytest.raises(ValueError):
             life.set_fallen_temperature(bad)
     life.reset({"seed": 1})
-    assert life.fallen_temperature == 1.0 and life.temperature() == own(life) == 0.1 and life.warmed == 0
+    assert life.fallen_temperature == 1.5 and life.temperature() == own(life) == 0.1 and life.warmed == 0
 
 
 def test_a_life_without_a_brain_refuses_the_temperature(tmp_path):

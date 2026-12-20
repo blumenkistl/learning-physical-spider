@@ -188,8 +188,9 @@ FORMAT = "learning-physical-spider/1"
 UPRIGHT = 0.5           # a torso whose up axis is above this along the world's counts as upright (a reading, and under stance_upright the gate for the feet)
 FALLEN_AFTER = 200      # moments a body must have lain before the fallen temperature takes over (10 s of its world): most falls
                         # are a tip over the threshold and back within a few moments. Chosen, not measured
-FALLEN_TEMPERATURE = 1.0  # what a newborn life's fallen temperature is: on, at the value that righted a body that lay on
-                        # its back for 887,657 moments (README), by the owner's choice of 2026-12-20; None (off) until then
+FALLEN_TEMPERATURE = 1.5  # what a newborn life's fallen temperature is: on, by the owner's choice (2026-12-20: 1, the
+                        # value that righted a body that lay on its back for 887,657 moments (README); later that day
+                        # 1.5); None (off) before; unmeasured
 HIPS = [[round(HIP_X[i % PER_SIDE], 5), round(SIDE[i] * HIP_Y[i % PER_SIDE], 5), 0.0] for i in range(LEGS)]
 try:                    # the library the running brain is composed with; written into the sidecar, and a
     from importlib.metadata import version as _version    # load of a life saved under another is noted
