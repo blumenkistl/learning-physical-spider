@@ -318,7 +318,7 @@ reset starts the newborn's genes again.
 | --- | --- | --- |
 | `eta` | 0.1 | the actor's learning rate; the bias rate keeps its tenth |
 | `temperature` | 0.1 | how widely every answer is sampled |
-| `fallen temperature` | off | stands in for `temperature` once the body has lain 200 moments, until it is upright again |
+| `fallen temperature` | 1 | stands in for `temperature` once the body has lain 200 moments, until it is upright again; empty for off |
 | `heat` | 2 | one slot at a time samples at `1 + heat * drop` times the temperature, the drop being the reward's fall below the usual |
 | `need` | 0.2 | the reward a moment below which the brain wants more; at threshold 0 it is awake anyway |
 | `entropy` | 0 | pulls toward an even policy |
@@ -328,8 +328,9 @@ reset starts the newborn's genes again.
 `fallen temperature` is help from outside, not the brain's: the application watches the body and retunes the
 temperature. What is tried and learned stays the brain's, and nothing puts the body on its feet. It was added on the
 owner's choice after a live body (2026-12-17, `recall=true`, temperature 0.2) lay on its back for 887,657 moments and
-was up within about 900 once its temperature was set to 1 by hand: one life, one fall, and no comparison. A reading of
-a life with it names it.
+was up within about 900 once its temperature was set to 1 by hand: one life, one fall, and no comparison. Since
+2026-12-20 a newborn has it at 1, by the owner's choice and with no comparison either; it was off before, and a life
+saved without it stays without it. A reading of a life with it names it.
 
 Other genes are birth options (`--gene name=value`, or the page's birth field), among them `recall=false` (no recall memory),
 the heard history (`history_decays`), `hold`, `apical` and the observation codes.

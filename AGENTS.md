@@ -71,8 +71,8 @@ window on that one life.
   to the brain's `owed`; a save writes it to the sidecar; a load delivers it. Keep the tests that
   prove this.
 - **The fallen temperature is help from outside.** It retunes the living brain's temperature while the body has
-  lain for long, and gives its own back when the body is upright; it chooses no act. Off by default, saved with
-  the life, and named in every reading made with it.
+  lain for long, and gives its own back when the body is upright; it chooses no act. On at 1 for a newborn since 2026-12-20
+  by the owner's choice (off before; empty turns it off), saved with the life, and named in every reading made with it.
 - **Controls are named honestly.** `random` is the baseline; `frozen` is a brain that answers
   greedily and never learns, a newborn or a copy of the live brain. Neither saves. The page shows
   which policy commands the body.

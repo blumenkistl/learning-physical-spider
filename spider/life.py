@@ -181,6 +181,8 @@ FORMAT = "learning-physical-spider/1"
 UPRIGHT = 0.5           # a torso whose up axis is above this along the world's counts as upright (a reading, and under stance_upright the gate for the feet)
 FALLEN_AFTER = 200      # moments a body must have lain before the fallen temperature takes over (10 s of its world): most falls
                         # are a tip over the threshold and back within a few moments. Chosen, not measured
+FALLEN_TEMPERATURE = 1.0  # what a newborn life's fallen temperature is: on, at the value that righted a body that lay on
+                        # its back for 887,657 moments (README), by the owner's choice of 2026-12-20; None (off) until then
 HIPS = [[round(HIP_X[i % PER_SIDE], 5), round(SIDE[i] * HIP_Y[i % PER_SIDE], 5), 0.0] for i in range(LEGS)]
 try:                    # the library the running brain is composed with; written into the sidecar, and a
     from importlib.metadata import version as _version    # load of a life saved under another is noted
@@ -563,7 +565,7 @@ class Life:
         self.mark = 0.0                         # the farthest paid distance reached: the high-water mark
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
         self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation, kept or eta, moment and value
-        self.fallen_temperature: float | None = None  # the temperature a body lying longer than FALLEN_AFTER samples at; None: off
+        self.fallen_temperature: float | None = FALLEN_TEMPERATURE  # the temperature a body lying longer than FALLEN_AFTER samples at; None: off
         self._standing_temperature: float | None = None   # the brain's own temperature while the fallen one stands in for it, else None
         self.seed = int(seed)
         self.genes = genes
@@ -814,7 +816,8 @@ class Life:
 
     def set_fallen_temperature(self, value: Any) -> dict[str, Any]:
         """The temperature the living brain samples at while its body has lain for longer than
-        ``FALLEN_AFTER`` moments, until it is upright again; None (or an empty word) is off, as born.
+        ``FALLEN_AFTER`` moments, until it is upright again; None (or an empty word) is off. A newborn has
+        ``FALLEN_TEMPERATURE``.
         On its back nearly every act pays alike, and a brain that samples narrowly repeats itself.
         Help from outside, not the brain's: the application watches the body and retunes the
         temperature; which acts are tried and what is learned stays the brain's. Noted, counted as
@@ -1568,7 +1571,7 @@ class Life:
                 # the brain's pending command is known, its outcome is not: it reads as an
                 # observed zero at the next moment, which is a break in custody, reported
                 self.reward = None
-                self.fallen_temperature = self._standing_temperature = None
+                self.fallen_temperature, self._standing_temperature = FALLEN_TEMPERATURE, None
                 self.body = Spider(self.arena, self.shrubs)
                 self.aloft = [0] * LEGS
                 custody = "broken: no sidecar, the pending outcome is lost"
@@ -1641,7 +1644,7 @@ class Life:
             self._sway.clear()
             self.law_changes = []
             self.gene_changes = []
-            self.fallen_temperature = self._standing_temperature = None
+            self.fallen_temperature, self._standing_temperature = FALLEN_TEMPERATURE, None
             self._last_save = time.monotonic()
             self.last_save_at = None
             self.loaded_from = None
