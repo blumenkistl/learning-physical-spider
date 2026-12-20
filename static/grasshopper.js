@@ -6,6 +6,7 @@
 // it, and the reward does not know it. Chosen, not measured; about 40 cm long, twice a grasshopper beside a tarantula, to be seen.
 
 import * as THREE from 'three';
+import { Beetle } from '/static/beetle.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const RIDE = 0.026;                                   // m: the thorax's height above the ground at rest
@@ -209,10 +210,12 @@ export class Grasshoppers {
     const keep = new Set();
     for (const prey of list || []) {
       if (Math.hypot(prey[0], prey[1]) >= reach) continue;
-      const key = prey.slice(0, 4).join(',');        // its place, not where on its circle it is
+      const kind = prey[7] || 'grasshopper';
+      const key = prey.slice(0, 4).join(',') + kind;  // its place and kind, not where on its circle it is
       keep.add(key);
       if (!this.all.has(key)) {
-        const one = new Grasshopper(Math.round(Math.abs(prey[3]) * 1e4) ^ 0x9e3779b9);
+        const seed = Math.round(Math.abs(prey[3]) * 1e4) ^ 0x9e3779b9;
+        const one = kind === 'beetle' ? new Beetle(seed) : new Grasshopper(seed);
         this.all.set(key, one);
         this.group.add(one.group);
       }

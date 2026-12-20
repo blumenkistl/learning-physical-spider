@@ -362,7 +362,7 @@ canvas.addEventListener('pointerup', async e => {
   const hit = raycaster.intersectObjects([ground, ledges, rocks], true)[0];
   if (!hit) return;
   setPlacing(false);
-  await control({ op: 'prey', value: { x: hit.point.x, y: hit.point.y } });
+  await control({ op: 'prey', value: { x: hit.point.x, y: hit.point.y, kind: $('food').value } });
 });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });
 document.getElementById('food-place').addEventListener('click', () => setPlacing(!placing));
@@ -748,7 +748,10 @@ function draw(pose) {
   grasshopper.draw(pose.prey, GROUND_RADIUS - 0.3);
   const fed = (pose.prey || []).length;
   if (pose.refill !== undefined && document.activeElement !== $('food-refill')) $('food-refill').checked = pose.refill;
-  $('food-line').textContent = (fed ? `${fed} grasshopper${fed === 1 ? '' : 's'} placed` : 'none placed')
+  const count = kind => (pose.prey || []).filter(p => (p[7] || 'grasshopper') === kind).length;
+  const placed = [['grasshopper', count('grasshopper')], ['beetle', count('beetle')]].filter(([, n]) => n)
+    .map(([kind, n]) => `${n} ${kind}${n === 1 ? '' : 's'}`).join(', ');
+  $('food-line').textContent = (fed ? `${placed} placed` : 'none placed')
     + (lastEaten ? ` · ${lastEaten} eaten` : '');
   spider.position.set(pose.x, pose.y, pose.z);
   const [w, x, y, z] = pose.quat;                    // MuJoCo's order; three.js takes x, y, z, w

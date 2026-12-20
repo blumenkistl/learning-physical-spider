@@ -641,3 +641,23 @@ def test_a_front_foot_catches_a_grasshopper_and_a_hind_foot_does_not():
     assert spider.eat() == (0, 0) and len(spider.prey[0]) == 3            # not caught
     saved = Spider.restore({**Spider().state_dict(), "prey": [[1.0, 2.0, 0.5, 0.25, 7]]})
     assert saved.prey == [(1.0, 2.0, 0.5, 0.25, 7)]
+
+
+def test_a_beetle_is_placed_walks_its_own_small_circle_and_is_eaten_like_a_grasshopper():
+    from spider.body import PREY_KINDS, PREY_MEAL
+    spider = Spider()
+    spider.set_refill(True)
+    head = spider.data.geom_xpos[spider._head].copy()
+    k = PREY_KINDS["beetle"]
+    a = spider._prey_round(2.0, "beetle")
+    spider.prey = [(float(head[0] - k["circle"] * math.cos(a)), float(head[1] - k["circle"] * math.sin(a)), 2.0, None, 0, "beetle")]
+    spider._draw_prey()
+    assert spider.pose()["prey"][0][7] == "beetle"
+    for _ in range(PREY_MEAL - 1):
+        assert spider.eat()[0] == 1
+    assert spider.eat() == (1, 1) and spider.finished == ["beetle"]
+    assert len(spider.prey) == 1 and spider.prey[0][5] == "beetle"            # refill brings a beetle back
+    placed = spider.place_prey(1.0, 0.0, "beetle")
+    assert placed[5] == "beetle" and Spider.restore(spider.state_dict()).prey == spider.prey
+    with pytest.raises(ValueError):
+        spider.place_prey(1.0, 0.0, "ant")

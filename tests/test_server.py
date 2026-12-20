@@ -37,7 +37,7 @@ async def test_the_page_is_served_when_it_is_there(tmp_path):
 async def test_the_real_page_and_its_libraries_are_served(client):
     page = await client.get("/")
     assert page.status == 200 and '<canvas id="world"' in await page.text()
-    for path in ("/static/app.js", "/static/robot.js", "/static/shrubs.js", "/static/grasshopper.js", "/static/style.css", "/static/vendor/three/three.module.min.js",
+    for path in ("/static/app.js", "/static/robot.js", "/static/shrubs.js", "/static/grasshopper.js", "/static/beetle.js", "/static/style.css", "/static/vendor/three/three.module.min.js",
                  "/static/vendor/three/jsm/controls/OrbitControls.js", "/static/vendor/brain_view.js"):
         assert (await client.get(path)).status == 200, path
 

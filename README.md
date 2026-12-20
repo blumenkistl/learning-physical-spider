@@ -325,7 +325,8 @@ only the stock is. None is laid within 70 cm of the body.
 
 Grasshoppers (since 2026-12-20, to be the spider's food later) are placed by you: in the page's food panel choose
 the grasshopper, press place and click on the ground (a drag still turns the view, Esc stops); clear takes them all
-away, 50 at most; with refill ticked every grasshopper eaten comes back at once, 1 to 3 m from the spider in a
+away, 50 at most. Beside the grasshopper the panel offers a beetle (since 2026-12-20, the owner's choice): small,
+broad and slow, about 14 cm long as drawn, walking a 15 cm circle, caught, eaten and paid the same way. With refill ticked every grasshopper eaten comes back at once, 1 to 3 m from the spider in a
 direction drawn from the meal's number (the switch is the world's and saved with it). Their places are the world's, on the arena: saved with the life, and kept where they are when a
 recentre puts the body back in the middle (the ground under them moves with the body, so they sit on new ground). Each, about
 40 cm long, walks round a circle of 30 cm about its place, breathes, sways its antennae, and now and then stops to sing with its

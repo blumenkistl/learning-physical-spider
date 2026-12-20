@@ -1131,7 +1131,8 @@ class Life:
             self.eaten += outcome["eaten"]
             if outcome["eaten"]:
                 self.last_eaten = self.moments
-                self.notes.append(f"a grasshopper eaten at moment {self.moments}")
+                for kind in self.body.finished or ["grasshopper"]:
+                    self.notes.append(f"a {kind} eaten at moment {self.moments}")
             self._count_fallen(outcome["upright"], was_upright, upright, outcome["progress"])
             self.head_moments += outcome["head"]
             self.head_upright_moments += outcome["head"] and upright
@@ -1373,8 +1374,9 @@ class Life:
             elif op == "prey":                   # a grasshopper placed: the world's, drawn only, nothing paid or sensed
                 if not isinstance(value, dict):
                     raise ValueError("prey takes the place, {\"x\": metres, \"y\": metres}, in the pose's frame")
-                self.body.place_prey(value.get("x"), value.get("y"))
-                self.notes.append(f"a grasshopper placed at moment {self.moments} ({len(self.body.prey)} now)")
+                kind = str(value.get("kind", "grasshopper"))
+                self.body.place_prey(value.get("x"), value.get("y"), kind)
+                self.notes.append(f"a {kind} placed at moment {self.moments} ({len(self.body.prey)} food now)")
             elif op == "prey_refill":            # the owner's switch: a grasshopper eaten comes back elsewhere
                 on = value is True or str(value).lower() in ("1", "true", "on")
                 if on != self.body.refill:
@@ -1382,7 +1384,7 @@ class Life:
                     self.notes.append(f"refill {'on' if on else 'off'} at moment {self.moments}")
             elif op == "prey_clear":
                 gone = self.body.clear_prey()
-                self.notes.append(f"{gone} grasshoppers taken away at moment {self.moments}")
+                self.notes.append(f"{gone} pieces of food taken away at moment {self.moments}")
             else:
                 raise ValueError(f"unknown control {op!r}")
             self.latest = self.snapshot(None)

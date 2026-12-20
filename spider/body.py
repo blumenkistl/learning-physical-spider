@@ -591,6 +591,13 @@ PREY_PACE = 0.06                          # m/s of the world's time along it: on
 PREY_LENGTH = (0.15, 0.23)                # m: from its middle to its head and to its tail (the page draws it about 40 cm long)
 PREY_HEIGHT = 0.05                        # m: its body's middle above the ground
 PREY_GIRTH = 0.04                         # m: its body's radius; the spider's head touching within this eats it
+# the kinds of food, each walking round its place: a grasshopper's measures above, and a beetle, small and
+# broad and slow, about 14 cm long and 10 cm wide as drawn (twice a big ground beetle), added on the owner's choice
+# (2026-12-20). Its circle, pace, length (middle to head and to tail), height and girth; chosen, not measured.
+PREY_KINDS = {
+    "grasshopper": {"circle": PREY_CIRCLE, "pace": PREY_PACE, "length": PREY_LENGTH, "height": PREY_HEIGHT, "girth": PREY_GIRTH},
+    "beetle": {"circle": 0.15, "pace": 0.02, "length": (0.07, 0.07), "height": 0.035, "girth": 0.05},
+}
 PREY_MEAL = 40                            # moments of eating a grasshopper lasts: 2 s of the world, the head held at it
 PREY_SLACK = 0.05                         # m: how far the head may stray from a grasshopper it holds and still eat
 PREY_REFILL = (1.0, 3.0)                  # m from the spider: where a grasshopper eaten under refill comes back
@@ -600,17 +607,23 @@ PREY_LAYER = 5                            # their headings' draws lie apart from
 
 
 def _prey_entry(p) -> tuple:
-    """A grasshopper's stored entry, ``(x, y, heading, held, bitten)``: ``held`` is where on its circle it was
-    caught (None: free), ``bitten`` the moments it has been eaten."""
+    """A piece of food's stored entry, ``(x, y, heading, held, bitten, kind)``: ``held`` is where on its circle it
+    was caught (None: free), ``bitten`` the moments it has been eaten, ``kind`` one of ``PREY_KINDS``."""
     x, y, turn = (float(v) for v in p[:3])
     held = None if len(p) < 4 or p[3] is None else float(p[3])
-    return x, y, turn, held, int(p[4]) if len(p) > 4 else 0
+    kind = str(p[5]) if len(p) > 5 else "grasshopper"
+    if kind not in PREY_KINDS:
+        raise ValueError(f"food is one of {', '.join(PREY_KINDS)}, not {kind}")
+    return x, y, turn, held, int(p[4]) if len(p) > 4 else 0, kind
 
 
 def _prey_stored(p) -> tuple:
-    """An entry as kept: ``(x, y, heading)`` while free and uneaten, all five once caught."""
+    """An entry as kept: ``(x, y, heading)`` for a grasshopper free and uneaten, five numbers once caught, and all
+    six for any other kind (a save of three or five is of grasshoppers)."""
     entry = _prey_entry(p)
-    return entry[:3] if entry[3] is None and not entry[4] else entry
+    if entry[5] != "grasshopper":
+        return entry
+    return entry[:3] if entry[3] is None and not entry[4] else entry[:5]
 
 
 def shrubs_at(arena: str, amount: str, offset: tuple[float, float], clearing: tuple[float, float]) -> list[tuple]:
@@ -711,7 +724,8 @@ class Spider:
         # moments it has been eaten (a save of three numbers each is of grasshoppers none has caught)
         self.prey = [_prey_stored(p) for p in prey]
         self.refill = False                       # the owner's switch: every grasshopper eaten comes back elsewhere
-        self.meals = 0                            # grasshoppers eaten in this world: the refill's draws
+        self.meals = 0                            # food eaten in this world: the refill's draws
+        self.finished = []                        # the kinds of food finished at the last moment
         self.offset = offset                      # the terrain's point under the field's centre (and the origin)
         self.shrubs = shrubs                      # none, some or many
         self.clearing = clearing                  # the terrain's point the body was at when they were laid
@@ -1114,11 +1128,12 @@ class Spider:
     def _draw_prey(self) -> None:
         ox, oy = self.offset
         self._prey_drawn = [[round(x - ox, 4), round(y - oy, 4), round(float(ground_height(self.arena, x, y)), 4), round(turn, 4)]
-                            for x, y, turn, _, _ in map(_prey_entry, self.prey)]
+                            for x, y, turn, *_ in map(_prey_entry, self.prey)]
 
-    def _prey_round(self, turn: float) -> float:
-        """Where on its circle a grasshopper is now: radians round its place, by the world's clock."""
-        return turn + PREY_PACE / PREY_CIRCLE * self.moments * DT
+    def _prey_round(self, turn: float, kind: str = "grasshopper") -> float:
+        """Where on its circle a piece of food is now: radians round its place, by the world's clock."""
+        k = PREY_KINDS[kind]
+        return turn + k["pace"] / k["circle"] * self.moments * DT
 
     def _prey_now(self) -> list[tuple]:
         """Every grasshopper where it is now, in the body's frame of place: its middle ``x, y, z``, its heading's
@@ -1126,11 +1141,11 @@ class Spider:
         ox, oy = self.offset
         out = []
         for p in self.prey:
-            x, y, turn, held, _ = _prey_entry(p)
-            a = self._prey_round(turn) if held is None else held        # one caught is held where it was
-            place = p
-            out.append((x - ox + PREY_CIRCLE * math.cos(a), y - oy + PREY_CIRCLE * math.sin(a),
-                        float(ground_height(self.arena, x, y)) + PREY_HEIGHT, -math.sin(a), math.cos(a), place))
+            x, y, turn, held, _, kind = _prey_entry(p)
+            k = PREY_KINDS[kind]
+            a = self._prey_round(turn, kind) if held is None else held  # one caught is held where it was
+            out.append((x - ox + k["circle"] * math.cos(a), y - oy + k["circle"] * math.sin(a),
+                        float(ground_height(self.arena, x, y)) + k["height"], -math.sin(a), math.cos(a), p))
         return out
 
     def vibrations(self) -> np.ndarray:
@@ -1157,41 +1172,44 @@ class Spider:
         were eaten at this moment and how many were finished. Nothing of the physics changes: they are no geoms."""
         if not self.prey:
             return 0, 0
-        def reach_of(g, slack=0.0):
-            return self.data.geom_xpos[g], float(self.model.geom_size[g, 0]) + PREY_GIRTH + slack
+        def reach_of(g, slack=0.0):                              # the food's own girth is added below
+            return self.data.geom_xpos[g], float(self.model.geom_size[g, 0]) + slack
         grips = [self._head] + [int(self._feet[i]) for i in self._front]
         if self._claws is not None:
             grips += [int(self._claws[i]) for i in self._front]
         catch = [reach_of(g) for g in grips]
         mouth = reach_of(self._head, PREY_SLACK)
-        def touches(point, cx, cy, z, hx, hy):
+        def touches(point, cx, cy, z, hx, hy, k):
             at, reach = point
-            along = float(np.clip((at[0] - cx) * hx + (at[1] - cy) * hy, -PREY_LENGTH[1], PREY_LENGTH[0]))
-            return math.dist((float(at[0]), float(at[1]), float(at[2])), (cx + along * hx, cy + along * hy, z)) <= reach
-        kept, eating, finished = [], 0, 0
+            along = float(np.clip((at[0] - cx) * hx + (at[1] - cy) * hy, -k["length"][1], k["length"][0]))
+            return math.dist((float(at[0]), float(at[1]), float(at[2])), (cx + along * hx, cy + along * hy, z)) <= reach + k["girth"]
+        kept, eating, finished, kinds = [], 0, 0, []
         for cx, cy, z, hx, hy, p in self._prey_now():
-            x, y, turn, held, bitten = _prey_entry(p)
-            if held is None and any(touches(point, cx, cy, z, hx, hy) for point in catch):
+            x, y, turn, held, bitten, kind = _prey_entry(p)
+            k = PREY_KINDS[kind]
+            if held is None and any(touches(point, cx, cy, z, hx, hy, k) for point in catch):
                 held = math.atan2(-hx, hy)                        # where on its circle it was caught
-            if held is not None and touches(mouth, cx, cy, z, hx, hy):
+            if held is not None and touches(mouth, cx, cy, z, hx, hy, k):
                 bitten += 1
                 eating += 1
             if bitten >= PREY_MEAL:
                 finished += 1
+                kinds.append(kind)
                 continue
-            kept.append(p if held is None else (x, y, turn, round(held, 6), bitten))
+            kept.append(p if held is None else _prey_stored((x, y, turn, round(held, 6), bitten, kind)))
         changed = finished or any(a is not b for a, b in zip(kept, self.prey))
         self.prey = kept
-        for _ in range(finished):
+        self.finished = kinds                                     # the kinds finished at this moment, for the notes
+        for kind in kinds:
             self.meals += 1
             if self.refill:
-                self._refill()
+                self._refill(kind)
         if changed:
             self._draw_prey()
         return eating, finished
 
-    def _refill(self) -> None:
-        """A grasshopper eaten comes back: ``PREY_REFILL`` metres from the body, at a bearing drawn from the
+    def _refill(self, kind: str = "grasshopper") -> None:
+        """A piece of food eaten comes back, of its kind: ``PREY_REFILL`` metres from the body, at a bearing drawn from the
         meal's number, on the arena (turned toward its middle where it would lie beyond the rim)."""
         u = [(float(_grain(8 * self.meals + k, PREY_LAYER * GIANT_ROW + 7)) + 1.0) / 2.0 for k in range(3)]
         away = PREY_REFILL[0] + u[0] * (PREY_REFILL[1] - PREY_REFILL[0])
@@ -1199,14 +1217,15 @@ class Spider:
         x, y = self.x + away * math.cos(bearing), self.y + away * math.sin(bearing)
         if math.hypot(x, y) > ARENA_RADIUS - 0.5:                  # beyond the rim: the other way, toward the middle
             x, y = self.x - away * math.cos(bearing), self.y - away * math.sin(bearing)
-        self.prey.append((round(self.offset[0] + x, 4), round(self.offset[1] + y, 4), round(2 * math.pi * u[2], 4)))
+        self.prey.append(_prey_stored((round(self.offset[0] + x, 4), round(self.offset[1] + y, 4), round(2 * math.pi * u[2], 4),
+                                       None, 0, kind)))
 
     def set_refill(self, on: bool) -> None:
         self.refill = bool(on)
         self._draw_prey()
 
-    def place_prey(self, x: float, y: float) -> tuple[float, float, float]:
-        """Place a grasshopper at ``x``, ``y`` of the body's frame of place, on the field; its heading is drawn
+    def place_prey(self, x: float, y: float, kind: str = "grasshopper") -> tuple:
+        """Place a piece of food of ``kind`` (``PREY_KINDS``) at ``x``, ``y`` of the body's frame of place, on the field; its heading is drawn
         from the point. Nothing of the physics changes."""
         try:
             x, y = float(x), float(y)
@@ -1214,11 +1233,13 @@ class Spider:
             raise ValueError("a grasshopper's place is two numbers, x and y in metres") from None
         if not (math.isfinite(x) and math.isfinite(y)) or max(abs(x), abs(y)) > TERRAIN_HALF - 0.5:
             raise ValueError(f"a grasshopper is placed within {TERRAIN_HALF - 0.5:g} m of the field's centre")
+        if kind not in PREY_KINDS:
+            raise ValueError(f"food is one of {', '.join(PREY_KINDS)}, not {kind}")
         if len(self.prey) >= PREY_MOST:
-            raise ValueError(f"at most {PREY_MOST} grasshoppers")
+            raise ValueError(f"at most {PREY_MOST} pieces of food")
         at = (self.offset[0] + x, self.offset[1] + y)
         turn = float(np.pi * (_grain(round(at[0] * 1000), round(at[1] * 1000) + PREY_LAYER * GIANT_ROW) + 1.0))
-        self.prey.append((round(at[0], 4), round(at[1], 4), round(turn, 4)))
+        self.prey.append(_prey_stored((round(at[0], 4), round(at[1], 4), round(turn, 4), None, 0, kind)))
         self._draw_prey()
         return self.prey[-1]
 
@@ -1297,8 +1318,8 @@ class Spider:
             "ledges": self._ledges_drawn,
             # each grasshopper's place, ground height, heading and where on its circle it is now (radians)
             # and whether it is caught (1) and the share of it left to eat
-            "prey": [d + [round(self._prey_round(d[3]) if e[3] is None else e[3], 4), int(e[3] is not None),
-                          round(1.0 - e[4] / PREY_MEAL, 3)]
+            "prey": [d + [round(self._prey_round(d[3], e[5]) if e[3] is None else e[3], 4), int(e[3] is not None),
+                          round(1.0 - e[4] / PREY_MEAL, 3), e[5]]
                      for d, e in zip(self._prey_drawn, map(_prey_entry, self.prey))],
             "refill": self.refill,               # whether a grasshopper eaten comes back elsewhere
         }
