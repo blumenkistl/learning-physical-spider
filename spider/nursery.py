@@ -320,6 +320,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "placement": life.brain.describe()["placement"] if life.brain is not None else None,
         "genes": life.genes or {},
         "fallen_temperature": life.fallen_temperature,   # help from outside, named in every reading made with it (None: off)
+        "stuck_temperature": life.stuck_temperature,     # the same, for an upright body that has not moved (None: off)
         **life.law(),                       # a continued life's own law, whatever the flags said
         "law_changes": life.law_changes,
         "model": MODEL_DIGEST,              # the body every reading is of

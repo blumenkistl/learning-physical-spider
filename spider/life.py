@@ -203,6 +203,12 @@ FALLEN_AFTER = 200      # moments a body must have lain before the fallen temper
 FALLEN_TEMPERATURE = 1.5  # what a newborn life's fallen temperature is: on, by the owner's choice (2026-12-20: 1, the
                         # value that righted a body that lay on its back for 887,657 moments (README); later that day
                         # 1.5); None (off) before; unmeasured
+STUCK_AFTER = 200       # moments an upright body must have moved less than STUCK_DISTANCE over before the stuck temperature
+                        # takes over (10 s of its world): a meal takes 40, a pause to turn a few. Chosen, not measured
+STUCK_DISTANCE = 0.1    # m: how little an upright body must have moved over STUCK_AFTER moments to count as stuck (a walk
+                        # at 0.4 m/s covers it in 5 moments). Chosen, not measured
+STUCK_TEMPERATURE = None  # what a newborn life's stuck temperature is: off; added on the owner's choice (2026-12-21) after a
+                        # live body hung at a shrub; unmeasured
 HIPS = [[round(HIP_X[i % PER_SIDE], 5), round(SIDE[i] * HIP_Y[i % PER_SIDE], 5), 0.0] for i in range(LEGS)]
 try:                    # the library the running brain is composed with; written into the sidecar, and a
     from importlib.metadata import version as _version    # load of a life saved under another is noted
@@ -645,7 +651,10 @@ class Life:
         self.law_changes: list[dict[str, Any]] = []   # every live change of the law, moment and law (a schedule)
         self.gene_changes: list[dict[str, Any]] = []  # every live retune of the brain's entropy, need, temperature, heat, consolidation, kept or eta, moment and value
         self.fallen_temperature: float | None = FALLEN_TEMPERATURE  # the temperature a body lying longer than FALLEN_AFTER samples at; None: off
-        self._standing_temperature: float | None = None   # the brain's own temperature while the fallen one stands in for it, else None
+        self._standing_temperature: float | None = None   # the brain's own temperature while the fallen or the stuck one stands in for it, else None
+        self.stuck_temperature: float | None = STUCK_TEMPERATURE   # the temperature an upright body that has not moved samples at; None: off
+        self._heat_kind: str | None = None      # which stands in for the brain's own: "fallen", "stuck" or None
+        self._track: deque[tuple[float, float]] = deque(maxlen=STUCK_AFTER + 1)   # the upright moments' places, for stuck
         self.seed = int(seed)
         self.genes = genes
         self.backend = backend
@@ -928,21 +937,73 @@ class Life:
             self.latest = self.snapshot(None)
         return {"fallen_temperature": fallen, "changed": True, "was": was}
 
+    def set_stuck_temperature(self, value: Any) -> dict[str, Any]:
+        """The temperature the living brain samples at while its body, upright, has moved less than
+        ``STUCK_DISTANCE`` over the last ``STUCK_AFTER`` moments (against a shrub, a rock, a wall, or standing for
+        nothing), until it moves again; None (or an empty word) is off, as a newborn has it. A lying body is the
+        fallen temperature's. Help from outside, not the brain's, as the fallen temperature is: the application
+        watches the body and retunes the temperature; which acts are tried and what is learned stays the brain's.
+        Noted, counted as a gene change and saved with the life."""
+        stuck = None
+        if value is not None and value != "":
+            try:
+                stuck = float(value)
+            except (TypeError, ValueError):
+                raise ValueError("the stuck temperature is a number above 0, at most 2, or empty for off") from None
+            if not math.isfinite(stuck) or not 0.0 < stuck <= 2.0:
+                raise ValueError("the stuck temperature is a number above 0, at most 2, or empty for off")
+        with self.lock:
+            if self._live_brain() is None:
+                raise ValueError("no brain in this life to retune")
+            was = self.stuck_temperature
+            if stuck == was:
+                return {"stuck_temperature": stuck, "changed": False}
+            self._cool()                         # the next moment takes the new value up, if the body is still stuck
+            self.stuck_temperature = stuck
+            self.gene_changes.append({"moment": self.moments, "stuck_temperature": stuck})
+            words = ["off" if v is None else f"{v:g}" for v in (was, stuck)]
+            self.notes.append(f"stuck temperature changed at moment {self.moments}: {words[0]} to {words[1]} "
+                              f"(gene change {len(self.gene_changes)}: this brain is a schedule of genes, not one born so)")
+            self.latest = self.snapshot(None)
+        return {"stuck_temperature": stuck, "changed": True, "was": was}
+
+    def stuck(self) -> bool:
+        """Whether the body has been upright for the last ``STUCK_AFTER`` moments and moved less than
+        ``STUCK_DISTANCE`` over them (its places along the ground, as ``displacement`` reads them)."""
+        if len(self._track) <= STUCK_AFTER:
+            return False
+        (x0, y0), (x1, y1) = self._track[0], self._track[-1]
+        return math.hypot(x1 - x0, y1 - y0) < STUCK_DISTANCE
+
     def _cool(self) -> None:
-        """Give the living brain its own temperature back, if the fallen one stands in for it."""
+        """Give the living brain its own temperature back, if the fallen or the stuck one stands in for it."""
         if self._standing_temperature is not None:
             own, self._standing_temperature = self._standing_temperature, None
             self._live_brain().brain.retune(temperature=own)
+        self._heat_kind = None
 
     def _fallen_heat(self) -> None:
-        """Before an act: the fallen temperature for a body that has lain too long under the brain,
-        the brain's own for any other."""
-        if self.fallen_temperature is None or self.fallen_for <= FALLEN_AFTER or not isinstance(self.policy, SpiderBrain):
+        """Before an act: the fallen temperature for a body that has lain too long under the brain, else the stuck
+        temperature for an upright one that has not moved, the brain's own for any other."""
+        kind, heat = None, None
+        if isinstance(self.policy, SpiderBrain):
+            if self.fallen_temperature is not None and self.fallen_for > FALLEN_AFTER:
+                kind, heat = "fallen", self.fallen_temperature
+            elif self.stuck_temperature is not None and self.stuck():
+                kind, heat = "stuck", self.stuck_temperature
+        if kind is None:
             self._cool()
-        elif self._standing_temperature is None:
+            return
+        if kind == self._heat_kind:
+            return
+        if self._standing_temperature is None:
             self._standing_temperature = self.temperature()
-            self.policy.brain.retune(temperature=self.fallen_temperature)
+        self.policy.brain.retune(temperature=heat)
+        self._heat_kind = kind
+        if kind == "fallen":
             self.warmed += 1
+        else:
+            self.stuck_warmed += 1
 
     # --- the brain's heat, live ------------------------------------------------------------------
 
@@ -1119,6 +1180,10 @@ class Life:
             self.distance_course += along
             self.displacement[0] += dx
             self.displacement[1] += dy
+            if upright:                           # the upright moments' places, for the stuck temperature
+                self._track.append((self.displacement[0], self.displacement[1]))
+            else:
+                self._track.clear()
             advance = outcome["progress"] if self.course is None else along
             if self.high_water:
                 # new ground only: a step back and the same step forward again earn nothing,
@@ -1195,7 +1260,7 @@ class Life:
 
     # --- a fallen body: readings only, nothing here is paid or changes the pay ---------------
 
-    FALL_KEYS = ("rightings", "righted_after", "back_moments", "fallen_forward_m", "fallen_reward", "longest_fall", "fallen_for", "warmed",
+    FALL_KEYS = ("rightings", "righted_after", "back_moments", "fallen_forward_m", "fallen_reward", "longest_fall", "fallen_for", "warmed", "stuck_warmed",
                  "head_moments", "head_upright_moments", "effort_sum", "pitch_upright_sum", "head_pitch_sum",
                  "height_upright_sum", "belly_moments", "belly_upright_moments", "idle_leg_moments",
                  "touchdowns", "eaten", "last_eaten")
@@ -1207,6 +1272,7 @@ class Life:
         self.fallen_forward_m = 0.0             # forward metres made in moments that ended fallen
         self.fallen_reward = 0.0                # the outcome earned in moments that ended fallen, summed
         self.warmed = 0                         # times the fallen temperature took over
+        self.stuck_warmed = 0                   # times the stuck temperature took over
         self.longest_fall = 0                   # the longest run of fallen moments that ended in a righting
         self.fallen_for = 0                     # the moments the current fall has lasted (0 when upright)
         self.head_moments = 0                   # moments that ended with the head on the floor, upright or not
@@ -1290,7 +1356,9 @@ class Life:
             "falls": self.falls,
             "rightings": self.rightings,
             "fallen_for": self.fallen_for,
-            "warm": self._standing_temperature is not None,   # the fallen temperature stands in for the brain's own
+            "warm": self._heat_kind == "fallen",   # the fallen temperature stands in for the brain's own
+            "stuck": self._heat_kind == "stuck",   # the stuck temperature stands in for the brain's own
+            "stuck_warmed": self.stuck_warmed,
             "warmed": self.warmed,
             "distance_forward": round(self.distance_forward, 4),
             "distance_course": round(self.distance_course, 4),
@@ -1394,6 +1462,8 @@ class Life:
                 return {"ok": True, **self.set_temperature(value)}
             elif op == "fallen_temperature":
                 return {"ok": True, **self.set_fallen_temperature(value)}
+            elif op == "stuck_temperature":
+                return {"ok": True, **self.set_stuck_temperature(value)}
             elif op == "heat":
                 return {"ok": True, **self.set_heat(value)}
             elif op == "consolidation":
@@ -1518,6 +1588,9 @@ class Life:
                 "gene_changes": list(self.gene_changes),
                 "fallen_temperature": self.fallen_temperature,
                 "standing_temperature": self._standing_temperature,   # the brain's file holds the one it samples at
+                "stuck_temperature": self.stuck_temperature,
+                "heat_kind": self._heat_kind,
+                "stuck_track": [list(p) for p in self._track],
                 "turned": self.turned,
                 "upright_moments": self.upright_moments,
                 "falls": self.falls,
@@ -1654,6 +1727,9 @@ class Life:
                 self.gene_changes = list(state.get("gene_changes", []))   # saved before the live entropy: none
                 self.fallen_temperature = state.get("fallen_temperature")   # saved before it: off
                 self._standing_temperature = state.get("standing_temperature")
+                self.stuck_temperature = state.get("stuck_temperature")     # saved before it: off
+                self._heat_kind = state.get("heat_kind", None if self._standing_temperature is None else "fallen")
+                self._track = deque((tuple(float(v) for v in p) for p in state.get("stuck_track", [])), maxlen=STUCK_AFTER + 1)
                 if state.get("founder") is None:
                     self._old_founder(brain)                 # saved before the founder was dated
                 if state.get("founder") not in ("2026-12-16", FOUNDER_SINCE):
@@ -1688,6 +1764,8 @@ class Life:
                 # observed zero at the next moment, which is a break in custody, reported
                 self.reward = None
                 self.fallen_temperature, self._standing_temperature = FALLEN_TEMPERATURE, None
+                self.stuck_temperature, self._heat_kind = STUCK_TEMPERATURE, None
+                self._track.clear()
                 self.body = Spider(self.arena, self.shrubs)
                 self.aloft = [0] * LEGS
                 custody = "broken: no sidecar, the pending outcome is lost"
@@ -1764,6 +1842,8 @@ class Life:
             self.law_changes = []
             self.gene_changes = []
             self.fallen_temperature, self._standing_temperature = FALLEN_TEMPERATURE, None
+            self.stuck_temperature, self._heat_kind = STUCK_TEMPERATURE, None
+            self._track.clear()
             self._last_save = time.monotonic()
             self.last_save_at = None
             self.loaded_from = None
@@ -1829,6 +1909,9 @@ class Life:
             "need": self.need(),                 # the living brain's arousal need now: the gene, or its live retune
             "fallen_temperature": self.fallen_temperature,   # what a body that has lain too long samples at, or None: off
             "fallen_after": FALLEN_AFTER,
+            "stuck_temperature": self.stuck_temperature,   # what an upright body that has not moved samples at, or None: off
+            "stuck_after": STUCK_AFTER,
+            "stuck_distance": STUCK_DISTANCE,
             "temperature": self.temperature(),   # the living brain's base temperature now: the gene, or its live retune
             "heat": self.heat(),                 # the living brain's arousal heat now: the gene, or its live retune
             "kept": self.kept(),                     # the depth from which the recall memory keeps a slot, or None without one

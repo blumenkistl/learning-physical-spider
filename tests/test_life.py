@@ -1876,3 +1876,42 @@ def test_a_foot_dragged_along_the_floor_is_charged_the_slip_pay(tmp_path):
     assert outcome["slip"] >= 0.0
     life.tick()
     assert life._block[-1]["terms"]["slip"] <= 0.0
+
+
+def test_the_stuck_temperature_stands_in_while_the_upright_body_does_not_move(tmp_path, monkeypatch):
+    import spider.life as module
+    monkeypatch.setattr(module, "STUCK_AFTER", 5)
+    life = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    life._track = module.deque(maxlen=6)
+    own = lambda l: l.brain.brain.learner.config.temperature
+    assert life.describe()["stuck_temperature"] is None                                 # off for a newborn
+    for _ in range(8):
+        life.tick()
+    assert own(life) == 0.1 and not life.latest["stuck"]                                # off: nothing happens
+    assert life.control("stuck_temperature", 0.8)["changed"] and "off to 0.8" in life.notes[-1]
+    life._track.extend([(1.0, 2.0)] * 6)                                                # upright and still for the window
+    life.tick()
+    assert own(life) == 0.8 and life.temperature() == 0.1 and life.latest["stuck"] and life.stuck_warmed == 1
+    assert not life.latest["warm"]
+    life._track.extend([(1.0, 2.0)] * 5)
+    life.save()                                                                          # saved stuck, the stand-in in force
+    again = Life("brain", seed=0, pace=0, runs=tmp_path, backend="cpu")
+    again._track = module.deque(maxlen=6)
+    again.load()
+    assert own(again) == 0.8 and again.temperature() == 0.1 and again.stuck_temperature == 0.8 and again.stuck_warmed == 1
+    assert list(again._track) == list(life._track)
+    a, b = life.tick(), again.tick()
+    assert a["commands"] == b["commands"] and a["reward"] == b["reward"]
+    life._track.extend([(1.0, 2.0)] * 5 + [(1.5, 2.0)])                                  # it moved half a metre
+    life.tick()
+    assert own(life) == 0.1 and not life.latest["stuck"]
+    life._track.clear()
+    life._track.extend([(1.0, 2.0)] * 6)
+    life.fallen_for = module.FALLEN_AFTER + 1                                           # lying: the fallen one, not the stuck one
+    life.tick()
+    assert own(life) == 1.5 and life.latest["warm"] and not life.latest["stuck"]
+    for bad in (0, -1, 2.5, float("nan"), "much"):
+        with pytest.raises(ValueError):
+            life.set_stuck_temperature(bad)
+    life.reset({"seed": 1})
+    assert life.stuck_temperature is None and life.stuck_warmed == 0

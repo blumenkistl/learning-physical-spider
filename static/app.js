@@ -1088,6 +1088,7 @@ const UNFILLED = Symbol('unfilled');
 let entropyFilled = UNFILLED;                                    // the living brain's entropy the field was last filled from
 let needFilled = UNFILLED;                                         // the living brain's arousal need the field was last filled from
 let temperatureFilled = UNFILLED;                                  // the living brain's temperature the field was last filled from
+let stuckTemperatureFilled = UNFILLED;                             // the stuck temperature the field was last filled from (undefined: a server older than it)
 let fallenTemperatureFilled = UNFILLED;                            // the fallen temperature the field was last filled from (undefined: a server older than it)
 let heatFilled = UNFILLED;                                         // the living brain's arousal heat the field was last filled from
 let consolidationFilled = UNFILLED;                                // the living brain's recall consolidation the field was last filled from
@@ -1155,6 +1156,11 @@ function describedBy(d) {
     $('live-fallen_temperature').value = d.fallen_temperature ?? '';
     $('live-fallen_temperature').disabled = $('apply-fallen_temperature').disabled = d.fallen_temperature === undefined || d.temperature == null;
     fallenTemperatureFilled = d.fallen_temperature;
+  }
+  if (d.stuck_temperature !== stuckTemperatureFilled) {        // null is off, an empty field
+    $('live-stuck_temperature').value = d.stuck_temperature ?? '';
+    $('live-stuck_temperature').disabled = $('apply-stuck_temperature').disabled = d.stuck_temperature === undefined || d.temperature == null;
+    stuckTemperatureFilled = d.stuck_temperature;
   }
   if (d.heat !== heatFilled) {
     $('live-heat').value = d.heat === null || d.heat === undefined ? '' : d.heat;
@@ -1345,7 +1351,7 @@ function update(m) {
   showTilt(m.tilt);
   showProgress(m.progress, m.moments);
   $('falls').textContent = (m.upright_share === null || m.upright_share === undefined ? '—' : Math.round(100 * m.upright_share) + '%') + ` · ${m.falls} fall${m.falls === 1 ? '' : 's'}`
-    + (m.warm ? ' · fallen temperature' : '');
+    + (m.warm ? ' · fallen temperature' : '') + (m.stuck ? ' · stuck temperature' : '');
   // beside the feet planted now, their mean over the last 1000 moments: the last ten blocks' mean stance
   const last10 = m.blocks.filter(b => b.mean_stance !== undefined && b.mean_stance !== null).slice(-10);
   const touching = (m.pose.touches || []).flatMap((t, i) => t ? [['L1', 'L2', 'L3', 'L4', 'R1', 'R2', 'R3', 'R4', 'front'][i]] : []);
@@ -1593,6 +1599,10 @@ $('apply-need').addEventListener('click', async () => {
 });
 $('apply-temperature').addEventListener('click', async () => {
   if (await control({ op: 'temperature', value: num($('live-temperature')) })) refreshDescription();
+});
+$('apply-stuck_temperature').addEventListener('click', async () => {
+  const field = $('live-stuck_temperature');
+  if (await control({ op: 'stuck_temperature', value: field.value === '' ? null : num(field) })) refreshDescription();
 });
 $('apply-fallen_temperature').addEventListener('click', async () => {
   const field = $('live-fallen_temperature');
