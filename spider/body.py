@@ -1060,7 +1060,7 @@ class Spider:
         floor at the moment's end), ``belly`` (the prosoma, waist or abdomen on the floor at the
         moment's end), ``effort`` (the muscles' torque as a share of each one's most in
         the direction it pulls, over the twenty-four and the moment's steps: 0 slack, 1 every muscle
-        at full strength throughout), ``recentred`` and ``approach`` (metres the torso closed on the nearest food
+        at full strength throughout), ``recentred``, ``slip`` (metres the feet down at both ends of the moment slid along the floor, summed) and ``approach`` (metres the torso closed on the nearest food
         in sight, at the place it stood at the moment's start)."""
         cmd = np.asarray(commands).reshape(-1)
         if cmd.shape != (JOINTS,) or not np.all(np.isin(cmd, (0, 1, 2))):
@@ -1069,6 +1069,7 @@ class Spider:
         ctrl[:] = np.where(cmd == 0, LOW, np.where(cmd == 2, HIGH, ctrl))
         x0, y0, h0 = self.x, self.y, self.heading
         target = self.nearest_prey()              # where the nearest food lies at the moment's start, for approach
+        feet0 = self.data.geom_xpos[self._feet, :2].copy()   # where each foot was at the moment's start, for slip
         effort = 0.0
         for _ in range(SUBSTEPS):                 # the same steps as one call of nstep=SUBSTEPS, read as they go
             mujoco.mj_step(self.model, self.data)
@@ -1080,7 +1081,11 @@ class Spider:
         mujoco.mj_forward(self.model, self.data)
         dx, dy = self.x - x0, self.y - y0
         planted = self.planted()
-        stance = int((planted & self.planted_before).sum())
+        held = planted & self.planted_before
+        stance = int(held.sum())
+        # metres the feet down at both ends of the moment slid along the floor, summed over the feet: a foot set
+        # and pushed against stays nearly where it is, a foot dragged moves with the body
+        slip = float(np.hypot(*(self.data.geom_xpos[self._feet, :2] - feet0)[held].T).sum()) if held.any() else 0.0
         self.planted_before = planted
         head = self.head_down()                   # before a recentre, which moves the body but not its contacts
         # metres the torso closed on the food that was nearest at the moment's start, at the place it stood then:
@@ -1103,6 +1108,7 @@ class Spider:
             "effort": effort / SUBSTEPS,
             "recentred": recentred,
             "approach": approach,                  # metres closed on the nearest food in sight
+            "slip": slip,                          # metres the planted feet slid, summed
             "eating": eating,                      # grasshoppers the head ate at this moment
             "eaten": eaten,                        # grasshoppers finished at this moment: gone
         }

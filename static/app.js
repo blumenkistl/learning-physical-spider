@@ -1180,7 +1180,7 @@ function describedBy(d) {
 // high_water and old_ground stay law settings (the nursery's --high-water and --old-ground) but are
 // not on the page: unmeasured on this body and off; a life born with them still shows its mark.
 const FOUNDER_ENTROPY = 0.0;   // spider/brain.py's founder gene (tests/test_server.py holds them equal)
-const LAW_KEYS = ['stance_pay', 'yaw_pay', 'window', 'pay_per_metre', 'backward_pay', 'course', 'strict', 'upright_pay', 'stance_upright', 'torque_pay', 'stance_floor', 'stand_pay', 'carry', 'carry_back', 'idle_leg_pay', 'idle_moments', 'idle_height', 'low_pay', 'rear_pay', 'head_pay', 'touchdown_pay', 'sway_pay', 'sway_moments', 'meal_pay', 'approach_pay'];
+const LAW_KEYS = ['stance_pay', 'yaw_pay', 'window', 'pay_per_metre', 'backward_pay', 'course', 'strict', 'upright_pay', 'stance_upright', 'torque_pay', 'stance_floor', 'stand_pay', 'carry', 'carry_back', 'idle_leg_pay', 'idle_moments', 'idle_height', 'low_pay', 'rear_pay', 'head_pay', 'touchdown_pay', 'sway_pay', 'sway_moments', 'meal_pay', 'approach_pay', 'slip_pay'];
 // The nursery's words for a brain's gene overrides: {gamma: 0.99, arousal: {need: 0}} → "gamma=0.99 arousal.need=0".
 function geneWords(genes, prefix = '') {
   return Object.entries(genes || {}).map(([k, v]) =>
@@ -1211,6 +1211,7 @@ function law(m) {
   if (r.rear_pay) parts.push(`rear ${r.rear_pay}`);
   if (r.head_pay) parts.push(`head ${r.head_pay}`);
   if (r.approach_pay) parts.push(`approach ${r.approach_pay}/m`);
+  if (r.slip_pay) parts.push(`slip ${r.slip_pay}/m`);
   if (r.touchdown_pay) parts.push(`touchdown ${r.touchdown_pay}`);
   if (r.meal_pay !== undefined && r.meal_pay !== 1) parts.push(r.meal_pay ? `meal ${r.meal_pay}` : 'food unpaid');   // life.py's MEAL_PAY
   if (r.sway_pay) parts.push(`sway ${r.sway_pay}${r.sway_moments && r.sway_moments !== 10 ? ' over ' + r.sway_moments : ''}`);
@@ -1375,7 +1376,7 @@ function update(m) {
   const recent = m.blocks.slice(-PAY_BLOCKS);
   const termed = recent.filter(b => b.terms);
   // the page's order, not the sum's (spider/life.py's TERMS): what is given first, then what is taken
-  const TERM_NAMES = ['progress', 'eat', 'approach', 'stand', 'touchdown', 'backward', 'idle', 'low', 'rear', 'head', 'sway', 'stance', 'yaw', 'upright', 'torque'];
+  const TERM_NAMES = ['progress', 'eat', 'approach', 'stand', 'touchdown', 'backward', 'idle', 'low', 'rear', 'head', 'sway', 'slip', 'stance', 'yaw', 'upright', 'torque'];
   const termMean = k => termed.reduce((a, b) => a + (b.terms[k] || 0), 0) / termed.length;
   // a term once shown stays shown (at 0 when it pays nothing now), so the rows below do not move
   for (const k of TERM_NAMES) if (termed.some(b => b.terms[k])) payShown.add(k);

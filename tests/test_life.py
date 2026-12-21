@@ -1853,3 +1853,26 @@ def test_the_food_panel_scatters_twenty_over_the_arena(tmp_path):
     life.control("prey_scatter", None)
     life.control("prey_scatter", None)
     assert len(body.prey) == PREY_MOST and "10 pieces" in life.notes[-1]     # as many as fit
+
+
+def test_a_foot_dragged_along_the_floor_is_charged_the_slip_pay(tmp_path):
+    from spider.life import TERMS, pay_terms
+    assert pay(0.0, slip=0.02, slip_pay=1.5) == pytest.approx(-0.03)
+    assert pay(0.0, slip=1.0, slip_pay=2.0) == -0.5                            # within the cap
+    assert pay_terms(0.0, slip=0.02)["slip"] == 0.0 and "slip" in TERMS       # off as shipped
+    life = Life("random", seed=0, pace=0, runs=tmp_path, slip_pay=1.5)
+    assert life.law()["slip_pay"] == 1.5 and "slip 1.5/m" in law_text(life.law())
+    with pytest.raises(ValueError):
+        Life("random", seed=0, pace=0, runs=tmp_path, slip_pay=-0.1)
+    body = life.body
+    for _ in range(40):                                   # settle onto the feet
+        body.step([1] * 24)
+    before = body.planted_before.copy()
+    feet0 = body.data.geom_xpos[body._feet, :2].copy()
+    outcome = body.step([0] * 24)
+    held = body.planted() & before
+    moved = np.hypot(*(body.data.geom_xpos[body._feet, :2] - feet0).T)
+    assert outcome["slip"] == pytest.approx(float(moved[held].sum()))
+    assert outcome["slip"] >= 0.0
+    life.tick()
+    assert life._block[-1]["terms"]["slip"] <= 0.0

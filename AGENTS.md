@@ -50,7 +50,8 @@ window on that one life.
   `touchdown_pay` (given per leg set down after `idle_moments` aloft) after legs held no preference
   under the held-up-leg charge, and `sway_pay` (taken for motion gone back and forth for nothing
   over `sway_moments`) after a live body rocked, and `approach_pay` (given per metre the torso closes on the nearest
-  food in sight, taken per metre it goes away) after a walker with the prey sight passed food by; all are off by default and unmeasured until the README says otherwise. Shaping terms keep three rules:
+  food in sight, taken per metre it goes away) after a walker with the prey sight passed food by, and `slip_pay` (taken per metre a
+  foot slides along the floor while down) after a live body dragged a hind leg it never lifted; all are off by default and unmeasured until the README says otherwise. Shaping terms keep three rules:
   off by default, measured dose, labelled as shaping.
 - **The arena is the world's, not the body's.** `flat` (the plane, the founder), `hills` or
   `steep` (fixed rolling waves, steep at 2.5 times hills, as a MuJoCo height field, `spider/body.py`),

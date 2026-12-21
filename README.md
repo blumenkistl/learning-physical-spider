@@ -280,6 +280,7 @@ The hints are shaping, not outcomes: all off as shipped, and none measured with 
 | `stance_pay`, `stance_floor`, `stance_upright` | each foot short of the floor (4); on its back a body's feet do not count |
 | `stand_pay` | given: upright, belly up, enough feet planted |
 | `touchdown_pay` | given: a foot set down after more than `idle_moments` aloft |
+| `slip_pay` | each metre a foot slides along the floor while down (a dragged leg); since 2026-12-21 |
 | `approach_pay` | given per metre closed on the nearest food in sight (4 m), taken per metre gone away; since 2026-12-20 |
 | `idle_leg_pay`, `idle_moments`, `idle_height` | a leg held up too long, in full from `idle_height` metres |
 | `low_pay`, `rear_pay` | the prosoma, the abdomen below its ride height |
