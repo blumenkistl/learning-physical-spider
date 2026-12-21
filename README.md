@@ -370,6 +370,56 @@ saved without it stays without it. A reading of a life with it names it.
 Other genes are birth options (`--gene name=value`, or the page's birth field), among them `recall=false` (no recall memory),
 the heard history (`history_decays`), `hold`, `apical` and the observation codes.
 
+## One life's schedule: the hunter of 2026-12-21
+
+One life on the page, not a measured recipe: its law was changed live eighteen times, among the changes two shaping
+hints, and there is no comparison with a life without them. Body `3fb856595553ae40`, Cadence 0.110.0, MuJoCo
+4.0.1, seed 0, the founder of 2026-12-19 with recall, layout `leg`, every sense (`compass`, `ground`, `up`, `load`,
+`touch`, `sight`, `vibration`, `prey_sight`: 745 inputs, 2,587 neurons), `fallen temperature` 1.5. Saved at moment
+3,661,907 and copied to `saves/hunter-2026-12-21/` (untracked).
+
+The law at moment 153 (the save does not keep the birth law): progress at 0.1/m, `backward_pay` 1, `meal_pay` 1,
+`low_pay` 0.02, `rear_pay` 0.01, `head_pay` 0.01, `stance_floor` 4 upright, `carry_back`, `idle_moments` 10,
+`idle_height` 0.3, `sway_moments` 10, `flat`, no shrubs. Its changes:
+
+| moment | change |
+| --- | --- |
+| 1,283 | `pay_per_metre` 10 |
+| 347,848 | `pay_per_metre` 1 |
+| 352,034 | `pay_per_metre` 0.1 |
+| 372,394 | `rear_pay` 0.03 |
+| 376,401 | `approach_pay` 1 |
+| 382,454 | `approach_pay` 10 |
+| 383,890 | arena `hills` |
+| 387,671 | `idle_leg_pay` 0.01 |
+| 399,555 | `stance_pay` 0.001 |
+| 416,468 | `pay_per_metre` 1, `approach_pay` 2 |
+| 418,996 | arena `flat` |
+| 441,385 | `yaw_pay` 1 |
+| 443,875 | `yaw_pay` 0.5 |
+| 450,609 | `yaw_pay` 0.2 |
+| 451,502 | `kept` 16 (a gene; 32 before) |
+| 564,133 | `pay_per_metre` 0.3 |
+| 710,588 | `yaw_pay` 0.3 |
+| 711,234 | `pay_per_metre` 0.4 |
+
+The food was placed by hand, with the food panel and its scatter, `refill` on for most of the life; how much lay
+when is not in the save (20 pieces with `refill` on at the save, 16 with it off at moment 3,672,286).
+
+Readings, from the page and the save:
+
+| moment | meals | what was seen |
+| --- | --- | --- |
+| 351,090 | 41 | walked well under 10/m, in wide circles: 4,198 m forward, 140 m from birth; food met by chance |
+| 437,574 | 47 | after `approach_pay` and progress at 1/m: tight circles, about one turn in 5 s with 0.3 m radius |
+| 560,655 | 61 | `yaw_pay` 0.2: still circling, about 5 rad turned per 2.5 m; about one meal per 8,800 moments since 437,574 |
+| 3,661,907 | 8,146 | the save: 48,088 m forward, 1,990 m from birth, 6 falls, upright in all but 30 moments |
+| 3,672,286 | 8,175 | about one meal per 380 moments since 560,655, twenty times as often; it walks to the food (`approach` given), stops and eats |
+
+The reward a moment, a 30,000 moments' mean, went from about 0 at moment 700,000 (`yaw_pay` taking what the
+circles earned) to 0.04 by 1,000,000, 0.07 by 1,250,000 and 0.08 to 0.15 from 2,000,000 on. The meals are
+counted in the life (`eaten`); their moments are not kept, so when the hunting began is not known closer than this.
+
 ## Running
 
 ```sh
