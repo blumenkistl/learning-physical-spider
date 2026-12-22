@@ -177,7 +177,7 @@ def test_the_belly_on_the_floor_is_read():
 
 
 def test_the_flat_arena_is_the_plane_and_the_terrains_are_the_fixed_waves():
-    assert ARENAS == ("flat", "hills", "steep", "rocks", "ledges")
+    assert ARENAS == ("flat", "hills", "steep", "rocks", "boulders")
     assert model_xml("flat") == MODEL_XML                      # the founder's world, bit for bit
     xs, ys = np.meshgrid(np.linspace(-5, 5, 41), np.linspace(-5, 5, 41))
     assert STEEP_FACTOR == 2.5
@@ -415,7 +415,7 @@ def test_a_body_restored_onto_a_ground_laid_since_its_save_stands_on_it():
 
 def test_a_level_height_field_presses_the_claws_no_harder_sideways_than_the_plane(monkeypatch):
     # MuJoCo's native convex collision pressed the claws sideways against a level height field
-    # (a ledge that is not there); the terrains take libccd, the plane keeps the founder's world
+    # (a wall that is not there); the terrains take libccd, the plane keeps the founder's world
     import spider.body as body
     assert 'nativeccd="disable"' in model_xml("hills") and "nativeccd" not in model_xml("flat")
     monkeypatch.setattr(body, "_WAVES", {**body._WAVES, "hills": body._WAVES["hills"] * np.array([1, 1, 0.001, 1])})
@@ -498,67 +498,66 @@ def test_shrubs_laid_under_a_living_body_keep_clear_of_it():
     assert spider.model.ngeom == Spider().model.ngeom
 
 
-def _crag_height(b):
-    return sum(t["height"] for t in b["tiers"])
+def test_the_boulders_are_heaps_of_stone_that_grow_with_the_distance_and_the_model_holds_them():
+    from spider.body import BOULDER_CLEAR, BOULDER_PIECES, _heap, _stone_height, boulders_near
+    stones = boulders_near(-40.0, 40.0, -40.0, 40.0)
+    assert stones and min(np.hypot(*s["foot"].T).min() for s in stones) >= BOULDER_CLEAR      # the birth place is clear
+    middle = lambda s: math.hypot(*s["points"][:, :2].mean(axis=0))
+    assert max(s["top"] for s in stones if middle(s) < 8) < 0.6                                # low near the birth place
+    assert max(s["top"] for s in stones if middle(s) > 30) > 1.0                               # high out there
+    heaps = [len(_heap(i, j)) for i in range(-8, 8) for j in range(-8, 8)]
+    assert max(heaps) == BOULDER_PIECES and 0 in heaps                                         # heaps of stones, and bare cells
+    again = boulders_near(-40.0, 40.0, -40.0, 40.0)
+    assert all(np.array_equal(a["points"], b["points"]) for a, b in zip(stones, again))        # a fixed world
+    stone = max(stones, key=lambda s: s["top"])
+    x, y = stone["points"][np.argmax(stone["points"][:, 2]), :2]
+    assert _stone_height(stone, np.array([x]), np.array([y]))[0] == pytest.approx(stone["top"], abs=1e-6)
+    assert ground_height("boulders", 0.0, 0.0) == 0.0
+    spider = Spider("boulders")
+    assert spider.z > 0.05 and len(spider.stones_drawn()["stones"]) == len(spider._stones) > 0
+    assert spider.pose()["world"] == spider.stones_drawn()["world"]
+    assert "hfield" not in model_xml("boulders")                                            # the plane, and the stones on it
+    # the solid MuJoCo holds is the hull the heights are read from: a ray down meets each stone's top
+    rng = np.random.default_rng(0)
+    for stone in spider._stones[:6]:
+        for _ in range(20):
+            x, y = rng.uniform(*stone["box"][:2]), rng.uniform(*stone["box"][2:])
+            geom = np.array([-1], dtype=np.int32)
+            dist = mujoco.mj_ray(spider.model, spider.data, np.array([x, y, 5.0]), np.array([0.0, 0.0, -1.0]), None, 1, -1, geom)
+            assert 5.0 - dist == pytest.approx(float(ground_height("boulders", x, y)), abs=2e-3)
 
 
-def _steepest(b):
-    return max(90.0 if t["run"] == 0.0 else math.degrees(math.atan(t["height"] / t["run"])) for t in b["tiers"])
-
-
-def test_the_ledges_are_crags_that_grow_with_the_distance_and_the_field_holds_them():
-    from spider.body import LEDGE_CLEAR, LEDGE_HEIGHT, LEDGE_TIERS, ground_height, ledges_near, _samples
-    crags = ledges_near(-40.0, 40.0, -40.0, 40.0)
-    assert crags and all(math.hypot(b["cx"], b["cy"]) - b["reach"] >= LEDGE_CLEAR for b in crags)   # the birth place is clear
-    near = [b for b in crags if math.hypot(b["cx"], b["cy"]) < 8]
-    far = [b for b in crags if math.hypot(b["cx"], b["cy"]) > 30]
-    assert max(map(_crag_height, near)) < 0.45 and max(map(_steepest, near)) < 60 and all(len(b["tiers"]) == 1 for b in near)
-    assert max(map(_crag_height, far)) > 1.0 and max(map(_steepest, far)) == 90.0
-    assert any(len(b["tiers"]) == LEDGE_TIERS for b in far)                                  # terraced out there
-    assert all(LEDGE_HEIGHT[0] - 1e-9 <= _crag_height(b) <= LEDGE_HEIGHT[1] + 1e-9 for b in crags)
-    b = max(far, key=lambda b: len(b["tiers"]))
-    top = b["tiers"][-1]["poly"].mean(axis=0)
-    assert ground_height("ledges", top[0], top[1]) == pytest.approx(_crag_height(b))        # on the highest terrace
-    assert [(b["cx"], b["cy"]) for b in ledges_near(-40.0, 40.0, -40.0, 40.0)] == [(b["cx"], b["cy"]) for b in crags]   # a fixed world
-    spider = Spider("ledges")
-    assert spider.z > 0.05 and spider.pose()["ledges"] and Spider().pose()["ledges"] == []
-    n = _samples("ledges")
-    size = spider.model.hfield_size[0, 2]
-    field = spider.model.hfield_data.reshape(n, n) * size - size / 2
-    axis = np.linspace(-12.0, 12.0, n)
-    pick = np.random.default_rng(0).integers(0, n, (500, 2))
-    assert np.allclose(field[pick[:, 0], pick[:, 1]], ground_height("ledges", axis[pick[:, 1]], axis[pick[:, 0]]), atol=1e-6)
-
-
-def test_a_ledge_wall_is_seen_and_felt():
-    from spider.body import ledges_near
-    crag = next(b for b in ledges_near(-40.0, 40.0, -40.0, 40.0) if b["tiers"][0]["run"] == 0.0 and b["tiers"][0]["height"] > 0.3)
-    spider = Spider("ledges")
-    # the body 0.9 m off the foot's wall at its first corner's side, facing the crag, the world laid there as a recentre lays it
-    corner = crag["tiers"][0]["poly"][0]
-    away = np.array([corner[0] - crag["cx"], corner[1] - crag["cy"]])
-    away /= np.linalg.norm(away)
-    x, y = corner + 0.9 * away
-    spider.offset = (round(x / 0.01) * 0.01, round(y / 0.01) * 0.01)
+def test_a_stone_is_seen_felt_and_holds_the_body_pressed_against_it():
+    from spider.body import boulders_near
+    stone = next(s for s in boulders_near(-60.0, 60.0, -60.0, 60.0) if s["top"] > 0.8)
+    middle = stone["points"][:, :2].mean(axis=0)
+    corner = stone["foot"][np.argmax(np.hypot(*(stone["foot"] - middle).T))]
+    away = (corner - middle) / np.linalg.norm(corner - middle)
+    spider = Spider("boulders")
+    # the body 0.9 m off the stone's widest corner, facing it, the world laid there as a recentre lays it
+    spider.offset = tuple(float(v) for v in corner + 0.9 * away)
     spider._relay_world()
-    spider.data.qpos[0:2] = (x - spider.offset[0], y - spider.offset[1])
-    yaw = math.atan2(-away[1], -away[0])                   # toward the crag
+    yaw = math.atan2(-away[1], -away[0])
     spider.data.qpos[3:7] = (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2))
     mujoco.mj_forward(spider.model, spider.data)
     spider._settle()
-    assert spider.sight()[0] < 1.2                         # ahead: the wall, within reach of the sight
-    felt = False
-    for _ in range(60):
-        spider.data.qvel[0:2] = -0.8 * away                # pushed at the wall
-        spider.step([1] * JOINTS)
+    assert spider.sight()[0] < 1.2                                                           # ahead: the stone
+    felt, deepest = False, 0.0
+    rng = np.random.default_rng(0)
+    for _ in range(150):
+        spider.data.xfrc_applied[1, 0:2] = -spider._weight * away                          # pushed at it with its weight
+        spider.step(rng.integers(0, 3, JOINTS))
         felt = felt or bool(spider.touches().any())
-    assert felt
+        points = np.concatenate([np.reshape(leg, (-1, 3)) for leg in spider.pose()["legs"]]) + (*spider.offset, 0.0)
+        for s in spider._stones:
+            deepest = max(deepest, float(-(points @ s["planes"][:, :3].T + s["planes"][:, 3]).max(axis=1).max()))
+    assert felt and deepest < 0.02                                                           # the legs' joints stay out of it
 
 
-def test_save_and_restore_continue_on_the_ledges_bit_for_bit():
+def test_save_and_restore_continue_on_the_boulders_bit_for_bit_and_a_ledges_save_goes_on_on_them():
     rng = np.random.default_rng(3)
     commands = rng.integers(0, 3, (40, JOINTS))
-    a = Spider("ledges")
+    a = Spider("boulders")
     for c in commands[:20]:
         a.step(c)
     b = Spider.restore(a.state_dict())
@@ -566,6 +565,9 @@ def test_save_and_restore_continue_on_the_ledges_bit_for_bit():
         a.step(c)
         b.step(c)
     assert np.array_equal(a.data.qpos, b.data.qpos) and np.array_equal(a.data.qvel, b.data.qvel)
+    old = a.state_dict()
+    old["arena"] = "ledges"                                    # retired: the life continues on their successor
+    assert Spider.restore(old).arena == "boulders"
 
 
 def test_a_grasshopper_is_caught_held_and_eaten_over_a_meals_moments():

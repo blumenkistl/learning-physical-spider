@@ -77,7 +77,7 @@ went further (`--layout pair`).
 3. **Then give it more to learn**: a course, `hills`, `steep`. Unmeasured with this founder.
 
 A newborn cannot steer, so under a course much of its walking is not paid, and charges that outweigh its
-first steps teach it to stand still. Change one thing at a time and give it 30,000 moments.
+first steps teach it to stand in place. Change one thing at a time and give it 30,000 moments.
 
 The server saves the life in `runs/` and continues it from there. For a new life press reset on the page, or
 stop the server, move `runs/spider.*` aside and start it again. After a Cadence or code update do the second:
@@ -253,7 +253,7 @@ rate, roll and pitch; and one contact flag per foot. Eight options, all on unles
 ## The reward (`spider/life.py`)
 
 Progress along the body's own heading pays `pay_per_metre` (20 as shipped since 2026-12-19, 40 before), at most
-0.5 a moment either way. Standing still pays nothing; backward costs `backward_pay`'s share of a metre forward
+0.5 a moment either way. Standing in place pays nothing; backward costs `backward_pay`'s share of a metre forward
 (1 as shipped since 2026-12-19, 0 before: free).
 
 | setting | what it changes in the outcome |
@@ -302,29 +302,39 @@ reach the cap every act pays the same: in both the brain learns little. The page
 - `hills`: four cosine waves, about ±6 cm, half of it steeper than 3.5 degrees, at most 8.
 - `steep`: the same waves at 2.5 times the height, about ±15 cm, half of it steeper than 9 degrees, at most 20.
 - `rocks`: rolling ground with angular rocks, boulders and level plateaus, the same in every life.
-- `ledges` (since 2026-12-19, to climb on): level ground with crags standing on it, in six of ten cells of a 6 m
-  lattice. A crag is one to three terraces stacked, each of an irregular convex outline (nine corners drawn in and
-  out round a stretched round, the foot 2 to 5.5 m long) with a level top and walls of one steepness all round; the
-  terrace above is smaller and set off to one side, so a crag can be climbed step by step. Every edge is rounded: a terrace's top edge by 8 cm (at most
-  half its height), a wall's foot hollowed by 4 cm. Near the terrain's
-  origin, where a life on it was born, the crags are single, low and gentle; with the distance from it they grow
-  higher, steeper and terraced, up to 1.2 m (more than twice the legs' length) with upright walls, so a body that
-  walks meets harder ones as it goes:
+- `boulders` (since 2026-12-22, to climb on; in place of `ledges`, terraced crags of the height field, 2026-12-19 to
+  2026-12-21): level ground with heaps of broken stone lying on it, in six of ten cells of a 5 m lattice. A heap is
+  one great stone and up to three smaller ones leant against its flanks, so the great one can be climbed by them. A
+  stone is the convex hull of a ring of 14 points on the ground and a rounded cap of 30 points above it, each drawn
+  in or out by up to 12% of the stone's height and broken by four flat faces leaning upward, as a split rock is, cut
+  level 2 cm under the ground. Its flank meets the ground at about 25 degrees near the terrain's origin, where a life
+  on it was born, and about 50 degrees from 30 m on; the heaps grow higher and gather more stones with the distance,
+  so a body that walks meets harder ones as it goes:
 
-  | distance from the origin | heights | terraces | steepest wall |
+  | distance from the origin | heap heights | stones in a heap | steepest face of a stone (median) |
   | --- | --- | --- | --- |
-  | 4 m | 17 to 20 cm | 1 | about 37 degrees |
-  | 12 m | 22 to 53 cm | 1 to 2 | 42 to 61 degrees |
-  | 20 m | 41 to 83 cm | 1 to 2 | 47 to 82 degrees |
-  | 30 m and on | 57 cm to 1.2 m | 1 to 3 | 59 to 90 degrees |
+  | under 8 m | 12 to 29 cm | 1 | 32 degrees |
+  | 10 to 14 m | 25 to 45 cm | 1 to 2 | |
+  | 18 to 22 m | 42 to 73 cm | 1 to 3 | 40 degrees |
+  | 30 m and on | 47 cm to 1.16 m | 1 to 4 | 49 degrees |
 
-  No crag reaches within 1.5 m of the origin, and no shrub stands on a crag or against its wall. Chosen, not
-  measured: whether a body climbs them, on the adhesion of body `3fb856595553ae40` ("Climbing and the adhesion"),
-  is untried. Physics alone took about 25 ms a moment there under random commands, against 3 to 4 on `flat`.
+  The first stones of 2026-12-22 were rounds sunk into the ground, the steepest face of each 87 to 88 degrees
+  (median) and half their surface steeper than 45; the owner found them too steep for the spider, and they were
+  reshaped the same day. A stone is at most about 4 m long.
 
-All but `flat` are MuJoCo height fields, sampled every 5 cm (every 1 cm on `rocks` and `ledges`, so that edges and
-walls stay sharp), with libccd for their contacts: MuJoCo's own convex collision pressed the claws sideways where
-no ledge was. A recentre moves the ground with the body.
+  No stone reaches within 1.5 m of the origin, and no shrub stands on a stone or against it. Each stone is a MuJoCo
+  mesh geom of the world on the plane, as a shrub is a geom, and the page draws the hull MuJoCo holds (fetched from
+  `/api/stones` when the world is laid again). Why: on `ledges`, a live body's legs went into the crags, up to 33 cm
+  deep in a minute's readings of one life (2026-12-22, 163 of its leg points more than 3 cm inside), and a pushed
+  flat ellipsoid went through an upright wall of the field at its 1 cm samples, where the same wall held at 1.5 cm and
+  coarser. Pressed against six stones of 0.89 to 0.98 m with a force of its own weight for 400 moments under random
+  commands, the body's leg joints stayed within 0.9 cm of the stones' surface (readings of one machine). A life saved
+  on `ledges` goes on on `boulders`, raised out of any stone it would stand in. Chosen, not measured: whether a body
+  climbs them is untried. Physics took 2.8 ms a moment among 42 stones under random commands, against 2.5 on `flat`.
+
+`hills`, `steep` and `rocks` are MuJoCo height fields, sampled every 5 cm (every 1 cm on `rocks`, so that edges
+stay sharp), with libccd for their contacts: MuJoCo's own convex collision pressed the claws sideways where no wall
+was. `flat` and `boulders` are the plane. A recentre moves the ground and the stones with the body.
 
 Shrubs (`--shrubs none|some|many`, or the page's select; some as shipped since 2026-12-19, none before) stand on any arena: bushes,
 ferns and tufts of grass at fixed places, about 100 or 240 of them on the plane's 23 m square. They are solid and
@@ -370,7 +380,7 @@ was up within about 900 once its temperature was set to 1 by hand: one life, one
 saved without it stays without it. A reading of a life with it names it.
 
 `stuck temperature` is the same help for a body that stands upright and does not move: against a shrub, a rock or a
-wall, or still for nothing. Added on the owner's choice (2026-12-21) after a live body hung at a shrub; off for a
+wall, or motionless for nothing. Added on the owner's choice (2026-12-21) after a live body hung at a shrub; off for a
 newborn, unmeasured. A lying body is the fallen temperature's; the two never stand in at once.
 
 Other genes are birth options (`--gene name=value`, or the page's birth field), among them `recall=false` (no recall memory),

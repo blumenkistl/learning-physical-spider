@@ -49,7 +49,7 @@ def make_app(life: Life, static: Path = STATIC) -> web.Application:
         page = static / "index.html"
         if not page.exists():
             # without its page the API still serves the life
-            raise web.HTTPNotFound(text="no page yet: the life is at /api/state, /api/describe and /ws")
+            raise web.HTTPNotFound(text="no page here: the life is at /api/state, /api/describe and /ws")
         return web.FileResponse(page)
 
     async def beside(request: web.Request) -> web.StreamResponse:
@@ -65,6 +65,10 @@ def make_app(life: Life, static: Path = STATIC) -> web.Application:
 
     async def describe(request: web.Request) -> web.Response:
         return web.json_response(life.describe())
+
+    async def stones(request: web.Request) -> web.Response:
+        # the boulders' stones as the model holds them, for the page to draw when the pose's world changes
+        return web.json_response(life.body.stones_drawn())
 
     async def brainview(request: web.Request) -> web.Response:
         # the whole connectome laid out for the page's brain view, built once per brain
@@ -112,6 +116,7 @@ def make_app(life: Life, static: Path = STATIC) -> web.Application:
     app.router.add_get("/api/state", state)
     app.router.add_get("/api/describe", describe)
     app.router.add_get("/api/brainview", brainview)
+    app.router.add_get("/api/stones", stones)
     app.router.add_post("/api/control", control)
     app.router.add_get("/ws", socket)
     if static.is_dir():

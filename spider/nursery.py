@@ -120,8 +120,8 @@ def law_arguments(parser: argparse.ArgumentParser, default=lambda name, value: v
                         help=f"reward per metre of progress, under the cap of 0.5 a moment (default {PROGRESS_PAY})")
     parser.add_argument("--arena", choices=ARENAS, default=default("ARENA", ARENA),
                         help=f"the ground: flat (MuJoCo's plane), hills, a fixed rolling terrain (about ±6 cm), steep, "
-                             f"the same 2.5 times as high (about ±15 cm), rocks, or ledges, terraced crags to climb that grow higher and "
-                             f"steeper away from the birth place (default {ARENA}; the world's, set and saved with the law)")
+                             f"the same 2.5 times as high (about ±15 cm), rocks, or boulders, heaps of broken stone to climb that grow higher "
+                             f"away from the birth place (default {ARENA}; the world's, set and saved with the law)")
     parser.add_argument("--shrubs", choices=tuple(SHRUBS), default=default("SHRUBS", SHRUBS_LAID),
                         help=f"shrubs on the ground, solid things in the way: none, some or many (default {SHRUBS_LAID}; "
                              f"the world's, set and saved with the law)")

@@ -265,80 +265,56 @@ function drawArena(name, terrains, at) {               // the ground, its grid a
 }
 drawArena('flat');
 
-// --- the ledges: body.py's crags, drawn where the pose says they stand: per crag a tone for its stone and its tiers
-// from the foot up, each its base, height, walls' run (how far a wall's foot lies out from the top's edge, 0 upright)
-// and outline's corners, as the height field has them: a level top and walls down to the tier below, their foot's
-// corners rounded as the field's are. The page has none of its own.
-const ledges = new THREE.Group();
-scene.add(ledges);
-const LEDGE_ARC = 4;                                  // points on each rounded corner of a wall's foot
-let ledgesDrawn = '';
-function tierGeometry([base, profile, flat]) {
-  const poly = [];
-  for (let i = 0; i < flat.length; i += 2) poly.push([flat[i], flat[i + 1]]);
-  const n = poly.length, rings = [];
-  for (let p = 0; p < profile.length; p += 2) {       // a ring of the outline per point of the profile: drawn in on the top, out beyond it
-    const d = profile[p], z = base + profile[p + 1], ring = [];
-    for (let i = 0; i < n; i++) {
-      const [px, py] = poly[(i + n - 1) % n], [x, y] = poly[i], [qx, qy] = poly[(i + 1) % n];
-      const l0 = Math.hypot(x - px, y - py), l1 = Math.hypot(qx - x, qy - y);
-      const n0 = [(y - py) / l0, -(x - px) / l0], n1 = [(qy - y) / l1, -(qx - x) / l1];   // outward: right of a counter-clockwise edge
-      let a0 = Math.atan2(n0[1], n0[0]), a1 = Math.atan2(n1[1], n1[0]);
-      while (a1 < a0) a1 += 2 * Math.PI;
-      const miter = 1 + n0[0] * n1[0] + n0[1] * n1[1];
-      for (let k = 0; k <= LEDGE_ARC; k++) {
-        if (d > 0) {                                  // beyond the edge: round the corner
-          const a = a0 + (a1 - a0) * k / LEDGE_ARC;
-          ring.push([x + d * Math.cos(a), y + d * Math.sin(a), z]);
-        } else ring.push([x + d * (n0[0] + n1[0]) / miter, y + d * (n0[1] + n1[1]) / miter, z]);   // on the top: the edges drawn in
-      }
+// --- the boulders: body.py's stones, each the hull MuJoCo holds as a solid of the world, fetched (/api/stones) when the
+// pose's world changes (at a recentre, a change of arena or shrubs): per stone a tone for its rock, its corners in the
+// body's frame of place and its faces. The page has none of its own: it shades what the physics holds.
+const stones = new THREE.Group();
+scene.add(stones);
+const stoneSkin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0, flatShading: true });
+let stonesWorld = null, stonesAsked = null;
+function stoneGeometry([tone, corners, faces]) {   // flat faces, each a little lighter or darker, darker toward the foot
+  const position = [], colour = [], c = new THREE.Color();
+  const base = new THREE.Color().setHSL(0.07 + 0.05 * tone, 0.06 + 0.06 * tone, 0.32 + 0.2 * tone);
+  let top = 0;
+  for (let i = 2; i < corners.length; i += 3) top = Math.max(top, corners[i]);
+  for (let f = 0; f < faces.length; f += 3) {
+    const shade = 0.86 + 0.28 * ((grain(f, Math.round(tone * 1000)) + 1) / 2 - 0.5);   // a fixed speck per face
+    for (let k = 0; k < 3; k++) {
+      const i = 3 * faces[f + k], z = corners[i + 2];
+      position.push(corners[i], corners[i + 1], z);
+      c.copy(base).multiplyScalar(shade * (0.7 + 0.3 * Math.min(1, Math.max(0, z) / Math.max(top, 1e-6) * 1.5)));
+      colour.push(c.r, c.g, c.b);
     }
-    rings.push(ring);
   }
-  const m = rings[0].length, position = [], index = [];
-  for (const ring of rings)
-    for (const [x, y, z] of ring) {                    // cut at the ground's rim: beyond it the page draws no ground, nor rock on it
-      const r = Math.hypot(x, y), k = r > GROUND_RADIUS ? GROUND_RADIUS / r : 1;
-      position.push(x * k, y * k, z);
-    }
-  for (let r = 0; r + 1 < rings.length; r++)          // the wall, ring to ring from the top's edge down to its foot
-    for (let i = 0; i < m; i++) {
-      const j = (i + 1) % m, a = r * m, b = (r + 1) * m;
-      index.push(b + i, b + j, a + j, b + i, a + j, a + i);
-    }
-  const c = position.length / 3, cx = poly.reduce((v, p) => v + p[0], 0) / n, cy = poly.reduce((v, p) => v + p[1], 0) / n;
-  position.push(cx, cy, base + profile[1]);            // the top: a fan about its middle (the outline is convex)
-  for (let i = 0; i < m; i++) index.push(c, i, (i + 1) % m);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setIndex(index);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  g.computeVertexNormals();
   return g;
 }
-function drawLedges(list) {
-  const key = JSON.stringify(list);
-  if (key === ledgesDrawn) return;
-  ledgesDrawn = key;
-  for (const m of ledges.children) m.geometry.dispose();
-  for (const m of new Set(ledges.children.map(m => m.material))) m.dispose();
-  ledges.clear();
-  for (const [tone, tiers] of list) {
-    const corners = tiers[0][2], run = tiers[0][1][tiers[0][1].length - 2], n = corners.length;   // the foot's reach beyond the outline
-    let near = Infinity;                               // the foot's outline's nearest point to the arena's middle
-    for (let i = 0; i < n; i += 2) {
-      const ax = corners[i], ay = corners[i + 1], ex = corners[(i + 2) % n] - ax, ey = corners[(i + 3) % n] - ay;
-      const t = Math.min(1, Math.max(0, -(ax * ex + ay * ey) / (ex * ex + ey * ey)));
-      near = Math.min(near, Math.hypot(ax + t * ex, ay + t * ey));
-    }
-    if (near - run >= GROUND_RADIUS) continue;          // wholly beyond the ground drawn
-    const material = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.07 + 0.06 * tone, 0.08, 0.3 + 0.22 * tone), roughness: 0.95 });   // smooth shaded: the edges are round
-    for (const tier of tiers) {
-      const g = tierGeometry(tier);
-      g.computeVertexNormals();
-      const mesh = new THREE.Mesh(g, material);
-      mesh.castShadow = mesh.receiveShadow = true;
-      ledges.add(mesh);
-    }
+function drawStones(list) {
+  for (const m of stones.children) m.geometry.dispose();
+  stones.clear();
+  for (const stone of list) {
+    const corners = stone[1];
+    let near = Infinity;                               // a stone wholly beyond the ground drawn is left out, as a shrub is
+    for (let i = 0; i < corners.length; i += 3) near = Math.min(near, Math.hypot(corners[i], corners[i + 1]));
+    if (near > GROUND_RADIUS) continue;
+    const mesh = new THREE.Mesh(stoneGeometry(stone), stoneSkin);
+    mesh.castShadow = mesh.receiveShadow = true;
+    stones.add(mesh);
   }
+}
+async function showStones(world, arena) {
+  if (arena !== 'boulders') { if (stonesWorld !== null) { drawStones([]); stonesWorld = null; } return; }
+  if (world === stonesWorld || world === stonesAsked) return;
+  stonesAsked = world;
+  try {
+    const r = await (await fetch('/api/stones')).json();
+    stonesWorld = r.world;
+    drawStones(r.stones);
+  } catch (e) { /* the next pose asks again */ }
+  stonesAsked = null;
 }
 
 // --- the grasshoppers (grasshopper.js): their places the world's, from the pose; their moving on the spot the page's
@@ -359,7 +335,7 @@ canvas.addEventListener('pointerup', async e => {
   if (!placing || e.button !== 0 || Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 5) return;
   const box = canvas.getBoundingClientRect();
   raycaster.setFromCamera(new THREE.Vector2((e.clientX - box.left) / box.width * 2 - 1, -(e.clientY - box.top) / box.height * 2 + 1), camera);
-  const hit = raycaster.intersectObjects([ground, ledges, rocks], true)[0];
+  const hit = raycaster.intersectObjects([ground, stones, rocks], true)[0];
   if (!hit) return;
   setPlacing(false);
   await control({ op: 'prey', value: { x: hit.point.x, y: hit.point.y, kind: $('food').value } });
@@ -745,7 +721,7 @@ function draw(pose) {
   lastPose = pose;
   drawArena(pose.arena || 'flat', described && described.terrains, pose.offset);
   shrubs.draw(pose.shrubs || [], GROUND_RADIUS - 0.3);
-  drawLedges(pose.ledges || []);
+  showStones(pose.world, pose.arena);
   grasshopper.draw(pose.prey, GROUND_RADIUS - 0.3);
   const fed = (pose.prey || []).length;
   if (pose.refill !== undefined && document.activeElement !== $('food-refill')) $('food-refill').checked = pose.refill;
@@ -819,7 +795,7 @@ resize();
 
 // --- HUD -----------------------------------------------------------------------------------
 const $ = id => document.getElementById(id);
-const fmt = (v, d = 3) => (v === null || v === undefined) ? '—' : Number(v).toFixed(d);
+const fmt = (v, d = 3) => (v === null || v === undefined) ? '–' : Number(v).toFixed(d);
 
 // The reward & pay panel: one bar per term of the law on one scale (given green, taken red), the
 // terms' sum before the cap against the cap and what was paid after it, and the mean reward of
@@ -836,7 +812,7 @@ const PAY_BLOCKS = 3;
 const TILT_SECONDS = 1.0, TILT_EVERY_MS = 500;
 let tiltMean = null, tiltAt = 0, tiltShownAt = 0;
 function showTilt(tilt) {
-  if (!tilt) { tiltMean = null; $('tilt').textContent = '—'; return; }
+  if (!tilt) { tiltMean = null; $('tilt').textContent = '–'; return; }
   const now = performance.now();
   const a = tiltMean ? 1 - Math.exp(-(now - tiltAt) / 1000 / TILT_SECONDS) : 1;
   tiltMean = tilt.slice(0, 2).map((t, i) => {
@@ -867,7 +843,7 @@ function steady(id, text, className) {
 // the stall the server names.
 function showProgress(p, moments) {
   const el = $('progress');
-  if (!p) { el.textContent = '—'; el.className = 'v'; return; }
+  if (!p) { el.textContent = '–'; el.className = 'v'; return; }
   const n = v => Math.round(v).toLocaleString('en-US');
   const from = p.since > 0 ? ` · counted from ${n(p.since)}` : '';
   if (p.best === null) {
@@ -892,7 +868,7 @@ function saturationBar(value) {
   if (now - (steadyAt.get('saturation') || -Infinity) < STEADY_EVERY_MS) return;
   steadyAt.set('saturation', now);
   $('saturation-fill').style.width = (none ? 0 : Math.max(0, Math.min(1, value)) * 100) + '%';
-  $('saturation').textContent = none ? '—' : fmt(value, 2);
+  $('saturation').textContent = none ? '–' : fmt(value, 2);
 }
 // The recall memory's slots as one bar, oldest on the left: empty dark, a held moment from blue
 // (one telling) to gold (the living brain's `kept` or more tellings, where cadence keeps a depth whole).
@@ -968,7 +944,7 @@ function drawPay(blocks, recent, terms, cap, cappedShare) {
   for (const b of blocks) if (b.reward_per_moment !== null && b.reward_per_moment !== undefined) payHistory.set(b.moment, b.reward_per_moment);
   while (payHistory.size > PAY_HISTORY) payHistory.delete(payHistory.keys().next().value);
   const box = $('pay-terms');
-  if (!terms.length) { box.replaceChildren(); $('pay-sum').textContent = '—'; $('pay-summary').textContent = '—'; drawPayHistory(cap); return; }
+  if (!terms.length) { box.replaceChildren(); $('pay-sum').textContent = '–'; $('pay-summary').textContent = '–'; drawPayHistory(cap); return; }
   const sum = terms.reduce((a, [, v]) => a + v, 0);
   const paidBlocks = recent.filter(b => b.terms && b.reward_per_moment !== null && b.reward_per_moment !== undefined);
   const paid = paidBlocks.length ? paidBlocks.reduce((a, b) => a + b.reward_per_moment, 0) / paidBlocks.length : null;
@@ -992,7 +968,7 @@ function drawPay(blocks, recent, terms, cap, cappedShare) {
   if (paid !== null) tick.style.left = (50 + 50 * Math.max(-1, Math.min(1, paid / scale))) + '%';
   const over = Math.abs(sum) > cap;
   steady('pay-sum', (sum > 0 ? '+' : '') + fmt(sum, 3), 'v ' + (over ? 'warn' : sum > 0 ? 'give' : sum < 0 ? 'take' : ''));
-  steady('pay-summary', `paid ${paid === null ? '—' : fmt(paid, 3)} · scale ±${scale}`
+  steady('pay-summary', `paid ${paid === null ? '–' : fmt(paid, 3)} · scale ±${scale}`
     + (cappedShare === null || cappedShare === undefined ? '' : ` · capped ${Math.round(100 * cappedShare)}%`)
     + (over ? ' · beyond the cap' : ''));
   drawPayHistory(cap);
@@ -1014,7 +990,7 @@ function drawPayHistory(cap) {
   for (const c of [cap, -cap]) { g.beginPath(); g.moveTo(0, y(c)); g.lineTo(w, y(c)); g.stroke(); }
   g.setLineDash([]);
   const last = values.length ? values[values.length - 1] : null;
-  steady('pay-last', last === null ? '—' : (last > 0 ? '+' : '') + fmt(last, 3),
+  steady('pay-last', last === null ? '–' : (last > 0 ? '+' : '') + fmt(last, 3),
     'v ' + (last === null ? '' : last <= -cap + 0.001 ? 'warn' : last > 0 ? 'give' : 'take'));
   if (values.length < 2) return;
   const step = w / (PAY_HISTORY - 1), x0 = w - (values.length - 1) * step;
@@ -1098,8 +1074,8 @@ function describedBy(d) {
   described = d;
   if (lastState) $('law').textContent = law(lastState);
   $('body').textContent = `MuJoCo ${d.mujoco} · model ${d.model}` + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[d.layout] || '') + (d.compass ? ', a compass' : '') + (d.ground ? ', the ground sense' : '') + (d.up ? ', the up sense' : '') + (d.load ? ', the load sense' : '') + (d.touch ? ', the touch sense' : '') + (d.sight ? ', the sight' : '') + (d.vibration ? ', the vibration sense' : '') + (d.prey_sight ? ', the prey sight' : '');
-  $('cadence-version').textContent = d.cadence || '—';
-  $('mujoco-version').textContent = d.mujoco || '—';
+  $('cadence-version').textContent = d.cadence || '–';
+  $('mujoco-version').textContent = d.mujoco || '–';
   const r = d.reward || {};
   // The fields are filled from the server's law only when that law is new to the page: a
   // description re-read for another reason (the socket reconnecting) leaves a half-made edit alone.
@@ -1135,7 +1111,7 @@ function describedBy(d) {
   $('birth-genes').value = geneWords(genes);
   const retunes = d.gene_changes ? d.gene_changes.length : 0;
   $('genesline').textContent = 'live brain: ' + (geneWords(d.genes) || 'founder genes') + ' · seed ' + d.seed
-    + (retunes ? ` · entropy now ${d.entropy}, need now ${d.need}, temperature now ${d.temperature}, heat now ${d.heat}, consolidation now ${d.consolidation}, kept now ${d.kept}, eta now ${d.eta} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
+    + (retunes ? ` · entropy ${d.entropy}, need ${d.need}, temperature ${d.temperature}, heat ${d.heat}, consolidation ${d.consolidation}, kept ${d.kept}, eta ${d.eta} (${retunes} live ${retunes === 1 ? 'change' : 'changes'}: a schedule of genes)` : '');
   // the live entropy field is filled only when the brain's value is new to the page, as the law's
   if (d.entropy !== entropyFilled) {
     $('live-entropy').value = d.entropy === null || d.entropy === undefined ? '' : d.entropy;
@@ -1202,7 +1178,7 @@ async function refreshDescription() {
 // high-water mark pays only ground beyond the farthest point reached, so the mark is shown with it.
 function law(m) {
   const r = described && described.reward;
-  if (!r) return '—';
+  if (!r) return '–';
   const parts = [r.window > 1 ? `window ${r.window}` : 'progress'];
   if (r.course !== null && r.course !== undefined) parts.push(`course ${fmt(r.course, 2)} rad${r.strict ? ', strict' : ''} · along it ${fmt(m.distance_course)} m`);
   if (r.pay_per_metre !== 20) parts.push(`${r.pay_per_metre}/m`);                 // life.py's defaults since 2026-12-19: 20 a metre,
@@ -1250,7 +1226,7 @@ function speedbar(m) {
   $('speed-mean').style.left = (50 + Math.max(-1, Math.min(1, mean(m.blocks.slice(-1)) / SPEED_SCALE)) * 50) + '%';
   $('speed-label').textContent = fmt(mean(m.blocks.slice(-SPEED_BLOCKS))) + ' m/s';
   // the speed row above: the last 100 moments' mean (the tick), not the moment's sample of the stride
-  steady('speed', m.blocks.length ? fmt(mean(m.blocks.slice(-1))) + ' m/s' : '—');
+  steady('speed', m.blocks.length ? fmt(mean(m.blocks.slice(-1))) + ' m/s' : '–');
 }
 
 // --- the brain view: the whole connectome in three dimensions, on the right -----------------
@@ -1316,7 +1292,7 @@ function update(m) {
   settled(m);
   lastEaten = m.eaten || 0;
   // the meals: how many, and how long ago the last (in moments of the body's world)
-  $('eaten').textContent = m.eaten === undefined ? '—' : !m.eaten ? 'none yet'
+  $('eaten').textContent = m.eaten === undefined ? '–' : !m.eaten ? 'none'
     : `${m.eaten}` + (m.last_eaten >= 0 ? ` · last ${(m.moments - m.last_eaten).toLocaleString('en')} moments ago` : '');   // a life saved before the count of the last: the number alone
   draw(m.pose);
   $('policy').textContent = m.policy;
@@ -1331,7 +1307,7 @@ function update(m) {
   // (the last ten blocks, as the speed bar), and is rewritten at most once a second
   const rewardBlocks = (m.blocks || []).slice(-SPEED_BLOCKS);
   const rewardMean = rewardBlocks.length ? rewardBlocks.reduce((a, b) => a + b.reward_per_moment, 0) / rewardBlocks.length : null;
-  steady('reward', (rewardMean === null ? '—' : fmt(rewardMean, 3))
+  steady('reward', (rewardMean === null ? '–' : fmt(rewardMean, 3))
     + (m.owed !== null && m.owed !== undefined ? ` (owed ${fmt(m.owed, 3)})` : ''));
   lastState = m;
   $('law').textContent = law(m);
@@ -1350,23 +1326,23 @@ function update(m) {
   up.className = 'v' + (m.upright > ((described && described.upright) || 0.5) ? '' : ' fallen');
   showTilt(m.tilt);
   showProgress(m.progress, m.moments);
-  $('falls').textContent = (m.upright_share === null || m.upright_share === undefined ? '—' : Math.round(100 * m.upright_share) + '%') + ` · ${m.falls} fall${m.falls === 1 ? '' : 's'}`
+  $('falls').textContent = (m.upright_share === null || m.upright_share === undefined ? '–' : Math.round(100 * m.upright_share) + '%') + ` · ${m.falls} fall${m.falls === 1 ? '' : 's'}`
     + (m.warm ? ' · fallen temperature' : '') + (m.stuck ? ' · stuck temperature' : '');
   // beside the feet planted now, their mean over the last 1000 moments: the last ten blocks' mean stance
   const last10 = m.blocks.filter(b => b.mean_stance !== undefined && b.mean_stance !== null).slice(-10);
   const touching = (m.pose.touches || []).flatMap((t, i) => t ? [['L1', 'L2', 'L3', 'L4', 'R1', 'R2', 'R3', 'R4', 'front'][i]] : []);
   // the sight's nearest obstacle: eight sectors, the left four from ahead to behind, then the right
   const sight = m.pose.sight, nearest = sight ? sight.indexOf(Math.min(...sight)) : -1;
-  $('sight').textContent = !sight ? '—' : sight[nearest] >= 1.5 ? 'nothing near'
+  $('sight').textContent = !sight ? '–' : sight[nearest] >= 1.5 ? 'nothing near'
     : sight[nearest].toFixed(2) + ' m ' + ['ahead', 'front', 'side', 'behind'][nearest % 4] + (nearest < 4 ? ' left' : ' right');
-  $('touching').textContent = m.pose.touches ? touching.join(' ') || 'nothing' : '—';
+  $('touching').textContent = m.pose.touches ? touching.join(' ') || 'nothing' : '–';
   // the vibration: the leg that feels the grasshoppers most, and how strongly (0 to 1)
   const shaking = m.pose.vibration, most = shaking ? shaking.indexOf(Math.max(...shaking)) : -1;
-  $('vibration').textContent = !shaking ? '—' : shaking[most] <= 0 ? 'nothing'
+  $('vibration').textContent = !shaking ? '–' : shaking[most] <= 0 ? 'nothing'
     : ['L1', 'L2', 'L3', 'L4', 'R1', 'R2', 'R3', 'R4'][most] + ' ' + shaking[most].toFixed(2);
   // the prey sight's nearest food, in the sight's sectors
   const prey = m.pose.prey_sight, nearestPrey = prey ? prey.indexOf(Math.min(...prey)) : -1;
-  $('prey-sight').textContent = !prey ? '—' : prey[nearestPrey] >= 4 ? 'none within 4 m'
+  $('prey-sight').textContent = !prey ? '–' : prey[nearestPrey] >= 4 ? 'none within 4 m'
     : prey[nearestPrey].toFixed(2) + ' m ' + ['ahead', 'front', 'side', 'behind'][nearestPrey % 4] + (nearestPrey < 4 ? ' left' : ' right');
   $('stance').textContent = m.pose.planted.filter(Boolean).length + ' / ' + m.pose.planted.length
     + (last10.length ? ` · ⌀ ${fmt(last10.reduce((a, b) => a + b.mean_stance, 0) / last10.length, 2)}` : '');
@@ -1378,7 +1354,7 @@ function update(m) {
   const signed = v => (v > 0 ? '+' : v < 0 ? '' : ' ') + fmt(v, 3);
   steady('reward-mean', paid.length
     ? `${signed(meanPaid)} over ${paid.length * 100} · last ${signed(lastPaid)}` + (lastPaid <= -0.499 ? ' · cap' : '')
-    : '—', 'v' + (paid.length && (lastPaid <= -0.499 || meanPaid < 0) ? ' warn' : ''));
+    : '–', 'v' + (paid.length && (lastPaid <= -0.499 || meanPaid < 0) ? ' warn' : ''));
   const recent = m.blocks.slice(-PAY_BLOCKS);
   const termed = recent.filter(b => b.terms);
   // the page's order, not the sum's (spider/life.py's TERMS): what is given first, then what is taken
@@ -1394,21 +1370,21 @@ function update(m) {
   // two lines of fixed width, each one number: the charges outweighing every gift is said by the
   // red alone (a suffix that came and went, and one line of two numbers, wrapped and jumped)
   const outweighed = termed.length && given + taken < 0;
-  steady('reward-given', termed.length ? '+' + fmt(given, 3) : '—', 'v' + (outweighed ? ' warn' : ''));
-  steady('reward-taken', termed.length ? (taken < 0 ? '' : ' ') + fmt(taken, 3) : '—', 'v' + (outweighed ? ' warn' : ''));
+  steady('reward-given', termed.length ? '+' + fmt(given, 3) : '–', 'v' + (outweighed ? ' warn' : ''));
+  steady('reward-taken', termed.length ? (taken < 0 ? '' : ' ') + fmt(taken, 3) : '–', 'v' + (outweighed ? ' warn' : ''));
   const r = described && described.reward;
   const worst = r && r.worst_charge !== undefined ? r.worst_charge : null;
   const cap = (r && r.cap) || 0.5;
   const shared = recent.filter(b => b.capped_share !== undefined);
   const cappedShare = shared.length ? shared.reduce((a, b) => a + b.capped_share, 0) / shared.length : null;
-  $('worst-charge').textContent = (worst === null ? '—' : `${fmt(worst, 3)} of ${fmt(cap, 2)}${worst >= cap ? ' · can reach the cap' : ''}`)
+  $('worst-charge').textContent = (worst === null ? '–' : `${fmt(worst, 3)} of ${fmt(cap, 2)}${worst >= cap ? ' · can reach the cap' : ''}`)
     + (cappedShare === null ? '' : ` · capped ${Math.round(100 * cappedShare)}% of ${shared.length * 100}`);
   $('worst-charge').className = 'v' + ((worst !== null && worst >= cap) || cappedShare > 0.05 ? ' warn' : '');
   drawPay(m.blocks, recent, termed.length ? shown.map(k => [k, termMean(k)]) : [], cap, cappedShare);
   const stanced = m.blocks.filter(b => b.mean_stance !== undefined && b.mean_stance !== null);
   steady('mean-stance', stanced.length
     ? `${fmt(stanced.reduce((a, b) => a + b.mean_stance, 0) / stanced.length, 2)} over ${stanced.length * 100} · last 100: ${fmt(stanced[stanced.length - 1].mean_stance, 2)}`
-    : '—');
+    : '–');
   $('turned').textContent = `${fmt(m.turned, 1)} rad (${fmt(m.omega, 2)} rad/s)`;
   $('refusals').textContent = m.refusals;
   $('pause').textContent = m.paused ? 'Resume' : 'Pause';
@@ -1445,7 +1421,7 @@ function learning(m) {
       text = `aroused in ${score}% of the last ${blocks.length * 100} moments · ${sweeps} learning sweeps`;
     } else {
       score = m.mode === 'aroused' ? 100 : 0;
-      text = 'no block closed yet · following the mode of the moment';
+      text = 'no block of 100 moments closed · following the mode of the moment';
     }
   }
   pct.textContent = score;
@@ -1530,7 +1506,7 @@ function resetQuestion(b) {
   return 'Reset everything?\n\nA newborn brain replaces the live one: seed ' + b.seed + ({ leg: ', a slot per leg', pair: ', a slot per pair' }[b.layout] || '')
     + (b.compass ? ', a compass' : '') + (b.ground ? ', the ground sense' : '') + (b.up ? ', the up sense' : '') + (b.load ? ', the load sense' : '') + (b.touch ? ', the touch sense' : '') + (b.sight ? ', the sight' : '') + (b.vibration ? ', the vibration sense' : '') + (b.prey_sight ? ', the prey sight' : '') + ', ' + (b.genes ? 'genes ' + b.genes : 'founder genes') + '.\n'
     + 'The world returns to the origin, every counter goes to zero and the saved life in runs/ is deleted.\n\n'
-    + 'The brain that has lived until now is gone for good.';
+    + 'The brain that lived this life is gone for good.';
 }
 // A word that hovers over a button for a moment and fades: the page's answer to a click
 // whose result shows nowhere else (a save changes nothing on the panel).

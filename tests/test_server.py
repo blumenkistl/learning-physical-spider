@@ -239,6 +239,8 @@ def test_site_json_names_what_the_demos_site_needs():
         assert len(site[key]) <= most, key
     for path in site["evidence"]:
         assert (STATIC.parent / path.split("/", 1)[1]).is_file(), path
+    assert "tools/promise_test.py" in site["promise_test"]
+    assert (STATIC.parent / "tools" / "promise_test.py").is_file()
 
 
 def test_every_control_on_the_page_explains_itself():

@@ -57,8 +57,9 @@ window on that one life.
   `steep` (fixed rolling waves, steep at 2.5 times hills, as a MuJoCo height field, `spider/body.py`),
   or `rocks` (rolling hills up to 14 cm with
   angular rocks lying on it, blocks and spikes 2 to 8 cm high, boulders up to 18 cm and giants up to 60 cm, and level plateaus up to 40 cm high and 8 m or more across with ramps all round, bare or of rock with rocks on them, the same height field),
-  or `ledges` (level ground with crags to climb, one to three terraces of irregular outline with level tops, walls and rounded edges,
-  low and gentle near the terrain's origin and up to 1.2 m high with upright walls farther out, the same height field). The arena does not
+  or `boulders` (the plane with heaps of broken stone to climb, each stone a convex MuJoCo mesh geom of the world that the page
+  draws as MuJoCo holds it, single, low and gentle near the terrain's origin and up to about 1.2 m high in heaps of up to four farther out;
+  in place of `ledges`, whose saves go on on it). The arena does not
   change `MODEL_DIGEST`; it is set, shown, saved and counted with the law like any law setting,
   named in every reading, and a recentre moves the ground with the body. The brain senses no
   height. The `shrubs` on it (`none`, `some`, as shipped since 2026-12-19 by the owner's choice, or `many`; fixed solid obstacles) are the world's
@@ -72,7 +73,7 @@ window on that one life.
   2026-12-20, all four by the owner's choice; all unmeasured). A new sense
   is a birth option named in every reading.
 - **Every outcome is delivered exactly once.** `Life.reward` is the last executed command's
-  outcome not yet delivered. A refusal keeps it in the policy's `owed`; a policy switch moves it
+  outcome undelivered. A refusal keeps it in the policy's `owed`; a policy switch moves it
   to the brain's `owed`; a save writes it to the sidecar; a load delivers it. Keep the tests that
   prove this.
 - **The fallen temperature is help from outside.** It retunes the living brain's temperature while the body has
@@ -80,7 +81,7 @@ window on that one life.
   by the owner's choice (1 earlier that day, off before; empty turns it off), saved with the life, and named in every reading made with it.
   The `stuck temperature` is the same help for an upright body that has moved less than 0.1 m over 200 moments (added
   2026-12-21 by the owner's choice, off for a newborn), kept by the same rules.
-- **Controls are named honestly.** `random` is the baseline; `frozen` is a brain that answers
+- **Controls are named for what they are.** `random` is the baseline; `frozen` is a brain that answers
   greedily and never learns, a newborn or a copy of the live brain. Neither saves. The page shows
   which policy commands the body.
 - **Memory is the brain's.** The application declares no memory of its own, keys nothing on raw
@@ -143,6 +144,7 @@ claims anything for the brain is made with them off, or names them.
 | The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/shrubs.js` (the shrubs' look, at the places the pose gives), `static/grasshopper.js` (the grasshoppers, at the places the pose gives, each walking round its own), `static/beetle.js` (the beetles, the same way), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
 | The demos site's entry and help (`shared/STANDARD.md` of cadence-demos) | `site.json`, `static/help.html`; `static/cadence-help.css`, `static/cadence-explain.js`, `static/cadence-explain.css` are copies of cadence-demos' `shared/`, kept unchanged |
 | Evidence behind the help page's numbers, and the tool that writes it from a save | `evidence/`, `tools/evidence_from_save.py` |
+| The promise test: the claim checked on the page in headless Chromium (Playwright), its record in `evidence/promise_test-<date>.json` | `tools/promise_test.py` |
 | Tests | `tests/` |
 
 ## Checks before a change lands

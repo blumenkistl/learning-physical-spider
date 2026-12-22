@@ -730,7 +730,7 @@ class Life:
         self.slip_pay = law["slip_pay"]       # 0 switches the dragged-foot hint off
         swayed = list(getattr(self, "_sway", []))[-self.sway_moments:]
         self._sway: deque[float] = deque(swayed, maxlen=self.sway_moments)   # the last sway moments' paid motion
-        self.arena = law["arena"]               # the ground: flat, hills, steep or rocks; laid under the living body
+        self.arena = law["arena"]               # the ground: flat, hills, steep, rocks or boulders; laid under the living body
         self.shrubs = law["shrubs"]             # none, some or many on it
         if hasattr(self, "body"):
             self.body.set_world(self.arena, self.shrubs)
@@ -1481,7 +1481,7 @@ class Life:
                     raise ValueError("prey takes the place, {\"x\": metres, \"y\": metres}, in the pose's frame")
                 kind = str(value.get("kind", "grasshopper"))
                 self.body.place_prey(value.get("x"), value.get("y"), kind)
-                self.notes.append(f"a {kind} placed at moment {self.moments} ({len(self.body.prey)} food now)")
+                self.notes.append(f"a {kind} placed at moment {self.moments} ({len(self.body.prey)} pieces of food in the arena)")
             elif op == "prey_refill":            # the owner's switch: a grasshopper eaten comes back elsewhere
                 on = value is True or str(value).lower() in ("1", "true", "on")
                 if on != self.body.refill:
@@ -1489,7 +1489,7 @@ class Life:
                     self.notes.append(f"refill {'on' if on else 'off'} at moment {self.moments}")
             elif op == "prey_scatter":           # the owner's: food spread over the arena at once
                 laid = self.body.scatter_prey()
-                self.notes.append(f"{laid} pieces of food scattered at moment {self.moments} ({len(self.body.prey)} food now)")
+                self.notes.append(f"{laid} pieces of food scattered at moment {self.moments} ({len(self.body.prey)} pieces of food in the arena)")
             elif op == "prey_clear":
                 gone = self.body.clear_prey()
                 self.notes.append(f"{gone} pieces of food taken away at moment {self.moments}")
@@ -1719,6 +1719,9 @@ class Life:
                 # one saved before the idle height charged every held-up leg in full
                 # one saved before carry_back charged backward progress on the belly under carry
                 law = {k: v for k, v in state["law"].items() if k != "eat_pay"}   # a meal paid within the cap, earlier on 2026-12-20
+                if law.get("arena") in _body.RETIRED_ARENAS:      # an arena no longer laid: the life goes on on its successor
+                    self.notes.append(f"saved on the {law['arena']}, which are retired: continued on the {_body.RETIRED_ARENAS[law['arena']]}")
+                    law["arena"] = _body.RETIRED_ARENAS[law["arena"]]
                 saved = checked_law(**{"stance_upright": False, "idle_height": 0.0, "carry_back": False, **law})
                 if saved != self.law():
                     self.notes.append(f"saved under the law {law_text(saved)}, asked for {law_text(self.law())}: the saved life keeps its own")

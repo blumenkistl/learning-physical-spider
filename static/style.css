@@ -119,3 +119,7 @@ button.on { background: #203a4a; border-color: var(--accent); }
 label.over-cap > span { color: #ff6b6b; }   /* the worst charge at the fields' values reaches the cap (app.js worstSum) */
 #hud h1 .help-link { margin-left: auto; font-size: 11px; font-weight: 400; color: #8ab4c8; text-decoration: none; }
 #hud h1 .help-link:hover { text-decoration: underline; }
+
+/* the explained parts: no question mark beside each (the card opens on a hover), the help cursor marks them */
+[data-explain] { cursor: help; }
+button[data-explain], select[data-explain], input[data-explain], label[data-explain] input, label[data-explain] select { cursor: pointer; }
