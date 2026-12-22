@@ -142,7 +142,7 @@ claims anything for the brain is made with them off, or names them.
 | Headless measurement (`--moments`, the law and birth flags, upright share and falls) | `spider/nursery.py` |
 | The web server (the nursery's flags) | `spider/server.py`, `server.py` |
 | The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/shrubs.js` (the shrubs' look, at the places the pose gives), `static/grasshopper.js` (the grasshoppers, at the places the pose gives, each walking round its own), `static/beetle.js` (the beetles, the same way), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
-| The demos site's entry and help (`shared/STANDARD.md` of cadence-demos) | `site.json`, `static/help.html`; `static/cadence-help.css`, `static/cadence-explain.js`, `static/cadence-explain.css` are copies of cadence-demos' `shared/`, kept unchanged |
+| The demos site's entry and help (`shared/STANDARD.md` of cadence-demos) | `site.json`, `static/help.html`; `static/cadence-help.css`, `static/cadence-explain.js`, `static/cadence-explain.css`, `static/cadence-palette.js` are copies of cadence-demos' `shared/`, kept unchanged |
 | Evidence behind the help page's numbers, and the tool that writes it from a save | `evidence/`, `tools/evidence_from_save.py` |
 | The promise test: the claim checked on the page in headless Chromium (Playwright), its record in `evidence/promise_test-<date>.json` | `tools/promise_test.py` |
 | Tests | `tests/` |

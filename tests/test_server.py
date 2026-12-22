@@ -244,28 +244,41 @@ def test_site_json_names_what_the_demos_site_needs():
 
 
 def test_every_control_on_the_page_explains_itself():
-    # shared/STANDARD.md: every control and every part of the brain carries data-explain (itself or a part
-    # around it), and the page loads the shared explanation files
+    # shared/STANDARD.md: every control and every part of the brain carries data-explain, and the page loads the
+    # shared explanation files. A field is explained by its text (the owner's choice, 2026-12-22: the card opens over
+    # the words, never over the field being set): a label for it, or a word within the label around it, carries it
     from html.parser import HTMLParser
     page = (STATIC / "index.html").read_text()
     assert "/static/cadence-explain.js" in page and "/static/cadence-explain.css" in page
     void = {"input", "br", "img", "meta", "link", "hr", "source", "col", "wbr"}
-    bare = []
+    fields, buttons, labelled, explained_labels = [], [], set(), []
 
     class Parts(HTMLParser):
         stack: list = []
 
         def handle_starttag(self, tag, attrs):
-            own = "data-explain" in dict(attrs)
-            if tag in ("button", "input", "select", "details") and not own and not any(e for _, e in self.stack):
-                bare.append((self.getpos()[0], tag, dict(attrs).get("id")))
+            a = dict(attrs)
+            own = "data-explain" in a
+            if tag == "label" and a.get("for") and own:
+                labelled.add(a["for"])
+            if own:
+                for entry in self.stack:
+                    if entry["tag"] == "label":
+                        entry["explained"] = True
+            if tag in ("input", "select"):
+                assert not own and not any(e["own"] for e in self.stack), f"line {self.getpos()[0]}: a field carries a card"
+                fields.append({"id": a.get("id"), "label": next((e for e in reversed(self.stack) if e["tag"] == "label"), None),
+                               "line": self.getpos()[0]})
+            if tag == "button":
+                buttons.append(own or any(e["own"] for e in self.stack))
             if tag not in void:
-                self.stack.append((tag, own))
+                self.stack.append({"tag": tag, "own": own, "explained": False})
 
         def handle_endtag(self, tag):
-            while self.stack and self.stack.pop()[0] != tag:
+            while self.stack and self.stack.pop()["tag"] != tag:
                 pass
 
     Parts().feed(page)
-    assert bare == []
+    bare = [f["line"] for f in fields if not (f["id"] in labelled or (f["label"] and f["label"]["explained"]))]
+    assert fields and bare == [] and all(buttons)
     assert page.count("data-explain=") >= 100

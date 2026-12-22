@@ -807,25 +807,6 @@ const PAY_HISTORY = 300;
 // spider/life.py's BLOCK, 100 moments each): 300 moments, a few seconds behind the body; the
 // server sends 12, and the reward line above keeps the mean over all of them
 const PAY_BLOCKS = 3;
-// Roll and pitch as read by eye: each angle's mean over about the last second (as a unit vector,
-// so a body on its back at ±180° does not average to 0), the text set at most twice a second.
-const TILT_SECONDS = 1.0, TILT_EVERY_MS = 500;
-let tiltMean = null, tiltAt = 0, tiltShownAt = 0;
-function showTilt(tilt) {
-  if (!tilt) { tiltMean = null; $('tilt').textContent = '–'; return; }
-  const now = performance.now();
-  const a = tiltMean ? 1 - Math.exp(-(now - tiltAt) / 1000 / TILT_SECONDS) : 1;
-  tiltMean = tilt.slice(0, 2).map((t, i) => {
-    const [c, s] = tiltMean ? tiltMean[i] : [Math.cos(t), Math.sin(t)];
-    return [c + a * (Math.cos(t) - c), s + a * (Math.sin(t) - s)];
-  });
-  tiltAt = now;
-  if (now - tiltShownAt < TILT_EVERY_MS) return;
-  tiltShownAt = now;
-  const deg = ([c, s]) => Math.atan2(s, c) * 180 / Math.PI;
-  const sign = v => { const r = Math.round(v); return (r > 0 ? '+' : '') + (r === 0 ? '0' : r); };
-  $('tilt').textContent = `${sign(deg(tiltMean[0]))}° / ${sign(deg(tiltMean[1]))}°`;
-}
 // Rows read from the blocks change with every block, several times a second at a fast pace:
 // each is rewritten at most once a second, with the newest values then, so it can be read.
 const STEADY_EVERY_MS = 1000;
@@ -1321,10 +1302,6 @@ function update(m) {
   $('sweeps').textContent = `${m.sweeps} (${m.learning_sweeps} learning)`;
   $('ms').textContent = fmt(m.ms, 1);
   $('pace').textContent = (m.pace > 0 ? `${m.pace}/s` : 'max') + (m.rate > 0 ? ` · ${fmt(m.rate, 0)}/s made` : '');
-  const up = $('upright');
-  up.textContent = fmt(m.upright, 2) + (m.upright > ((described && described.upright) || 0.5) ? '' : ' · fallen');
-  up.className = 'v' + (m.upright > ((described && described.upright) || 0.5) ? '' : ' fallen');
-  showTilt(m.tilt);
   showProgress(m.progress, m.moments);
   $('falls').textContent = (m.upright_share === null || m.upright_share === undefined ? '–' : Math.round(100 * m.upright_share) + '%') + ` · ${m.falls} fall${m.falls === 1 ? '' : 's'}`
     + (m.warm ? ' · fallen temperature' : '') + (m.stuck ? ' · stuck temperature' : '');
