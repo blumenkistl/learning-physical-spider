@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Learning Physical Spider</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/cadence-explain.css">
+  <script src="/static/cadence-explain.js"></script>
   <script type="importmap">
     {"imports": {"three": "/static/vendor/three/three.module.min.js"}}
   </script>
@@ -14,155 +16,155 @@
   <div id="init" class="show" role="status" aria-live="polite"><div class="init-box"><span class="spinner"></span>Initializing, please wait</div></div>
 
   <aside id="hud">
-    <h1>Learning Physical Spider <span id="policy" class="tag">—</span></h1>
+    <h1>Learning Physical Spider <span id="policy" class="tag">—</span> <a data-help href="help.html" target="_blank" rel="noopener" class="help-link">help</a></h1>
     <div class="grid">
-      <div title="moments lived by this brain: one moment is 50 ms of the body's clock (50 MuJoCo steps of 1 ms), one answer of the brain, one outcome of the world"><span class="k">moment</span><span class="v" id="moments">0</span></div>
-      <div title="the brain's mode this moment: aroused (it learns), routine (greedy, learning nothing) or refused (no answer, the outcome stays owed)"><span class="k">mode</span><span class="v" id="mode">idle</span></div>
-      <div title="distance travelled along the body's own heading, summed over the life: what the reward pays"><span class="k">forward</span><span class="v" id="forward">0.000 m</span></div>
-      <div title="straight-line metres from the point of birth, whatever the way there: the sum of every moment's motion over the ground, which a recentre does not touch (the body is put back over the origin at the arena's edge, 5 m out, and how often is counted here). Forward metres pay a circle; this does not"><span class="k">from birth</span><span class="v" id="net">0.000 m</span></div>
-      <div title="the torso's mean forward velocity along its own heading over the last 100 moments (the last block, the tick on the bar below), rewritten at most once a second so it can be read; a single moment's speed is not shown, it swings each way within one step"><span class="k">speed ø</span><span class="v" id="speed">0.000 m/s</span></div>
-      <div title="the mean reward a moment over the last 1000 moments (the last ten blocks, as the speed bar), rewritten at most once a second so it can be read; a single moment's reward is not shown, it changes every moment. Owed is an outcome not yet delivered (a refusal or a control keeps it)"><span class="k">reward ø</span><span class="v" id="reward">—</span></div>
-      <div class="wide speedrow" title="the speed as a bar, as means and not as the moment's sample of the stride: the fill is the mean forward speed of the last 1000 moments (50 s of the body's clock, the learning bar's horizon), blue forward and red backward, on a scale of 0.05 m/s each way; the tick is the mean of the last 100 moments"><span class="k">mean</span><div class="speedbar"><div class="zero"></div><div id="speed-fill"></div><div id="speed-mean"></div></div><span class="v" id="speed-label">0.000 m/s</span></div>
+      <div data-explain="The moments this brain has lived. One moment is 50 ms of the spider&#x27;s world: the brain answers once and the world gives one outcome."><span class="k">moment</span><span class="v" id="moments">0</span></div>
+      <div data-explain="What the brain does this moment: aroused, it learns from the outcome; routine, it answers and learns nothing; refused, it gave no answer."><span class="k">mode</span><span class="v" id="mode">idle</span></div>
+      <div data-explain="Metres walked along the body&#x27;s own heading over its whole life. This is what the reward pays; a circle counts too."><span class="k">forward</span><span class="v" id="forward">0.000 m</span></div>
+      <div data-explain="Straight-line metres from where the spider was born, whatever the way. Walking in circles adds little here."><span class="k">from birth</span><span class="v" id="net">0.000 m</span></div>
+      <div data-explain="The mean forward speed over the last 100 moments."><span class="k">speed ø</span><span class="v" id="speed">0.000 m/s</span></div>
+      <div data-explain="The mean reward a moment over the last 1,000 moments: what the world paid the brain for its acts."><span class="k">reward ø</span><span class="v" id="reward">—</span></div>
+      <div class="wide speedrow" data-explain="The speed as a bar: blue forward, red backward, over the last 1,000 moments; the tick is the last 100."><span class="k">mean</span><div class="speedbar"><div class="zero"></div><div id="speed-fill"></div><div id="speed-mean"></div></div><span class="v" id="speed-label">0.000 m/s</span></div>
     </div>
-    <div id="learning" title="share of the last 1000 moments the brain spent aroused, which is when it learns">
+    <div id="learning" data-explain="How much of the last 1,000 moments the brain spent aroused, which is when it learns.">
       <div class="scale"><span>Brain Stall</span><span class="v" id="learning-pct">—</span><span>Learning</span></div>
       <div class="bar"><div id="learning-cover"></div></div>
       <p class="small" id="learning-note"></p>
     </div>
     <div class="buttons">
-      <button data-op="pause" id="pause" title="stop and resume the loop; nothing is lost, the pending outcome stays owed">Pause</button>
-      <button data-op="recentre" title="the body returns to the origin with its pose and heading; nothing else changes">Recentre</button>
-      <button data-op="save" title="write the brain, its pending outcome and the world to runs/ (the server also autosaves and saves at shutdown)">Save</button>
-      <button data-op="load" title="continue the saved life from runs/, with its world, its law and the outcome it had not yet received">Load</button>
-      <button data-op="reset" id="reset" class="danger" title="the one deliberate end of a life: after confirmation the saved life is deleted and a newborn brain of the birth named under settings takes the body">Reset</button>
+      <button data-op="pause" id="pause" data-explain="Stops and resumes the life. Nothing is lost while it is paused.">Pause</button>
+      <button data-op="recentre" data-explain="Puts the body back over the middle of the arena, with its pose, speed and heading kept.">Recentre</button>
+      <button data-op="save" data-explain="Writes the brain, its last outcome and the world to disk. The server also saves by itself every few minutes.">Save</button>
+      <button data-op="load" data-explain="Goes on with the saved life: the same brain, world and law, from the saved moment.">Load</button>
+      <button data-op="reset" id="reset" class="danger" data-explain="Ends this life after you confirm: the save is deleted and a newborn brain starts with the settings below.">Reset</button>
     </div>
     <div class="buttons">
       <span class="k">policy</span>
-      <button data-op="policy" data-value="brain" title="the living brain commands the body and learns">brain</button>
-      <button data-op="policy" data-value="random" title="the baseline: a uniformly random command per joint; the brain waits with its outcome owed and nothing is saved">random</button>
-      <button data-op="policy" data-value="frozen" title="a save/load copy of the live brain that answers greedily and never learns: the control for &quot;kept learning&quot;; nothing is saved">frozen copy</button>
+      <button data-op="policy" data-value="brain" data-explain="The living brain moves the body and learns.">brain</button>
+      <button data-op="policy" data-value="random" data-explain="A control: every joint gets a random command. It shows what a brain that learns nothing would do.">random</button>
+      <button data-op="policy" data-value="frozen" data-explain="A control: a copy of the brain that answers with its best guess and never learns.">frozen copy</button>
     </div>
     <div class="buttons">
       <span class="k">pace</span>
-      <button data-op="pace" data-value="20">1×</button>
-      <button data-op="pace" data-value="40">2×</button>
-      <button data-op="pace" data-value="100">5×</button>
-      <button data-op="pace" data-value="0">max</button>
+      <button data-op="pace" data-value="20" data-explain="Runs the world at its own speed: 20 moments a second, 1 s of the spider&#x27;s time each second.">1×</button>
+      <button data-op="pace" data-value="40" data-explain="Runs the world twice as fast as its own speed.">2×</button>
+      <button data-op="pace" data-value="100" data-explain="Runs the world five times as fast as its own speed.">5×</button>
+      <button data-op="pace" data-value="0" data-explain="Runs the world as fast as this machine can. The spider learns more per minute.">max</button>
     </div>
-    <section id="pay" title="the reward the law pays, term by term: each term's mean a moment over the last 300 moments (the last three blocks of 100; the reward line keeps the last 1,200), before the cap; given in green, taken in red, on one scale. Readings of the law, never paid">
+    <section id="pay" data-explain="What the world pays and takes, part by part, over the last 300 moments: given in green, taken in red.">
       <div class="pay-head"><span>reward &amp; pay</span><span class="v" id="pay-summary">—</span></div>
       <div id="pay-terms"></div>
-      <div class="pay-row pay-sum" title="the terms summed, before the cap (the bar), and what was paid, held within the cap (the white tick); the dashed lines are the cap at ±0.5. A sum beyond the cap pays every act the same"><span class="k">sum</span><div class="pay-bar"><div class="zero"></div><div class="cap lo"></div><div class="cap hi"></div><div class="fill"></div><div class="tick"></div></div><span class="v" id="pay-sum">—</span></div>
-      <div class="pay-row" title="the mean reward a moment of every block (100 moments) since the page opened, the newest on the right, up to 300 blocks; the line at 0, the dashed lines the cap at ±0.5"><span class="k">history</span><canvas id="pay-history" width="300" height="44"></canvas><span class="v" id="pay-last">—</span></div>
+      <div class="pay-row pay-sum" data-explain="All parts added up, and what was paid after the cap of 0.5 a moment."><span class="k">sum</span><div class="pay-bar"><div class="zero"></div><div class="cap lo"></div><div class="cap hi"></div><div class="fill"></div><div class="tick"></div></div><span class="v" id="pay-sum">—</span></div>
+      <div class="pay-row" data-explain="The mean reward of every 100 moments since the page opened, newest on the right."><span class="k">history</span><canvas id="pay-history" width="300" height="44"></canvas><span class="v" id="pay-last">—</span></div>
     </section>
     <div class="grid box">
-      <div class="wide satrow" title="the share of the brain's motor outputs within 0.02 of 0 or 1 in the settled state it just acted from (cadence's saturation): there an output has no slope left for a nudge. Rewritten at most once a second. Read it with care: an output at rest counts too, so a slot of twenty-seven with one clear answer reads 0.96, and a founder newborn reads about 0.9 within its first 300 moments (two newborns, 2026-11-22). Near 1 alone is therefore no alarm and the bar is not coloured as one; 1.0 means no slot holds an output in between, every slot wholly at rest or wholly at the top. Whether a slot prefers an answer shows in the brain strip, not here. A reading, never paid"><span class="k">saturation</span><div class="satbar"><div id="saturation-fill"></div></div><span class="v" id="saturation">—</span></div>
-      <div class="wide" title="the long record, a reading: the mean reward per moment over each window of 10,000 moments the brain commanded (random and frozen left out). Progress is a window that beats the best before it by 0.01: the last full window is shown against that mark (needs over), until it is the best itself; a change of the law pays another way, so the best is counted again from it. Red after 100,000 moments without progress"><span class="k">progress</span><span class="v" id="progress">—</span></div>
-      <div title="the torso's up axis along the world's: 1 standing, 0 on its side, below 0 on its back; above 0.5 counts as upright. A reading, never paid"><span class="k">upright</span><span class="v" id="upright">—</span></div>
-      <div title="the torso's roll (+ left side up) and pitch (+ nose down), degrees: each the mean over about the last second, shown twice a second so it can be read; the brain senses the moment's own"><span class="k">roll / pitch</span><span class="v" id="tilt">—</span></div>
-      <div class="wide" title="the share of the life's moments that ended upright, and the falls: moments that began upright and ended not. The world never rights the body; a fallen life is a reading too"><span class="k">upright share / falls</span><span class="v" id="falls">—</span></div>
-      <div title="the arousal law: level is the arousal of the moment, want the need not met; above the threshold the brain is aroused and learns; rewritten at most once a second so it can be read. A want of 1 (in red) is the whole of it: the recent reward is at or below 0 or far short of the need, so the brain samples every moment with one slot at the heat's widest. While the reward stays below 0 no need can calm it (the need is 0 or more, and the arousal law also wants a share of the reward's spread); only less charge, or more progress, can"><span class="k">level / want</span><span class="v" id="arousal">—</span></div>
-      <div title="settle sweeps the brain took to answer this moment, and how many of them were learning sweeps"><span class="k">sweeps</span><span class="v" id="sweeps">—</span></div>
-      <div title="feet touching the floor now, of eight (a foot counts by its sphere or its claw against the ground). The stance pay counts more strictly: only feet down at both the start and the end of a moment, and none while the torso is not upright (under stance upright). In the law line: stance 0.1/foot under 4 feet. After the dot (⌀): the mean feet planted over the last 1000 moments (the last ten blocks of 100)"><span class="k">feet planted</span><span class="v" id="stance">—</span></div>
-      <div class="wide" title="what presses against an obstacle at this moment's end, a shrub or a rock's side: the legs by name, and the body's front. The floor is no obstacle. A reading of the body, shown whether or not the brain has the touch sense"><span class="k">touching</span><span class="v" id="touching">—</span></div>
-      <div class="wide" title="the nearest obstacle the sight can tell, a shrub's solid part or a high rock's side: metres from the torso's centre, and the sector it is in, left or right of the heading (ahead: within 15 degrees, front: to 45, side: to 90, behind: the rest). It reaches 1.5 m. A reading of the body, shown whether or not the brain has the sight"><span class="k">obstacle</span><span class="v" id="sight">—</span></div>
-      <div class="wide" title="the vibration sense: how strongly a foot on the floor feels the grasshoppers' steps through the ground (each within 4 m, faint far off and rising ever faster as it nears, held at 1): the leg that feels most, and its strength. A reading of the body, shown whether or not the brain has the sense"><span class="k">vibration</span><span class="v" id="vibration">—</span></div>
-      <div class="wide" title="the prey sight: the nearest grasshopper or beetle, metres from the torso's centre, and the sector it is in, left or right of the heading (ahead: within 15 degrees, front: to 45, side: to 90, behind: the rest). It reaches 4 m. A reading of the body, shown whether or not the brain has the prey sight"><span class="k">food seen</span><span class="v" id="prey-sight">—</span></div>
-      <div class="wide" title="grasshoppers the spider's head touched and ate in this life, each paid the law's meal pay at once; and how many moments ago the last one was. A reading, saved with the life"><span class="k">eaten</span><span class="v" id="eaten">—</span></div>
-      <div class="wide" title="mean_stance: the mean of feet planted over the last blocks the page holds (100 moments each), then the last block alone. A reading, never paid"><span class="k">mean stance</span><span class="v" id="mean-stance">—</span></div>
-      <div class="wide" title="reward_per_moment: the mean reward a moment over the last blocks the page holds (100 moments each), then the last block alone (last). Red while the mean is below 0. At -0.5 the charges have reached the cap, shown as "cap" in red: every act pays the same and nothing is learned from the difference"><span class="k">reward / moment</span><span class="v" id="reward-mean">—</span></div>
-      <div class="wide" title="the mean terms of the last blocks the page holds summed by sign, before the cap: given is progress and the hints that give, taken the hints that take (and backward progress). When taken outweighs given both lines are red: the mean reward is below 0, no act pays, the brain can only learn which costs less, and its arousal wants in full whatever its need"><span class="k">given</span><span class="v" id="reward-given">—</span></div>
-      <div class="wide" title="the mean terms of the last blocks the page holds summed by sign, before the cap: given is progress and the hints that give, taken the hints that take (and backward progress). When taken outweighs given both lines are red: the mean reward is below 0, no act pays, the brain can only learn which costs less, and its arousal wants in full whatever its need"><span class="k">taken</span><span class="v" id="reward-taken">—</span></div>
-      <div class="wide" title="the most the law's hints can take in one moment, every charge at its worst (no foot down, every leg held up, lying, head down, on the back at full effort; yaw has no bound and is left out), against the cap of 0.5; then the share of the held blocks' moments the cap held. Where the hints reach the cap every act pays the same and nothing is learned from the difference"><span class="k">worst charge / capped</span><span class="v" id="worst-charge">—</span></div>
-      <div title="unsigned radians the heading has turned over the life, and the turn rate of the moment; the yaw hint pays per radian"><span class="k">turned</span><span class="v" id="turned">—</span></div>
-      <div title="moments the brain gave no answer (its settle did not converge): the joints hold and the outcome stays owed"><span class="k">refusals</span><span class="v" id="refusals">0</span></div>
-      <div title="wall-clock cost of a moment on this machine: a residual of this implementation, not energy"><span class="k">ms / moment</span><span class="v" id="ms">—</span></div>
-      <div title="moments a second the loop is asked for and, after it, how many it actually makes; 20 is the body's own clock, max as fast as the machine goes"><span class="k">pace</span><span class="v" id="pace">—</span></div>
+      <div class="wide satrow" data-explain="How many of the brain&#x27;s motor outputs sit at their extremes: a sign of how sure its answers are."><span class="k">saturation</span><div class="satbar"><div id="saturation-fill"></div></div><span class="v" id="saturation">—</span></div>
+      <div class="wide" data-explain="The long record: the mean reward a moment over each 30,000 moments of the life. A rising line means it learns."><span class="k">progress</span><span class="v" id="progress">—</span></div>
+      <div data-explain="How upright the body stands: 1 standing, 0 on its side, below 0 on its back."><span class="k">upright</span><span class="v" id="upright">—</span></div>
+      <div data-explain="How far the body leans to the side and forward, in degrees."><span class="k">roll / pitch</span><span class="v" id="tilt">—</span></div>
+      <div class="wide" data-explain="The share of the life spent upright, and how often it fell."><span class="k">upright share / falls</span><span class="v" id="falls">—</span></div>
+      <div data-explain="Arousal: how strongly the brain wants more reward than it gets. Above the line it learns."><span class="k">level / want</span><span class="v" id="arousal">—</span></div>
+      <div data-explain="How many settling sweeps the brain took to reach its answer this moment, and how many of them learned."><span class="k">sweeps</span><span class="v" id="sweeps">—</span></div>
+      <div data-explain="How many of the eight feet touch the floor."><span class="k">feet planted</span><span class="v" id="stance">—</span></div>
+      <div class="wide" data-explain="The touch sense: which legs, and whether the front, press against a shrub or a rock."><span class="k">touching</span><span class="v" id="touching">—</span></div>
+      <div class="wide" data-explain="The sight sense: the nearest obstacle in eight directions round the body, up to 1.5 m."><span class="k">obstacle</span><span class="v" id="sight">—</span></div>
+      <div class="wide" data-explain="The vibration sense: how strongly each foot on the floor feels the steps of nearby prey."><span class="k">vibration</span><span class="v" id="vibration">—</span></div>
+      <div class="wide" data-explain="The prey sight: how far the nearest grasshopper or beetle is, and in which direction, up to 4 m."><span class="k">food seen</span><span class="v" id="prey-sight">—</span></div>
+      <div class="wide" data-explain="Pieces of food eaten in this life, and how many moments ago the last one was."><span class="k">eaten</span><span class="v" id="eaten">—</span></div>
+      <div class="wide" data-explain="The mean number of feet on the floor over the recent moments."><span class="k">mean stance</span><span class="v" id="mean-stance">—</span></div>
+      <div class="wide" data-explain="The mean reward a moment over the recent moments."cap" in red: every act pays the same and nothing is learned from the difference"><span class="k">reward / moment</span><span class="v" id="reward-mean">—</span></div>
+      <div class="wide" data-explain="Everything the law gave over the recent moments, before the cap."><span class="k">given</span><span class="v" id="reward-given">—</span></div>
+      <div class="wide" data-explain="Everything the law took over the recent moments, before the cap."><span class="k">taken</span><span class="v" id="reward-taken">—</span></div>
+      <div class="wide" data-explain="The most the law&#x27;s charges can take in one moment, and how often the cap held the reward."><span class="k">worst charge / capped</span><span class="v" id="worst-charge">—</span></div>
+      <div data-explain="How far the heading has turned over the life, and how fast it turns this moment."><span class="k">turned</span><span class="v" id="turned">—</span></div>
+      <div data-explain="Moments in which the brain gave no answer because its settle did not agree. The joints hold."><span class="k">refusals</span><span class="v" id="refusals">0</span></div>
+      <div data-explain="What one moment costs in time on this machine."><span class="k">ms / moment</span><span class="v" id="ms">—</span></div>
+      <div data-explain="Moments a second asked for, and how many the machine makes."><span class="k">pace</span><span class="v" id="pace">—</span></div>
     </div>
 
-    <details id="settings">
+    <details id="settings" data-explain="The settings of this life: the reward law, the living brain&#x27;s settings, and what Reset gives birth to.">
       <summary class="k">settings</summary>
       <div class="settings">
         <div class="col">
-          <p class="small" title="the reward law, changed on the living brain from the next moment on; the outcome already earned is delivered as earned. A life whose law changes is a schedule, not a life under one law: every change is noted, counted on the law line, reported as law_changes and saved with the life. Hover a setting for what it does">law, live</p>
-          <p class="group" title="what the law gives: progress, and the hints that give">paid</p>
-          <label title="reward per metre of progress, under the cap of 0.5 a moment: 20 is the default since 2026-12-19 (0.2 a moment at 0.2 m/s, the cap at 0.5 m/s), 40 before"><span>pay per metre</span><input id="law-pay_per_metre" type="number" step="any" min="0.1"></label>
-          <label title="shaping, not an outcome: reward given each moment the body stands: upright, the belly (body, waist, abdomen) off the floor and at least the stance floor's feet planted. The one hint that gives rather than takes, so a body may learn to stand still for it: keep it well under what walking earns (0.5 a moment at most). 0 is off and the shipped law. Unmeasured until the README says otherwise."><span>stand pay</span><input id="law-stand_pay" type="number" step="0.01" min="0" max="0.5"></label>
-          <label title="shaping, not an outcome: reward given per leg whose foot comes down after more than the idle moments off the floor, while upright. An event right after that leg's lowering, where its slot's trace is fresh, so the credit can reach the one leg. A leg may learn to lift and set down for it: a step. 0 is off and the shipped law. Unmeasured until the README says otherwise."><span>touchdown pay</span><input id="law-touchdown_pay" type="number" step="0.01" min="0"></label>
-          <label title="an outcome, not shaping: reward given each moment the spider's head eats a grasshopper it has caught (the food panel places them; the head or a front foot catches one, and 40 moments of the head held at it, 2 s of its world, finish it), beside the cap of 0.5 and not within it. 1, where the brain's actor saturates, is the default since 2026-12-20; 0 leaves food unpaid. Unmeasured"><span>meal pay</span><input id="law-meal_pay" type="number" step="0.1" min="0" max="1"></label>
-          <label title="shaping, not an outcome: reward given per metre the torso closes on the nearest food in sight (within the prey sight's 4 m, measured to where the food stood at the moment's start, so its own walking is not paid), and taken per metre it goes away from it, within the cap of 0.5. The turn toward food is paid at once, where the meal pays only when the head reaches it. At 1 a straight walk to food at 0.75 m/s gives about 0.04 a moment, as much as the progress at 1/m. A body may learn to near food and not eat it: keep it small beside the meal pay. 0 is off and the shipped law. Unmeasured until the README says otherwise."><span>approach pay</span><input id="law-approach_pay" type="number" step="0.1" min="0"></label>
-          <p class="group" title="what the law takes: backward progress and the hints that take; their worst together is the worst charge, against the cap of 0.5">charged</p>
-          <label title="share of the pay per metre charged for a metre backward: 1 charges it in full (the default since 2026-12-19), 0 leaves backward free (the default before)"><span>backward pay</span><input id="law-backward_pay" type="number" step="0.1" min="0" max="1"></label>
-          <div class="stance-box" title="the stance hint: the floor says how many feet should be down through a moment, the pay what each foot short of it costs; stance upright says which feet count. The stand pay above is given from the same floor">
-            <label title="shaping, not an outcome: reward taken each moment for every foot short of the stance floor. A foot counts if it touched the ground at the start and at the end of the moment (one that only tapped down in between does not), and, under stance upright, only while the torso is upright. The charge is stance pay × (stance floor − feet counted), 0 when enough feet are down; e.g. 0.1 with a floor of 4 and one foot down takes 0.3 a moment. It asks the body to keep feet under it instead of swinging all legs at once; set too high it outweighs the progress pay (a live body on 2026-11-17 earned 0.01 to 0.13 a moment for progress per 100-moment block), and the body learns to stand rather than step. 0 is off and the shipped law."><span>stance pay</span><input id="law-stance_pay" type="number" step="0.01" min="0"></label>
-            <label title="how many feet the stance pay and the stand pay want down through a moment, 1 to 8. Each foot short takes the stance pay; the stand pay is given only with at least this many down. 4 (half the feet) is the shipped law: a walk on alternating fours keeps four down. Higher charges every step taken (each lifted foot is short), lower lets the body hop on few feet free. Mind the cap of 0.5: the floor times the stance pay, with the upright pay on the back, should stay under it, or every act pays the same and nothing is learned from the difference."><span>stance floor</span><input id="law-stance_floor" type="number" step="1" min="1" max="8"></label>
-            <label title="count a foot for the stance pay only while the torso is upright: on the back, feet against the floor stand on nothing. On is the shipped law; off is the law before (a life saved before it keeps that)."><span>stance upright</span><input id="law-stance_upright" type="checkbox"></label>
-            <p class="stance-sum" id="stance-sum" title="what the stance pay takes a moment for each count of feet down, from none up to the floor, at the values above (before Apply); the worst is the pay times the floor"></p>
+          <p class="small" data-explain="The reward law. A change acts from the next moment on and is noted in the life&#x27;s history.">law, live</p>
+          <p class="group" data-explain="What the law gives: metres forward, food, and the optional hints that give.">paid</p>
+          <label data-explain="Reward for each metre forward, held within the cap of 0.5 a moment."><span>pay per metre</span><input id="law-pay_per_metre" type="number" step="any" min="0.1"></label>
+          <label data-explain="A shaping hint, off at 0: reward for each moment the body stands on its feet."><span>stand pay</span><input id="law-stand_pay" type="number" step="0.01" min="0" max="0.5"></label>
+          <label data-explain="A shaping hint, off at 0: reward each time a leg that was held up is set down again. It helps every leg take part."><span>touchdown pay</span><input id="law-touchdown_pay" type="number" step="0.01" min="0"></label>
+          <label data-explain="Reward for each moment the spider eats food it caught. 40 moments finish a meal."><span>meal pay</span><input id="law-meal_pay" type="number" step="0.1" min="0" max="1"></label>
+          <label data-explain="A shaping hint, off at 0: reward for each metre the spider closes on the nearest food it sees, taken back when it moves away."><span>approach pay</span><input id="law-approach_pay" type="number" step="0.1" min="0"></label>
+          <p class="group" data-explain="What the law takes: walking backward and the optional hints that charge.">charged</p>
+          <label data-explain="How much a metre backward costs, as a share of a metre forward."><span>backward pay</span><input id="law-backward_pay" type="number" step="0.1" min="0" max="1"></label>
+          <div class="stance-box" data-explain="The stance hint: how many feet should be down, and what each missing foot costs.">
+            <label data-explain="A shaping hint, off at 0: a charge for each foot short of the stance floor."><span>stance pay</span><input id="law-stance_pay" type="number" step="0.01" min="0"></label>
+            <label data-explain="How many feet the stance hint and the stand hint want on the floor."><span>stance floor</span><input id="law-stance_floor" type="number" step="1" min="1" max="8"></label>
+            <label data-explain="Counts the feet for the stance hint only while the body is upright."><span>stance upright</span><input id="law-stance_upright" type="checkbox"></label>
+            <p class="stance-sum" id="stance-sum" data-explain="What the stance hint takes for each count of feet on the floor."></p>
           </div>
-          <label title="shaping, not an outcome: reward taken per leg whose foot has been off the floor longer than the idle moments, while upright. A leg held up for good is charged by name, whatever the other feet do; a step lifts a foot for a few moments and is not charged. 0 is off and the shipped law. Mind the cap of 0.5: eight times this with the other charges. Unmeasured until the README says otherwise."><span>idle leg pay</span><input id="law-idle_leg_pay" type="number" step="0.01" min="0"></label>
-          <label title="moments a foot may stay off the floor before its leg counts as held up for the idle leg pay: 10, the default since 2026-12-19, is half a second (20 before)"><span>idle moments</span><input id="law-idle_moments" type="number" step="1" min="1"></label>
-          <label title="metres: a held-up leg's charge grows with its foot's height above the floor, in full from this height, so every lowering is felt before the foot lands. 0 charges every held-up leg in full (the law before; a life saved before this setting keeps it)."><span>idle height</span><input id="law-idle_height" type="number" step="0.01" min="0"></label>
-          <label title="shaping, not an outcome: reward taken by how far the torso sits below its ride height: nothing at 0.10 m and up (standing), all of it at 0.06 m and down (lying on the belly), straight between, so every centimetre the legs lift the body is felt. 0 is off and the shipped law. Mind the cap of 0.5 with the other charges. Unmeasured until the README says otherwise."><span>low pay</span><input id="law-low_pay" type="number" step="0.01" min="0"></label>
-          <label title="shaping, not an outcome: reward taken by how far the abdomen sits below its ride height: nothing at 0.14 m and up (the rear carried), all of it at 0.11 m and down (the abdomen on the floor), straight between. The low pay reads the prosoma only; a body can hold that up on its front legs and sit on its abdomen. 0 is off and the shipped law. Mind the cap of 0.5 with the other charges. Unmeasured until the README says otherwise."><span>rear pay</span><input id="law-rear_pay" type="number" step="0.01" min="0"></label>
-          <label title="shaping, not an outcome: reward taken each moment the head touches the floor, so that leaning on the nose and freeing the other legs costs. 0 is off and the shipped law. Mind the cap of 0.5 with the other charges. Unmeasured until the README says otherwise."><span>head pay</span><input id="law-head_pay" type="number" step="0.01" min="0"></label>
-          <label title="shaping, not an outcome: reward taken for motion that nets nothing. Over the last sway moments, the paid motion gone back and forth (each moment's distance summed, less the distance netted) is charged at this share of the pay per metre, a moment's mean, held within the cap: a walk one way costs nothing, a rocking body pays at 1 about what its forward half earns. 0 is off and the shipped law. Mind the cap of 0.5 with the other charges. Unmeasured until the README says otherwise."><span>sway pay</span><input id="law-sway_pay" type="number" step="0.1" min="0"></label>
-          <label title="moments the sway is read over: 10, the default since 2026-12-19, is half a second (20 before). A rocking slower than this is partly read as going somewhere; a walk's own sway within a stride is read as sway."><span>sway moments</span><input id="law-sway_moments" type="number" step="1" min="2"></label>
-          <label title="shaping, not an outcome: reward taken per metre a foot slides along the floor while it is down at both ends of the moment, summed over the feet, within the cap of 0.5. A foot set down and pushed against stays nearly put and costs almost nothing; a leg held stiff and dragged slides with the body and costs. Neither idle leg pay (a foot aloft) nor touchdown pay (a foot set down after a while aloft) reaches a foot that never leaves the floor. At 1 a foot dragged at 0.4 m/s costs about 0.02 a moment. 0 is off and the shipped law. Not in the worst charge (it has no fixed bound). Unmeasured until the README says otherwise."><span>slip pay</span><input id="law-slip_pay" type="number" step="0.1" min="0"></label>
-          <label title="shaping, not an outcome: reward taken per unit the torso's up axis falls short of level, 1 - up_z (0 level, 1 on a side, 2 on the back). A penalty, so standing still earns nothing; continuous, so every turn toward upright is felt. 0 is off and the shipped law. With stance pay 0.1 only up to 0.05 stays under the cap of 0.5 on the back. Unmeasured until the README says otherwise."><span>upright pay</span><input id="law-upright_pay" type="number" step="0.025" min="0"></label>
-          <label title="shaping, not an outcome, and not energy: reward taken per unit of the moment's effort, the muscles' torque as a share of each one's most in the direction it pulls (0 slack, 1 every muscle at full strength throughout). Strength costs, so a leg held high for nothing is charged. 0 is off and the shipped law. Unmeasured until the README says otherwise."><span>torque pay</span><input id="law-torque_pay" type="number" step="0.01" min="0"></label>
-          <label title="shaping, not an outcome: reward taken per radian the heading turns in a moment. 0 is off and the shipped law. Unmeasured on this body."><span>yaw pay</span><input id="law-yaw_pay" type="number" step="0.1" min="0"></label>
-          <button id="apply-law" title="apply the law, these settings and how progress is read on the right, from the next moment on; the same law is no change and is not counted">Apply law</button>
+          <label data-explain="A shaping hint, off at 0: a charge for each leg held up too long, more the higher its foot."><span>idle leg pay</span><input id="law-idle_leg_pay" type="number" step="0.01" min="0"></label>
+          <label data-explain="How many moments a foot may stay up before its leg counts as held up."><span>idle moments</span><input id="law-idle_moments" type="number" step="1" min="1"></label>
+          <label data-explain="The foot height at which a held-up leg is charged in full."><span>idle height</span><input id="law-idle_height" type="number" step="0.01" min="0"></label>
+          <label data-explain="A shaping hint, off at 0: a charge when the front body sits too low."><span>low pay</span><input id="law-low_pay" type="number" step="0.01" min="0"></label>
+          <label data-explain="A shaping hint, off at 0: a charge when the abdomen sits too low."><span>rear pay</span><input id="law-rear_pay" type="number" step="0.01" min="0"></label>
+          <label data-explain="A shaping hint, off at 0: a charge for each moment the head touches the floor."><span>head pay</span><input id="law-head_pay" type="number" step="0.01" min="0"></label>
+          <label data-explain="A shaping hint, off at 0: a charge for rocking back and forth without getting anywhere."><span>sway pay</span><input id="law-sway_pay" type="number" step="0.1" min="0"></label>
+          <label data-explain="Over how many moments the rocking is measured."><span>sway moments</span><input id="law-sway_moments" type="number" step="1" min="2"></label>
+          <label data-explain="A shaping hint, off at 0: a charge for each metre a foot slides along the floor, as a dragged leg does."><span>slip pay</span><input id="law-slip_pay" type="number" step="0.1" min="0"></label>
+          <label data-explain="A shaping hint, off at 0: a charge for leaning away from level."><span>upright pay</span><input id="law-upright_pay" type="number" step="0.025" min="0"></label>
+          <label data-explain="A shaping hint, off at 0: a charge for the strength the muscles use."><span>torque pay</span><input id="law-torque_pay" type="number" step="0.01" min="0"></label>
+          <label data-explain="A shaping hint, off at 0: a charge for each radian the body turns. It discourages walking in circles."><span>yaw pay</span><input id="law-yaw_pay" type="number" step="0.1" min="0"></label>
+          <button id="apply-law" data-explain="Applies the law above from the next moment on.">Apply law</button>
         </div>
         <div class="col">
-          <p class="small" title="a gene of the living brain, retuned in its life: not the law, and not a birth. A brain retuned is a schedule of genes, not a brain born so: every change is noted, counted on the brain line below and saved with the life">brain, live</p>
-          <label title="the policy's entropy in the actor's step (cadence docs/reward.md), retuned on the living brain from its next outcome on; parameters, traces and the pending act are kept. A rare answer is stepped up and a frequent one down, so an answer the brain no longer takes (a hold) gets a chance again; it pulls toward an even policy, so a learned gait may loosen first. 0 is off and the founder's (since 2026-12-13); 0.1 is the docs' dose; a moment costs about a third more"><span>entropy</span><input id="live-entropy" type="number" step="0.01" min="0" max="1"></label>
-          <button id="apply-entropy" title="retune the living brain's entropy to the value above; the same value is no change and is not counted">Apply entropy</button>
-          <label title="the reward per moment the living brain's arousal holds its body to need (cadence arousal_need), retuned from its next outcome on; parameters, traces, memories and what the brain is used to are kept. While the recent reward falls short of it, the unmet share is a want: the brain stays aroused, samples and learns instead of answering by routine (greedy, no learning). 0 is off (only a reward below the brain's own usual wakes it); the founder is 0.2; at most the cap. Unmeasured on this body"><span>need</span><input id="live-need" type="number" step="0.01" min="0" max="0.5"></label>
-          <button id="apply-need" title="retune the living brain's arousal need to the value above; the same value is no change and is not counted">Apply need</button>
-          <label title="the living brain's base softmax temperature (cadence temperature), retuned from its next act on; parameters, traces, memories and the pending act are kept. While aroused, every leg's answer is sampled at it and one slot at 1 + heat x drop times it (the drop: how far the recent reward fell below the usual); lower samples nearer the brain's best answer (fewer stray legs), higher tries more. In routine the brain answers greedily and the temperature does nothing. The founder is 0.1 (0.3 until 2026-12-16; README &quot;Cadence 0.110.0&quot;)"><span>temperature</span><input id="live-temperature" type="number" step="0.01" min="0.01" max="2"></label>
-          <button id="apply-temperature" title="retune the living brain's temperature to the value above; the same value is no change and is not counted">Apply temperature</button>
-          <label title="help from outside, not the brain's own: the temperature the living brain samples at while its body has lain for more than 200 moments (10 s of its world), until it is upright again; then the temperature above is back at once. On its back nearly every act pays alike, and a brain that samples narrowly repeats the same ones. What it tries and learns stays its own. While it is in force the falls line says so. 1.5 for a newborn since 2026-12-20 (1 earlier that day, off before); empty is off. Saved with the life, and a reset sets it to 1.5 again. Unmeasured"><span>fallen temperature</span><input id="live-fallen_temperature" type="number" step="0.1" min="0.01" max="2" placeholder="off"></label>
-          <button id="apply-fallen_temperature" title="set the fallen temperature to the value above, empty for off; the same value is no change and is not counted">Apply fallen temperature</button>
-          <label title="help from outside, not the brain's own: the temperature the living brain samples at while its body, upright, has moved less than 0.1 m over the last 200 moments (10 s of its world): against a shrub, a rock or a wall, or standing for nothing; once it moves again the temperature above is back at once. A lying body is the fallen temperature's. What it tries and learns stays its own. While it is in force the falls line says so. Off for a newborn; empty is off. Saved with the life, and a reset turns it off. Unmeasured"><span>stuck temperature</span><input id="live-stuck_temperature" type="number" step="0.1" min="0.01" max="2" placeholder="off"></label>
-          <button id="apply-stuck_temperature" title="set the stuck temperature to the value above, empty for off; the same value is no change and is not counted">Apply stuck temperature</button>
-          <label title="the exploration temperature the living brain's arousal gains per unit of drop, the recent reward's shortfall below the brain's usual one (cadence arousal_heat; per unit of the whole want, an unmet need included, until Cadence 0.110.0), retuned from its next act on; parameters, traces, memories and the pending act are kept. While aroused, one uniformly chosen slot is sampled at 1 + heat x drop times the temperature: at heat 2 and a drop of 1, three times it. 0 removes the wider sampling, so every slot samples at the temperature itself. In routine it does nothing. The founder is 2; at most 4. Unmeasured on this body"><span>heat</span><input id="live-heat" type="number" step="0.1" min="0" max="4"></label>
-          <button id="apply-heat" title="retune the living brain's arousal heat to the value above; the same value is no change and is not counted">Apply heat</button>
-          <label title="the rate at which the living brain's recall memory teaches its cortex the paid acts it needed the memory's read for (cadence recall_consolidation), retuned from its next outcome on; parameters, memories, the journal of paid acts and the pending act are kept. An act is taught when it pays again on an observation alike at a cosine of .95 (the very same one, bit for bit, until Cadence 0.109.0). On this body under 0.108.0 only 0 against above 0 has acted: above 0 the memory releases the slots a read was not needed for and keeps its journal, whatever the rate, and copies of one life at 0.1 and 0.9 ran bit for bit alike over 100,000 moments (a reading of one life, 2026-12-12). 0 is off; the founder is 0.1; at most 1. Empty without a recall memory with recall_importance. Unmeasured on this body"><span>consolidation</span><input id="live-consolidation" type="number" step="0.01" min="0" max="1"></label>
-          <button id="apply-consolidation" title="retune the living brain's recall consolidation to the value above; the same value is no change and is not counted">Apply consolidation</button>
-          <label title="how deep a moment in the living brain's recall memory must be to be kept for good (cadence recall_kept), in tellings: written once is 1, each time the same situation comes again (a cosine of .95) adds one, and a paid one is written deeper. Below it a slot fades, by half in about 700 moments; at or past it, it stays whole and leaves only when every slot outside the newest half is kept too. Retuned on the living brain; its slots, parameters and the pending act are kept. Lower keeps more, and too low fills the memory with moments that do not matter; 1 keeps every one. The founder is 8, cadence's own; at most 64. Empty without a recall memory with recall_strength. Unmeasured on this body"><span>kept</span><input id="live-kept" type="number" step="0.5" min="1" max="64"></label>
-          <button id="apply-kept" title="retune the depth from which the living brain's recall memory keeps a moment; the same value is no change and is not counted">Apply kept</button>
-          <label title="the living brain's actor learning rate (cadence actor_eta), the step of every reward lesson, retuned from its next outcome on; parameters, traces, memories and the pending act are kept. The bias rate (actor_eta_bias) moves by the same factor, so it keeps its share (the founder's tenth). Lower learns slower; since Cadence 0.110.0 a newborn's step is bounded by its own energy, and a life saved before keeps the step it had. On newborns of this body under Cadence 0.108.0, lateral 0 and entropy 0, eta 0.003 delayed the association's latch (moving over 1,000 moments, nearly still by 20,000) and stood up slower than 0.03 (README of v0.8.0). The founder is 0.1 (0.03 until 2026-12-16); above 0, at most 1. Unmeasured on a living body"><span>eta</span><input id="live-eta" type="number" step="0.001" min="0.0001" max="1"></label>
-          <button id="apply-eta" title="retune the living brain's actor learning rate to the value above, its bias rate with it; the same value is no change and is not counted">Apply eta</button>
-          <p class="group" title="neither paid nor charged: how the progress the law pays and charges is measured">how progress is read</p>
-          <label title="moments the progress term is averaged over: 1 pays each moment's own progress (the plain law), N pays the mean of the last N, so a leg that comes back earns nothing over the window. Unmeasured on this body."><span>window</span><input id="law-window" type="number" step="1" min="1"></label>
-          <label title="the course law: pay progress along one fixed heading of the world instead of along the body's own, so that a circle nets nothing and only a line pays. Not a hint: the same outcome, measured along one heading. Ticked on a life without a course, the course is the heading the body holds now (keep going this way), and the metres along it and the high-water mark start at zero; the heading is shown on the law line. The brain reads its heading through the compass (next birth); without one it senses only its yaw rate. Unmeasured on this body."><span>course</span><input id="law-course" type="checkbox"></label>
-          <label title="the strict course: under the course law, pay the lesser of the moment's motion along the course and along the body's own heading, so that only nose first on the course pays in full. Not a hint: the same outcome measured twice, the lesser paid. Needs the course. Unmeasured on this body."><span>strict</span><input id="law-strict" type="checkbox"></label>
-          <label title="pay forward progress only while the belly is off the floor: a body pushed along on its belly earns nothing forward (and, under carried backward free, backward costs nothing there either). Not a hint on top: the same outcome, paid only for a carried body. Off is the shipped law. Unmeasured until the README says otherwise."><span>carried</span><input id="law-carry" type="checkbox"></label>
-          <label title="under carried, leave backward progress on the belly uncharged too: the progress term is 0 while the belly is down. Charged backward and paid nothing forward, a body on its belly finds every foot set down a cost, since it slides the body both ways, and lies with its legs up (a live body, 0.2 feet planted over 300,000 moments under backward pay 1). On is the shipped law; off is the law before (a life saved before it keeps that). Nothing without carried. Unmeasured."><span>carried backward free</span><input id="law-carry_back" type="checkbox"></label>
-          <button id="apply-law-progress" title="apply the law, these settings and the law's on the left, from the next moment on; the same law is no change and is not counted (the same as Apply law)">Apply law</button>
+          <p class="small" data-explain="Settings of the living brain, changed during its life. Each change is noted.">brain, live</p>
+          <label data-explain="Pulls the brain&#x27;s choices toward trying everything evenly."><span>entropy</span><input id="live-entropy" type="number" step="0.01" min="0" max="1"></label>
+          <button id="apply-entropy" data-explain="Sets the entropy to the value above.">Apply entropy</button>
+          <label data-explain="The reward a moment the brain wants. Below it, the brain becomes aroused and learns."><span>need</span><input id="live-need" type="number" step="0.01" min="0" max="0.5"></label>
+          <button id="apply-need" data-explain="Sets the need to the value above.">Apply need</button>
+          <label data-explain="How widely the brain samples its answers. Higher tries more, lower repeats what works."><span>temperature</span><input id="live-temperature" type="number" step="0.01" min="0.01" max="2"></label>
+          <button id="apply-temperature" data-explain="Sets the temperature to the value above.">Apply temperature</button>
+          <label data-explain="Help from outside: the temperature used while the body has lain for 200 moments, until it stands again. Empty is off."><span>fallen temperature</span><input id="live-fallen_temperature" type="number" step="0.1" min="0.01" max="2" placeholder="off"></label>
+          <button id="apply-fallen_temperature" data-explain="Sets the fallen temperature to the value above; empty turns it off.">Apply fallen temperature</button>
+          <label data-explain="Help from outside: the temperature used while the body stands upright without moving for 200 moments, as when it hangs at a shrub. Empty is off."><span>stuck temperature</span><input id="live-stuck_temperature" type="number" step="0.1" min="0.01" max="2" placeholder="off"></label>
+          <button id="apply-stuck_temperature" data-explain="Sets the stuck temperature to the value above; empty turns it off.">Apply stuck temperature</button>
+          <label data-explain="How much wider the brain samples when its reward drops below the usual."><span>heat</span><input id="live-heat" type="number" step="0.1" min="0" max="4"></label>
+          <button id="apply-heat" data-explain="Sets the heat to the value above.">Apply heat</button>
+          <label data-explain="How fast the recall memory teaches the rest of the brain what paid."><span>consolidation</span><input id="live-consolidation" type="number" step="0.01" min="0" max="1"></label>
+          <button id="apply-consolidation" data-explain="Sets the consolidation to the value above.">Apply consolidation</button>
+          <label data-explain="How deep a moment in the recall memory must be to be kept for good."><span>kept</span><input id="live-kept" type="number" step="0.5" min="1" max="64"></label>
+          <button id="apply-kept" data-explain="Sets kept to the value above.">Apply kept</button>
+          <label data-explain="How big a step the brain takes when it learns from an outcome."><span>eta</span><input id="live-eta" type="number" step="0.001" min="0.0001" max="1"></label>
+          <button id="apply-eta" data-explain="Sets the learning rate to the value above.">Apply eta</button>
+          <p class="group" data-explain="How the progress the law pays is measured. Neither paid nor charged by itself.">how progress is read</p>
+          <label data-explain="Over how many moments the progress is averaged before it is paid."><span>window</span><input id="law-window" type="number" step="1" min="1"></label>
+          <label data-explain="Pays progress along one fixed direction of the world instead of the body&#x27;s own heading."><span>course</span><input id="law-course" type="checkbox"></label>
+          <label data-explain="Under the course, pays the lesser of the progress along the course and along the heading."><span>strict</span><input id="law-strict" type="checkbox"></label>
+          <label data-explain="Pays forward progress only while the belly is off the floor."><span>carried</span><input id="law-carry" type="checkbox"></label>
+          <label data-explain="Under carried, walking backward on the belly costs nothing either."><span>carried backward free</span><input id="law-carry_back" type="checkbox"></label>
+          <button id="apply-law-progress" data-explain="Applies the law from the next moment on.">Apply law</button>
         </div>
         <div class="col birth">
-          <p class="small" title="what Reset gives birth to. Genes are composed once, at birth, so they, the seed, the slots and the senses are set here and take effect on Reset only; the law above is the life's and stays. The sidecar carries the birth, so the server continues it on the next start whatever its flags say">next birth, on Reset</p>
-          <label title="the random seed the newborn brain is composed with; the same seed and genes compose the same newborn"><span>seed</span><input id="birth-seed" type="number" step="1" min="0"></label>
-          <label title="how the brain's answer is read, composed into the brain at birth: a slot per joint (twenty-four slots of three: to the low end of the range, hold the setpoint, to the high end; the founder's until 2026-11-17), a slot per leg (eight slots of twenty-seven, the triples of a leg's three joint commands: hip swing, hip lift, knee) or a slot per pair (four slots of twenty-seven, each a diagonal pair of legs, both taking the same answer; the founder, the owner's choice). The same twenty-four commands reach the body every way. A slot per pair couples legs the body does not: a different model, a coupled body"><span>slots</span><select id="birth-layout"><option value="joint">per joint</option><option value="leg">per leg</option><option value="pair">per pair</option></select></label>
-          <label title="sense the heading too, as its cosine and sine through the same code: 440 inputs instead of 424. The compass reads the world's heading (0 is the heading at birth), not the course; it is the sense the course law can be read by"><span>compass</span><input id="birth-compass" type="checkbox"></label>
-          <label title="sense the velocity over the ground in the world's frame too, x and y, through the same code: 440 inputs instead of 424 (456 with the compass). Reads the world, not the law"><span>ground</span><input id="birth-ground" type="checkbox"></label>
-          <label title="sense the world's up in the torso's own frame too, three readings (forward, left, up) through the same code: 24 inputs more. Standing reads (0, 0, 1), on a side (0, ±1, 0), on the back (0, 0, −1): it tells the back from a side, which roll and pitch cannot (roll is coded over ±90° and clamped). Reads the body, not the law. Unmeasured"><span>up</span><input id="birth-up" type="checkbox"></label>
-          <label title="sense each foot's load too: the normal force of its contacts with the floor as a share of the body's weight, eight readings through the same code (64 inputs more). What a spider's slit sensilla read as strain in its legs: a foot that carries, one that only touches, one aloft. The raw contact flags stay. Reads the body, not the law. Unmeasured"><span>load</span><input id="birth-load" type="checkbox"></label>
-          <label title="the actor's own eligibility decay, apart from the critic's (cadence docs/reward.md): empty is the founder, none since 2026-12-16: gamma times lam, an act's credit fading at 0.59 a moment; 0.9, the founder's from 2026-11-17 until then, remembers acts over about 10 moments. Unmeasured apart on this body"><span>hold</span><input id="birth-hold" type="number" step="0.01" min="0" max="1" placeholder="none"></label>
-          <label title="the policy's entropy in the actor's step (cadence docs/reward.md): 0, off, is the founder since 2026-12-13 (0.1, the docs' dose, from 2026-11-17; README of v0.8.0, &quot;The founder's lateral and entropy&quot;: newborns at 0 stood on three feet, at 0.1 lay on their bellies 11 to 43 % of the time)"><span>entropy</span><input id="birth-entropy" type="number" step="0.05" min="0"></label>
-          <label title="the heard history, composed into the brain at birth (cadence history_decays): blocks of decays, comma-separated, each block the senses again as a fading trace of the moments before; a decay d reaches back about 1/(1−d) moments (0 this moment only, 0.7 about 3, 0.8 about 5, 0.9 about 10, 0.95 about 20, 0.97 about 33, near a whole step of this body). 0.99 about 100. Empty is the founder, none since 2026-12-16, the brain hearing only this moment (0,0.8,0.97,0.99 from 2026-11-29, 0,0.8,0.97 from 2026-11-22); none says the same by name. A trace is a fading mix, not a record: the order of the moments shows only between blocks. Each block adds the senses' inputs once more, so a moment costs more. A birth option only: a living brain cannot be given one or lose it. Unmeasured on this body"><span>history</span><input id="birth-history" type="text" placeholder="none" spellcheck="false"></label>
-          <label class="span" title="other gene overrides for the newborn in the nursery's words, space-separated name=value; empty is the founder. Founder: lateral=0 sensory_scale=1 apical=0.1 temperature=0.1 eta=0.1 eta_bias=0.01 lam=0.6 gamma=0.99 eta_critic=0.3 arousal.threshold=0 arousal.need=0.2 arousal.heat=2 modules=64,32 recall=true history_decays=none hold=none entropy=0 maturity=true code=none learned_code=none. Off the page and set here alone, unmeasured on this body: maturity=false (no maturity), a fixed random code code=64, a learned code learned_code=64. Examples: gamma=0.9 arousal.need=0 modules=48,24 recall=false history_decays=0,0.7,0.95 hold=0.9"><span>genes</span><input id="birth-genes" type="text" placeholder="founder" spellcheck="false"></label>
-          <p class="small span" id="genesline" title="the genes and seed the living brain was born with">—</p>
+          <p class="small" data-explain="What Reset gives birth to: these settings are fixed for the brain&#x27;s whole life.">next birth, on Reset</p>
+          <label data-explain="The random seed the newborn brain is made with. The same seed and settings make the same brain."><span>seed</span><input id="birth-seed" type="number" step="1" min="0"></label>
+          <label data-explain="How the brain&#x27;s answer moves the body: one slot per joint, per leg or per pair of legs."><span>slots</span><select id="birth-layout"><option value="joint">per joint</option><option value="leg">per leg</option><option value="pair">per pair</option></select></label>
+          <label data-explain="A sense: the body&#x27;s heading."><span>compass</span><input id="birth-compass" type="checkbox"></label>
+          <label data-explain="A sense: the speed over the ground in the world&#x27;s directions."><span>ground</span><input id="birth-ground" type="checkbox"></label>
+          <label data-explain="A sense: which way is up, seen from the body."><span>up</span><input id="birth-up" type="checkbox"></label>
+          <label data-explain="A sense: how much weight each foot carries."><span>load</span><input id="birth-load" type="checkbox"></label>
+          <label data-explain="How long the brain&#x27;s memory of its recent acts lasts when it learns."><span>hold</span><input id="birth-hold" type="number" step="0.01" min="0" max="1" placeholder="none"></label>
+          <label data-explain="The newborn&#x27;s pull toward trying every choice evenly."><span>entropy</span><input id="birth-entropy" type="number" step="0.05" min="0"></label>
+          <label data-explain="How much of its recent past the newborn brain hears with each moment."><span>history</span><input id="birth-history" type="text" placeholder="none" spellcheck="false"></label>
+          <label class="span" data-explain="Other settings for the newborn, written as name=value."><span>genes</span><input id="birth-genes" type="text" placeholder="founder" spellcheck="false"></label>
+          <p class="small span" id="genesline" data-explain="The settings and seed this brain was born with.">—</p>
         </div>
       </div>
     </details>
     <div class="grid settings-desc">
-      <div class="wide" title="the reward law this life is paid under: progress each moment, or the mean of a window of moments; the course law pays progress along one fixed heading of the world (shown with the metres along it); the high-water mark pays new ground only; stance and yaw are shaping terms"><span class="k">law</span><span class="v" id="law">—</span></div>
-      <div class="wide" title="the body: the MuJoCo model's digest (a save continues only in the body it was made in) and the MuJoCo version; then the brain's slot layout if not the founder's per pair, and the senses beyond the founder's"><span class="k">body</span><span class="v" id="body">—</span></div>
+      <div class="wide" data-explain="The reward law this life is paid under."><span class="k">law</span><span class="v" id="law">—</span></div>
+      <div class="wide" data-explain="The body: its model&#x27;s fingerprint. A save goes on only in the same body."><span class="k">body</span><span class="v" id="body">—</span></div>
     </div>
     <p class="small">drag to turn the world · wheel to zoom · <span id="link">connecting…</span></p>
-    <details id="history" title="every change of the law and every load of this life, noted with its moment">
+    <details id="history" data-explain="Every change of the law and every load in this life, with its moment.">
       <summary class="k">Law change history</summary>
       <p id="notes" class="small"></p>
     </details>
@@ -171,22 +173,22 @@
   <aside id="brainpanel">
     <div class="top">
       <span>Inside the brain <span class="small" id="brainpanel-note"></span></span>
-      <span class="tools"><button id="view-fit" title="return to the resting view">fit</button><button id="view-spin" class="on" title="slow spin until the first drag">spin</button></span>
+      <span class="tools"><button id="view-fit" data-explain="Back to the resting view.">fit</button><button id="view-spin" class="on" data-explain="Turns the view slowly until you drag.">spin</button></span>
     </div>
     <p class="small" id="brainline">—</p>
-    <p class="small" id="memoryline" hidden title="the brain's recall memory (cadence docs/memory.md), a reading, never paid: the moments its slots hold of how many it can hold (a full bank gives one up for each it writes); with recall_strength their depth in tellings, the mean and the deepest, and how many are kept for good (a moment told again, paid or fetched often is deeper and kept longer); with recall_sense the last read's match, 0 nothing alike to 1 the same; with recall_importance the moments written so far; with recall_consolidation the acts in the journal: paid acts the brain gave only with its memory's read, which consolidation teaches to the cortex">—</p>
-    <canvas id="memorybar" width="416" height="12" hidden title="the recall memory's slots, oldest on the left: dark is empty, and a held moment is drawn from blue (told once) to gold (as deep as `kept` under settings or deeper, kept for good). Without recall_strength every held slot is one telling"></canvas>
-    <canvas id="brain" width="416" height="104"></canvas>
-    <div class="host" id="view-host"></div>
+    <p class="small" id="memoryline" hidden data-explain="The recall memory: the moments the brain keeps and reads back when it decides.">—</p>
+    <canvas id="memorybar" width="416" height="12" hidden data-explain="The recall memory&#x27;s slots, oldest on the left. Gold marks moments kept for good."></canvas>
+    <canvas id="brain" width="416" height="104" data-explain="The brain&#x27;s activity this moment, region by region."></canvas>
+    <div class="host" id="view-host" data-explain="The whole brain, every neuron and synapse: blue is activity, gold marks synapses that changed this moment. Drag to turn it, wheel to zoom."></div>
     <p class="small">blue: activity · gold: synapses changed this moment · drag to orbit, wheel to zoom</p>
   </aside>
 
   <div id="rightlow">
-  <aside id="worldpanel" title="the arena, the world's law, and how the world is drawn: the colours and the light are the page's choice, not a law of the world; the brain senses joints, feet and motion, never a colour">
+  <aside id="worldpanel" data-explain="The arena, the shrubs and how the world is drawn.">
     <div class="top"><span>The world</span></div>
     <div class="buttons">
       <label for="arena" class="k">arena</label>
-      <select id="arena" title="the ground the body walks on: flat, MuJoCo's plane; hills, a fixed rolling terrain (about ±6 cm) as a MuJoCo height field the body tilts, slips and climbs on; or steep, the same waves 2.5 times as high (about ±15 cm, slopes up to 0.36; on a crest the belly can lie on the ground and the legs must lift it). The body is the same and the brain senses no height. Unlike the colours this is the world's law: a change is a law change on the living brain, counted on the law line, and makes the life a schedule; a body set on a higher ground is raised just out of it. Unmeasured on this body; or rocks, gently rolling ground (hills up to 14 cm, waves 2.6 to 6.2 m long) with rocks lying on it, about every second cell of 60 cm holding one and none within 70 cm of the origin: convex blocks of eight uneven steep flanks (rise 1.5 to 4 per run) under a tilted top, spikes (three in ten) whose flanks meet in a point, 2 to 8 cm high within 8 to 20 cm of their centre, boulders (one in seven) 8 to 18 cm high within 29 cm, and giants, taller and wider than the body (20 to 60 cm high within 0.5 to 1.2 m, in four of ten cells of 3 m), and between them raised plateaus 15 to 40 cm high, their tops level and at least 8 m across, half of them bare and half of rock with rocks lying on them, with ramps all round to climb (in six of ten cells of 26 m): the low ones pass under the belly, the high ones must be climbed, the boulders climbed or walked round. Chosen, unmeasured; or ledges, level ground with crags to climb on (in six of ten cells of 6 m): each of one to three terraces stacked, of irregular outline with a level top and walls all round, low, single and gentle near where the life was born (about 20 cm and 37 degrees 4 m off) and higher, steeper and terraced with the distance from it, up to 1.2 m with upright walls from 30 m on. Chosen, unmeasured">
+      <select id="arena" data-explain="The ground: a plane, hills, steep hills, rocks or ledges to climb. The brain does not sense its height.">
         <option value="flat">flat</option>
         <option value="hills">hills</option>
         <option value="steep">steep</option>
@@ -195,73 +197,73 @@
     </div>
     <div class="buttons">
       <label for="surface" class="k">surface</label>
-      <select id="surface" title="what the ground looks like: plain (in the ground colour), a meadow, gravel, or meadow and gravel together. Only how the world is drawn: the body's contact and the reward are the same on every surface, and the brain senses no colour; kept in this browser only">
+      <select id="surface" data-explain="How the ground looks. It changes nothing for the body.">
         <option value="plain">plain</option>
         <option value="meadow">meadow</option>
         <option value="gravel">gravel</option>
         <option value="mixed">meadow & gravel</option>
       </select>
-      <select id="shrubs" title="shrubs on the ground, none, some (the default since 2026-12-19; none before) or many: solid things in the way, on any arena. A bush is solid but for its outer leaves; of a fern or a tuft of grass only the stock is, fronds and blades give way. The spider must go round or over them; with the sight the brain can tell one up to 1.5 m off, with the touch sense it feels a leg or the front against one, without them only what its joints tell. Like the arena this is the world's law: a change is a law change on the living brain and makes the life a schedule. None is laid within 70 cm of the spider. Unmeasured">
+      <select id="shrubs" data-explain="Shrubs on the ground: solid obstacles the spider can touch and see.">
         <option value="none">no shrubs</option>
         <option value="some">some shrubs</option>
         <option value="many">many shrubs</option>
       </select>
-      <select id="follow" title="the camera: following the spider (the page's own), or fixed where it is now, so the spider may walk out of the picture; drag and the wheel still turn and zoom. How the world is drawn, not its law; kept in this browser only">
+      <select id="follow" data-explain="Whether the camera follows the spider or stays where it is.">
         <option value="follows">view follows</option>
         <option value="fixed">view fixed</option>
       </select>
     </div>
     <div class="buttons">
       <label for="ground-colour" class="k">ground</label>
-      <input type="color" id="ground-colour" value="#1b2230" title="the colour of the ground disc under the plain surface; kept in this browser only">
+      <input type="color" id="ground-colour" value="#1b2230" data-explain="The colour of the ground. Kept in this browser only.">
       <label for="grid-colour" class="k">grid</label>
-      <input type="color" id="grid-colour" value="#262e3c" title="the colour of the grid lines (the two axes through the origin a shade lighter); kept in this browser only">
-      <button id="view-default" title="back to the page's own colours and light">default</button>
+      <input type="color" id="grid-colour" value="#262e3c" data-explain="The colour of the grid lines. Kept in this browser only.">
+      <button id="view-default" data-explain="Back to the page&#x27;s own colours and light.">default</button>
     </div>
     <div class="buttons">
       <label for="light" class="k">light</label>
-      <input type="range" id="light" min="0.3" max="3" step="0.1" value="1" title="the light on the body and the ground, sky and sun together: 1× is the page's own; kept in this browser only">
+      <input type="range" id="light" min="0.3" max="3" step="0.1" value="1" data-explain="How bright the light is.">
       <span class="v" id="light-value">1.0×</span>
     </div>
   </aside>
-  <aside id="bodypanel" title="the spider's look and colours: only how the body is drawn, not the body (the model, its masses and contacts are the same in every look), and the brain senses no colour; kept in this browser only">
+  <aside id="bodypanel" data-explain="How the spider is drawn. The body and its physics stay the same in every look.">
     <div class="top"><span>The body</span></div>
     <div class="buttons">
       <label for="look" class="k">look</label>
-      <select id="look" title="how the one body is drawn: as a tarantula, or as a robot with armour, servos and lamps (an ankle's ring is lit while its foot is on the floor). The model, its digest, the brain and the life are the same; each look keeps its own colours; kept in this browser only">
+      <select id="look" data-explain="Draws the spider as a tarantula or as a robot.">
         <option value="tarantula">tarantula</option>
         <option value="robot">robot</option>
       </select>
     </div>
     <div class="buttons">
       <label for="skin-prosoma" class="k" id="skin-prosoma-name">prosoma</label>
-      <input type="color" id="skin-prosoma" title="the front body that carries the legs; the tarantula's dark star, sternum and eyes keep their colours. On the robot: the light armour plates">
+      <input type="color" id="skin-prosoma" data-explain="The colour of the front body.">
       <label for="skin-abdomen" class="k" id="skin-abdomen-name">abdomen</label>
-      <input type="color" id="skin-abdomen" title="the abdomen's back; the tarantula's belly and book lungs keep their colours. On the robot: the darker hull plates">
+      <input type="color" id="skin-abdomen" data-explain="The colour of the abdomen.">
     </div>
     <div class="buttons">
       <label for="skin-legs" class="k" id="skin-legs-name">legs</label>
-      <input type="color" id="skin-legs" title="the legs, the waist, the feet and the chelicerae's bases, with their bristles. On the robot: the legs' metal frames">
+      <input type="color" id="skin-legs" data-explain="The colour of the legs.">
       <label for="skin-knees" class="k" id="skin-knees-name">knees</label>
-      <input type="color" id="skin-knees" title="the knees and the legs' bands; the rings before the ankles follow in a paler shade. On the robot: the glow of its lamps, visor and core">
-      <button id="skin-default" title="back to the shown look's own colours">default</button>
+      <input type="color" id="skin-knees" data-explain="The colour of the knees and the legs&#x27; bands.">
+      <button id="skin-default" data-explain="Back to the look&#x27;s own colours.">default</button>
     </div>
   </aside>
-  <aside id="foodpanel" title="food for the spider, later: the world's, placed by you. A grasshopper walks round its place; the spider's head or a front foot catches it, the head held at it eats it over 2 s of its world, and the law's meal pay rewards each moment of that. It is not solid and no sense reads it yet. Saved with the life; a recentre leaves it where it is on the arena">
+  <aside id="foodpanel" data-explain="Food you place for the spider: grasshoppers and beetles. Eating them pays.">
     <div class="top"><span>Food</span></div>
     <div class="buttons">
       <label for="food" class="k">food</label>
-      <select id="food" title="what to place"><option value="grasshopper">grasshopper</option><option value="beetle" title="a beetle: small, broad and slow, about 14 cm long as drawn, walking a 15 cm circle">beetle</option></select>
-      <button id="food-place" title="then click on the ground where it is to sit (a drag still turns the view; Esc stops)">place</button>
-      <button id="food-scatter" title="lay 20 pieces of food spread over the arena, grasshoppers and beetles in turn, none nearer the spider than 1 m (as many as fit under the 50 at most: clear first for exactly 20)">scatter 20</button>
-      <button id="food-clear" title="take all the food away">clear</button>
-      <label title="refill: every grasshopper eaten comes back at once, 1 to 3 m from the spider in a direction drawn from the meal (toward the middle where it would lie beyond the rim). The world's, saved with the life"><input type="checkbox" id="food-refill"> refill</label>
+      <select id="food" data-explain="Which kind of food to place."><option value="grasshopper">grasshopper</option><option value="beetle" title="a beetle: small, broad and slow, about 14 cm long as drawn, walking a 15 cm circle">beetle</option></select>
+      <button id="food-place" data-explain="Then click on the ground where the food is to sit. Esc stops.">place</button>
+      <button id="food-scatter" data-explain="Lays 20 pieces of food spread over the arena, grasshoppers and beetles in turn.">scatter 20</button>
+      <button id="food-clear" data-explain="Takes all the food away.">clear</button>
+      <label data-explain="Every piece eaten comes back at once, 1 to 3 m from the spider."><input type="checkbox" id="food-refill"> refill</label>
     </div>
     <div class="small" id="food-line">none placed</div>
   </aside>
-  <aside id="cadencepanel" title="the Cadence library the running brain is composed with and lives by (the installed cadence-net, read by the server); it is written into every save, and a load of a life saved under another version is noted">
+  <aside id="cadencepanel" data-explain="The version of the Cadence library the brain runs on.">
     <div class="top"><span>Cadence</span><span class="v" id="cadence-version">—</span></div>
-    <div class="top" title="the MuJoCo the world's physics runs on (the installed mujoco, read by the server); it is written into every save, and a load of a life saved under another version is noted: its continuation need not be the bit-identical one"><span>MuJoCo</span><span class="v" id="mujoco-version">—</span></div>
+    <div class="top" data-explain="The version of MuJoCo the physics runs on."><span>MuJoCo</span><span class="v" id="mujoco-version">—</span></div>
   </aside>
   </div>
 

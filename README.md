@@ -7,9 +7,9 @@ lives one continuing life in it and learns to walk from the world's reward alone
 **Where it stands (2026-12-16).** A newborn learns to walk from its own progress, with no shaping:
 on flat ground two of two went 452 and 483 m per 10,000 moments (about 93 cm/s) by moment 100,000,
 about six times the founder before ("Cadence 0.110.0" below). Following a course and walking on
-`hills` and `steep` are not yet measured with this founder.
+`hills` and `steep` are unmeasured with this founder.
 
-This README holds what is true now. The readings that led here (earlier bodies, founders, laws and
+This README describes the project as it stands at its last commit. The readings that led here (earlier bodies, founders, laws and
 live lives' schedules) are in
 [the README of v0.8.0](https://github.com/blumenkistl/learning-physical-spider/blob/v0.8.0/README.md).
 The rules the project keeps are in [AGENTS.md](AGENTS.md).
@@ -48,7 +48,7 @@ library and no display), numpy, aiohttp (the server) and pytest with its plugins
 
 MuJoCo is 4.2.0 since 2026-12-19, and 4.0.1 before. Every reading in this README was made under 4.0.1. Under
 4.2.0 the same body moves the same within about 1e-9 at first; this grows to more than a millimetre after
-some 260 moments on `flat`, and is already 0.5 mm after the first moment on `rocks`. A life saved under 4.0.1
+some 260 moments on `flat`, and is 0.5 mm after the first moment on `rocks`. A life saved under 4.0.1
 loads and continues, and the load notes that the continuation is not bit-identical; under 4.2.0 itself
 continuation stays exact. Physics alone took 3.3 ms a moment on `flat` against 5.2 under 4.0.1, and 16.8
 against 18.7 on `rocks` (400 moments, random commands, this machine).
@@ -76,7 +76,7 @@ went further (`--layout pair`).
    40,000), so that the cap does not hide further speed.
 3. **Then give it more to learn**: a course, `hills`, `steep`. Unmeasured with this founder.
 
-A newborn cannot steer yet, so under a course much of its walking is not paid, and charges that outweigh its
+A newborn cannot steer, so under a course much of its walking is not paid, and charges that outweigh its
 first steps teach it to stand still. Change one thing at a time and give it 30,000 moments.
 
 The server saves the life in `runs/` and continues it from there. For a new life press reset on the page, or
@@ -161,10 +161,10 @@ day without maturity is of body `999824f0c662c374`, which no later body continue
 
 ## The body (`spider/model.py`)
 
-Body `3fb856595553ae40` since 2026-12-19, the body before (`999824f0c662c374`) with a stronger adhesion. The numbers are chosen, not measured; the proportions are by eye after a photograph
+Body `3fb856595553ae40` since 2026-12-19, the body before (`999824f0c662c374`) with a stronger adhesion. The numbers are chosen and unmeasured; the proportions are by eye after a photograph
 of a red-knee tarantula. `MODEL_DIGEST` names the body, and a save continues only in the body it was made in.
 The page draws the body as a robot on a first visit and can draw it as the tarantula (`look` in the body panel,
-kept in the browser): only the drawing changes, not the model, its digest or the life.
+kept in the browser): only the drawing changes; the model, its digest and the life stay the same.
 
 - **Torso:** a free body of 22 g, 65 % in the prosoma and 35 % in the abdomen, with a head and a waist that
   touch the floor but carry no mass. With the legs 30 g.
@@ -202,7 +202,7 @@ raised on the slope, head uphill (sideways at 0.15 N it held throughout):
 | 0.15 N | held to 90 degrees | held to 60 degrees, fell from 75 |
 
 So at 0.15 N a body that raises one leg at a time holds on a wall, and a tetrapod gait holds to 60 degrees. That
-it can climb is not measured: no arena has a wall yet, the step from the floor onto a wall is untried, and no
+it can climb is not measured: no arena has a wall, the step from the floor onto a wall is untried, and no
 brain has learned it. Chosen by the owner on this probe.
 
 ## A moment (`spider/body.py`)
@@ -246,7 +246,7 @@ rate, roll and pitch; and one contact flag per foot. Eight options, all on unles
   since 2026-12-20, the owner's choice and unmeasured; a saved life without it continues without it.
 - `prey_sight`: a hunting spider's eyes on its prey, how far the nearest grasshopper or beetle is in the sight's
   eight sectors, up to 4 m from the torso's centre; one caught and being eaten is seen where it lies. It tells
-  where, not how to get there or to stay and eat: that is the brain's to learn. Added on the owner's choice after a
+  where; how to get there or to stay and eat is the brain's to learn. Added on the owner's choice after a
   live body that walked well had eaten 24 in 371,000 moments, all found by chance as far as anyone can tell. The
   founder's since 2026-12-20, unmeasured; a saved life without it continues without it.
 
@@ -265,7 +265,7 @@ Progress along the body's own heading pays `pay_per_metre` (20 as shipped since 
 | `carry`, `carry_back` | forward pays only with the belly off the floor; backward on the belly is then free |
 | `meal_pay` | given beside the cap each moment the head eats a grasshopper it caught (1 as shipped since 2026-12-20; 0 unpaid) |
 
-Food is an outcome of the world's, not a hint about walking: it is paid only where you have placed grasshoppers
+Food is an outcome of the world's, and no hint about walking: it is paid only where you have placed grasshoppers
 (the food panel). The head or a front foot touching a grasshopper catches it: it walks no more and struggles where
 it was held. Each moment the head stays at it (within 5 cm more) it is eaten and pays `meal_pay`, beside the cap,
 so that such a moment can bring up to 1.5; after 40 moments of eating, 2 s of the body's world, it is gone and
@@ -273,7 +273,7 @@ counted eaten. A body that walks off leaves it lying and eats on when it comes b
 saturates (its `dopamine_cap`), the strongest a moment can be felt, and it falls on the moments the head stays at
 its prey, which the vibration sense feels struggling. Unmeasured. The prey sight (since 2026-12-20) tells a newborn where the nearest is; whether it learns to go there is unmeasured. `approach_pay`, a hint below, pays the going there at once.
 
-The hints are shaping, not outcomes: all off as shipped, and none measured with today's founder.
+The hints are shaping, and none of them is an outcome: all off as shipped, and none measured with this founder.
 
 | hint | taken (or given) for |
 | --- | --- |
@@ -332,13 +332,13 @@ in the way, and belong to the law as the arena does. A bush is solid but for its
 only the stock is. None is laid within 70 cm of the body.
 
 Grasshoppers (since 2026-12-20, to be the spider's food later) are placed by you: in the page's food panel choose
-the grasshopper, press place and click on the ground (a drag still turns the view, Esc stops); scatter 20 lays twenty spread
+the grasshopper, press place and click on the ground (a drag turns the view, Esc stops); scatter 20 lays twenty spread
 evenly over the arena, grasshoppers and beetles in turn, none within 1 m of the spider; clear takes them all
 away, 50 at most. Beside the grasshopper the panel offers a beetle (since 2026-12-20, the owner's choice): small,
 broad and slow, about 14 cm long as drawn, walking a 15 cm circle, caught, eaten and paid the same way. With refill ticked every grasshopper eaten comes back at once, 1 to 3 m from the spider in a
 direction drawn from the meal's number (the switch is the world's and saved with it). Their places are the world's, on the arena: saved with the life, and kept where they are when a
 recentre puts the body back in the middle (the ground under them moves with the body, so they sit on new ground). Each, about
-40 cm long, walks round a circle of 30 cm about its place, breathes, sways its antennae, and now and then stops to sing with its
+40 cm long, walks round a circle of 30 cm about its place, breathes, sways its antennae, and from time to time stops to sing with its
 hind legs or to hop straight up. Where on its circle one is goes by the world's clock and is the server's: the
 spider's head or a front foot (L1, R1: a spider pins its prey with its front legs) touching it catches it, the
 head held at it eats it over 40 moments, and `meal_pay` pays each of them ("The reward"). They have no geom, so the physics is
@@ -362,7 +362,7 @@ reset starts the newborn's genes again.
 | `consolidation` | 0.1 | the rate at which the recall memory teaches the cortex the paid acts it needed the memory's read for (Cadence's `recall_consolidation`); not there for a brain born with `recall=false` |
 | `kept` | 32 | the depth, in tellings, from which the recall memory keeps a moment for good (Cadence's `recall_kept`, 8 its own and the founder's until 2026-12-19); not there with `recall=false`; unmeasured here. Cadence 1.0.0rc1 fixes it at 8 |
 
-`fallen temperature` is help from outside, not the brain's: the application watches the body and retunes the
+`fallen temperature` is help from outside the brain: the application watches the body and retunes the
 temperature. What is tried and learned stays the brain's, and nothing puts the body on its feet. It was added on the
 owner's choice after a live body (2026-12-17, `recall=true`, temperature 0.2) lay on its back for 887,657 moments and
 was up within about 900 once its temperature was set to 1 by hand: one life, one fall, and no comparison. Since
@@ -378,7 +378,7 @@ the heard history (`history_decays`), `hold`, `apical` and the observation codes
 
 ## One life's schedule: the hunter of 2026-12-21
 
-One life on the page, not a measured recipe: its law was changed live eighteen times, among the changes two shaping
+One life on the page, and no measured recipe: its law was changed live eighteen times, among the changes two shaping
 hints, and there is no comparison with a life without them. Body `3fb856595553ae40`, Cadence 0.110.0, MuJoCo
 4.0.1, seed 0, the founder of 2026-12-19 with recall, layout `leg`, every sense (`compass`, `ground`, `up`, `load`,
 `touch`, `sight`, `vibration`, `prey_sight`: 745 inputs, 2,587 neurons), `fallen temperature` 1.5. Saved at moment
@@ -418,7 +418,7 @@ Readings, from the page and the save:
 | --- | --- | --- |
 | 351,090 | 41 | walked well under 10/m, in wide circles: 4,198 m forward, 140 m from birth; food met by chance |
 | 437,574 | 47 | after `approach_pay` and progress at 1/m: tight circles, about one turn in 5 s with 0.3 m radius |
-| 560,655 | 61 | `yaw_pay` 0.2: still circling, about 5 rad turned per 2.5 m; about one meal per 8,800 moments since 437,574 |
+| 560,655 | 61 | `yaw_pay` 0.2: circling as before, about 5 rad turned per 2.5 m; about one meal per 8,800 moments since 437,574 |
 | 3,661,907 | 8,146 | the save: 48,088 m forward, 1,990 m from birth, 6 falls, upright in all but 30 moments |
 | 3,672,286 | 8,175 | about one meal per 380 moments since 560,655, twenty times as often; it walks to the food (`approach` given), stops and eats |
 

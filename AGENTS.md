@@ -93,6 +93,42 @@ window on that one life.
 - **Residuals are not energy.** `ms/moment` and sweep counts are costs of this implementation on
   this machine; they establish nothing about efficiency in general.
 
+## Application controllers, disclosed
+
+Cadence's demo guidance asks every application controller to be named as a control or a candidate
+gene. These parts are the application's, not the library's: they shape what the brain is paid or how
+widely it samples, and they choose no act. A reading made with any of them on names it.
+
+- **Shaping hints** (`spider/life.py`, `pay_terms`; the law's settings, set on the page or by the
+  nursery's flags, saved with the life, every live change noted and counted). Each is off as shipped,
+  and each was added on the owner's choice after one live body showed one fault:
+  - taken: `stance_pay` (per foot short of `stance_floor`), `upright_pay` (tilt from level),
+    `torque_pay` (the muscles' effort), `idle_leg_pay` (a leg held up past `idle_moments`, weighed by
+    the foot's height up to `idle_height`), `low_pay` and `rear_pay` (the prosoma, the abdomen below
+    its ride height), `head_pay` (the head on the floor), `sway_pay` (motion gone back and forth for
+    nothing over `sway_moments`), `slip_pay` (each metre a foot slides along the floor while down),
+    `yaw_pay` (each radian turned);
+  - given: `stand_pay` (upright, belly off the floor, enough feet down), `touchdown_pay` (a leg set
+    down after `idle_moments` aloft), `approach_pay` (each metre closed on the nearest food in sight;
+    taken for each metre gone away);
+  - gates on the outcome: `carry` and `carry_back` (forward pays only with the belly off the floor).
+
+  The outcomes are forward progress (`pay_per_metre`, `backward_pay`, the course law) and the meal
+  (`meal_pay`); the hints are not outcomes. Only `upright_pay`'s dose is measured in the README; the
+  others are unmeasured. A life whose hints changed is a schedule.
+- **The fallen temperature** (`spider/life.py`, `_fallen_heat`): while the body has lain for more than
+  `FALLEN_AFTER` (200) moments, the application retunes the living brain's `temperature` to it, and
+  gives the brain its own back once the body is upright. 1.5 for a newborn since 2026-12-20; empty is
+  off. Unmeasured beyond one fall of one life (README).
+- **The stuck temperature** (the same code): while the body, upright, has moved less than
+  `STUCK_DISTANCE` (0.1 m) over the last `STUCK_AFTER` (200) moments, the same retune to it, until the
+  body moves again. Off for a newborn; added 2026-12-21. A lying body is the fallen temperature's; the
+  two never stand in at once. Unmeasured.
+
+Both temperatures are saved with the life, counted as gene changes when set, and shown on the page
+while they stand in ("fallen temperature", "stuck temperature" in the falls line). A comparison that
+claims anything for the brain is made with them off, or names them.
+
 ## Where things are
 
 | Part | File |
@@ -105,6 +141,8 @@ window on that one life.
 | Headless measurement (`--moments`, the law and birth flags, upright share and falls) | `spider/nursery.py` |
 | The web server (the nursery's flags) | `spider/server.py`, `server.py` |
 | The page (draws `pose` and `shape`; no physics of its own) | `static/index.html`, `static/app.js`, `static/robot.js` (the robot look, a second dress on the same body), `static/shrubs.js` (the shrubs' look, at the places the pose gives), `static/grasshopper.js` (the grasshoppers, at the places the pose gives, each walking round its own), `static/beetle.js` (the beetles, the same way), `static/style.css`; `static/vendor/` holds code from elsewhere (three.js, the connectome demo's brain view), kept unchanged |
+| The demos site's entry and help (`shared/STANDARD.md` of cadence-demos) | `site.json`, `static/help.html`; `static/cadence-help.css`, `static/cadence-explain.js`, `static/cadence-explain.css` are copies of cadence-demos' `shared/`, kept unchanged |
+| Evidence behind the help page's numbers, and the tool that writes it from a save | `evidence/`, `tools/evidence_from_save.py` |
 | Tests | `tests/` |
 
 ## Checks before a change lands

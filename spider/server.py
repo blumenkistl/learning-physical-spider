@@ -31,6 +31,8 @@ from aiohttp import web
 from .life import Life
 from .nursery import birth_arguments, law_arguments, life_kwargs
 
+BESIDE = ("/help.html", "/cadence-help.css", "/cadence-explain.js", "/cadence-explain.css")   # served beside the page
+
 STATIC = Path(__file__).resolve().parent.parent / "static"
 FRAME_SECONDS = 1.0 / 30.0
 log = logging.getLogger("spider")
@@ -49,6 +51,14 @@ def make_app(life: Life, static: Path = STATIC) -> web.Application:
             # without its page the API still serves the life
             raise web.HTTPNotFound(text="no page yet: the life is at /api/state, /api/describe and /ws")
         return web.FileResponse(page)
+
+    async def beside(request: web.Request) -> web.StreamResponse:
+        # the help page and the shared files it loads sit beside the page, as on the demos site,
+        # so the page's relative link "help.html" opens it from "/"
+        path = static / request.path.lstrip("/")
+        if not path.is_file():
+            raise web.HTTPNotFound()
+        return web.FileResponse(path)
 
     async def state(request: web.Request) -> web.Response:
         return web.json_response(life.latest)
@@ -92,11 +102,13 @@ def make_app(life: Life, static: Path = STATIC) -> web.Application:
     async def revalidate(request: web.Request, response: web.StreamResponse) -> None:
         # the page and its scripts are asked for again on every load (a 304 when unchanged), so a
         # restarted server's page never runs beside a script the browser kept from before
-        if request.path == "/" or request.path.startswith("/static/"):
+        if request.path in ("/", *BESIDE) or request.path.startswith("/static/"):
             response.headers["Cache-Control"] = "no-cache"
 
     app.on_response_prepare.append(revalidate)
     app.router.add_get("/", index)
+    for path in BESIDE:
+        app.router.add_get(path, beside)
     app.router.add_get("/api/state", state)
     app.router.add_get("/api/describe", describe)
     app.router.add_get("/api/brainview", brainview)

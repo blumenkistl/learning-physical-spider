@@ -215,3 +215,55 @@ async def test_the_page_and_its_scripts_are_revalidated_on_every_load(client):
     for path in ("/", "/static/app.js"):
         response = await client.get(path)
         assert response.status == 200 and response.headers.get("Cache-Control") == "no-cache", path
+
+
+async def test_the_help_page_and_its_shared_files_are_served_beside_the_page(client):
+    # as on the demos site: the page links "help.html", which sits beside it
+    page = await client.get("/")
+    assert 'data-help href="help.html"' in await page.text()
+    for path in ("/help.html", "/cadence-help.css", "/cadence-explain.js", "/cadence-explain.css"):
+        response = await client.get(path)
+        assert response.status == 200, path
+    help_page = await (await client.get("/help.html")).text()
+    for section in ("see", "why", "do", "how", "numbers", "limits"):            # shared/STANDARD.md's order
+        assert f'id="{section}"' in help_page
+    assert help_page.index('id="see"') < help_page.index('id="limits"')
+    assert "evidence/hunter-2026-12-21.json" in help_page
+
+
+def test_site_json_names_what_the_demos_site_needs():
+    import json
+    site = json.loads((STATIC.parent / "site.json").read_text())
+    assert site["page_dir"] == "static" and site["help"] == "help.html" and site["localOnly"]["command"]
+    for key, most in (("card", 140), ("tagline", 80), ("kicker", 48), ("feature", 240), ("howTo", 240)):
+        assert len(site[key]) <= most, key
+    for path in site["evidence"]:
+        assert (STATIC.parent / path.split("/", 1)[1]).is_file(), path
+
+
+def test_every_control_on_the_page_explains_itself():
+    # shared/STANDARD.md: every control and every part of the brain carries data-explain (itself or a part
+    # around it), and the page loads the shared explanation files
+    from html.parser import HTMLParser
+    page = (STATIC / "index.html").read_text()
+    assert "/static/cadence-explain.js" in page and "/static/cadence-explain.css" in page
+    void = {"input", "br", "img", "meta", "link", "hr", "source", "col", "wbr"}
+    bare = []
+
+    class Parts(HTMLParser):
+        stack: list = []
+
+        def handle_starttag(self, tag, attrs):
+            own = "data-explain" in dict(attrs)
+            if tag in ("button", "input", "select", "details") and not own and not any(e for _, e in self.stack):
+                bare.append((self.getpos()[0], tag, dict(attrs).get("id")))
+            if tag not in void:
+                self.stack.append((tag, own))
+
+        def handle_endtag(self, tag):
+            while self.stack and self.stack.pop()[0] != tag:
+                pass
+
+    Parts().feed(page)
+    assert bare == []
+    assert page.count("data-explain=") >= 100
