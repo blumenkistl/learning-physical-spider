@@ -1,5 +1,5 @@
 {
-  "slug": "physical-spider",
+  "slug": "spider",
   "title": "Learning Physical Spider",
   "page_dir": "static",
   "card": "An eight-legged spider under real physics, one Cadence brain moving every joint. It learns to walk and to hunt in its own life.",
@@ -9,12 +9,12 @@
   "howTo": "Place grasshoppers and beetles and watch it turn to them. Change what the world pays, the arena or the shrubs, retune the living brain, or switch to a random or a frozen control.",
   "help": "help.html",
   "evidence": [
-    "physical-spider/evidence/hunter-2026-12-21.json",
-    "physical-spider/evidence/promise_test-20261222.json"
+    "spider/evidence/hunter-2026-12-21.json",
+    "spider/evidence/promise_test-20261222.json"
   ],
   "localOnly": {
     "reason": "The spider's physics runs in MuJoCo on a Python server, so this page needs the server on your own machine.",
-    "command": "cd physical-spider && python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python server.py"
+    "command": "cd spider && python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python server.py"
   },
-  "promise_test": "cd physical-spider && .venv/bin/python tools/promise_test.py --out evidence/promise_test-<date>.json [--save <the hunter's save>]"
+  "promise_test": "cd spider && .venv/bin/python tools/promise_test.py --out evidence/promise_test-<date>.json"
 }
